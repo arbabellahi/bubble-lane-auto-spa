@@ -1,0 +1,5 @@
+qa/
+delivery/
+*.tar.gz
+*.zip
+.DS_Store
