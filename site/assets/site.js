@@ -2,108 +2,197 @@
   'use strict';
   var q = function (s, root) { return (root || document).querySelector(s); };
   var qa = function (s, root) { return Array.from((root || document).querySelectorAll(s)); };
-  var toggle = q('.menu-toggle'), nav = q('#main-nav');
-  function closeMenu() {
-    if (!nav || !toggle) return;
-    nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'Open navigation');
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var motionPaused = reduced.matches;
+  var story = q('.story'), stage = q('.story-stage'), sceneImages = q('.story-images');
+  var currentScene = 0, scrollFrame = 0;
+  function setScene(n) {
+    currentScene = n;
+    qa('[data-scene-image]').forEach(function (el) { el.classList.toggle('is-active', +el.dataset.sceneImage === n); });
+    qa('[data-chapter]').forEach(function (el) { var active = +el.dataset.chapter === n; el.classList.toggle('is-active', active); el.setAttribute('aria-hidden', String(!active)); });
+    qa('[data-scene]').forEach(function (el) { var active = +el.dataset.scene === n; el.classList.toggle('active', active); el.setAttribute('aria-pressed', String(active)); });
   }
-  if (toggle && nav) {
-    toggle.addEventListener('click', function () {
-      var open = toggle.getAttribute('aria-expanded') !== 'true';
-      nav.classList.toggle('open', open); toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  function updateScroll() {
+    scrollFrame = 0;
+    var header = q('#site-header'); if (header) header.classList.toggle('scrolled', window.scrollY > 35);
+    if (!story || reduced.matches) return;
+    var range = story.offsetHeight - window.innerHeight;
+    var progress = clamp(-story.getBoundingClientRect().top / Math.max(1, range), 0, 1);
+    var next = Math.min(2, Math.floor(progress * 3));
+    if (next !== currentScene) setScene(next);
+  }
+  function onScroll() { if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScroll); }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+  qa('[data-scene]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = +button.dataset.scene;
+      setScene(next);
+      if (!reduced.matches && story) {
+        var range = story.offsetHeight - window.innerHeight;
+        window.scrollTo({ top: Math.max(0, story.offsetTop + range * (next === 0 ? 0 : (next + 0.15) / 3)), behavior: motionPaused ? 'instant' : 'smooth' });
+      }
     });
+  });
+  var motionButton = q('.motion-toggle');
+  function updateMotion() {
+    document.body.classList.toggle('motion-paused', motionPaused);
+    if (motionButton) {
+      motionButton.setAttribute('aria-pressed', String(motionPaused));
+      motionButton.setAttribute('aria-label', motionPaused ? 'Resume decorative motion' : 'Pause decorative motion');
+      q('.motion-label', motionButton).textContent = motionPaused ? 'Motion paused' : 'Pause motion';
+      motionButton.firstElementChild.textContent = motionPaused ? '>' : 'II';
+    }
+    if (motionPaused && sceneImages) { sceneImages.style.removeProperty('--scene-x'); sceneImages.style.removeProperty('--scene-y'); }
+  }
+  if (motionButton) motionButton.addEventListener('click', function () { motionPaused = !motionPaused; updateMotion(); });
+  reduced.addEventListener('change', function () { motionPaused = reduced.matches; updateMotion(); updateScroll(); });
+  if (stage) {
+    stage.addEventListener('pointermove', function (event) {
+      if (motionPaused || event.pointerType !== 'mouse' || window.innerWidth < 850) return;
+      var box = stage.getBoundingClientRect();
+      sceneImages.style.setProperty('--scene-x', ((event.clientX / box.width - 0.5) * -9).toFixed(2) + 'px');
+      sceneImages.style.setProperty('--scene-y', (((event.clientY - box.top) / box.height - 0.5) * -5).toFixed(2) + 'px');
+    });
+    stage.addEventListener('pointerleave', function () { sceneImages.style.setProperty('--scene-x', '0px'); sceneImages.style.setProperty('--scene-y', '0px'); });
+  }
+  updateMotion(); updateScroll();
+
+  var toggle = q('.menu-toggle'), nav = q('#main-nav');
+  function closeMenu() { if (!nav || !toggle) return; nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'Open navigation'); }
+  if (toggle && nav) {
+    toggle.addEventListener('click', function () { var open = toggle.getAttribute('aria-expanded') !== 'true'; nav.classList.toggle('open', open); toggle.setAttribute('aria-expanded', String(open)); toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation'); });
     qa('a', nav).forEach(function (a) { a.addEventListener('click', closeMenu); });
     document.addEventListener('click', function (e) { if (!nav.contains(e.target) && !toggle.contains(e.target)) closeMenu(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') { closeMenu(); toggle.focus(); } });
   }
-  var tabs = qa('[data-tab]');
-  function activateTab(tab, focus) {
-    tabs.forEach(function (t) {
-      var active = t === tab;
-      t.setAttribute('aria-selected', String(active)); t.tabIndex = active ? 0 : -1;
-      var panel = q('#' + t.getAttribute('aria-controls')); if (panel) panel.hidden = !active;
-    });
-    if (focus) tab.focus();
-  }
-  if (tabs.length) {
-    tabs.forEach(function (t, index) {
-      t.addEventListener('click', function () { activateTab(t, false); });
-      t.addEventListener('keydown', function (e) {
-        var next;
-        if (e.key === 'ArrowRight') next = (index + 1) % tabs.length;
-        if (e.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
-        if (e.key === 'Home') next = 0;
-        if (e.key === 'End') next = tabs.length - 1;
-        if (next !== undefined) { e.preventDefault(); activateTab(tabs[next], true); }
-      });
-    });
-    activateTab(tabs[0], false);
-  }
-  var views = {
-    front: {
-      area: 'Front interior', before: 'assets/front-before.jpg', after: 'assets/front-after.jpg',
-      beforeAlt: 'Driver seat and footwell before cleaning, with visible dirt and debris',
-      afterAlt: 'The same driver area after cleaning, showing the vacuumed carpet and original seat',
-      beforeSize: [1152,1536], afterSize: [1536,1152]
-    },
-    rear: {
-      area: 'Rear interior', before: 'assets/rear-before.jpg', after: 'assets/rear-after.jpg',
-      beforeAlt: 'Rear seat and rear footwell before cleaning, with visible dirt and debris',
-      afterAlt: 'Rear footwell after cleaning, photographed from a different angle between the front and rear seats',
-      beforeSize: [1152,1536], afterSize: [1152,1536]
-    }
+
+  var packages = {
+    silver: { name: 'Silver', price: 3499, category: 'full', number: '01', tagline: 'THE EVERYDAY REFRESH', description: 'A little attention, inside and out.', includes: ['Ultimate exterior wash + hand-applied tire shine', 'Maintenance vacuum', 'Inside glass + dash wipe', 'Hand towel dry + door jambs'], care: ['exterior','wheels','interior'], visual: 'Your everyday refresh.' },
+    gold: { name: 'Gold', price: 4999, category: 'full', number: '02', tagline: 'A LITTLE EXTRA GLOW', description: 'A deeper refresh for the car you live in.', includes: ['Ultimate exterior wash + hand-applied tire shine', 'Interior glass, dash wipe + door jambs', 'Deep vacuum + air blow-out', 'Vents, console, cup holders + panels', 'Carpet-mat shampoo or rubber-mat wash: 4 mats'], care: ['exterior','wheels','interior','mats'], visual: 'That fresh-car feeling.' },
+    diamond: { name: 'Diamond', price: 6999, category: 'full', number: '03', tagline: 'THE UPGRADED REFRESH', description: 'Give your daily driver a little extra love.', includes: ['Everything in Gold', 'Mat cleaning upgraded to 6 mats', 'Leather / vinyl seat wipe-down', 'Protectant on compatible surfaces'], care: ['exterior','wheels','interior','mats','seats'], visual: 'A little extra attention.' },
+    basic: { name: 'Basic Express', price: 999, category: 'express', number: '01', tagline: 'THE QUICK CLEAN', description: 'An easy exterior refresh for the road ahead.', includes: ['Presoak + soft-cloth tunnel wash', 'Power air dry'], care: ['exterior'], visual: 'Fresh for the road ahead.' },
+    ultimate: { name: 'Ultimate Express', price: 1999, category: 'express', number: '02', tagline: 'THE EXTRA SHINE', description: 'A tunnel wash with hands-on finishing.', includes: ['Everything in Basic Express', 'Underbody wash, triple foam + wheel cleaning', 'Hand pre-scrub: tires, front + rear', 'Hand towel dry', 'Hand-applied tire shine'], care: ['exterior','wheels'], visual: 'Bring on the glow.' },
+    detail: { name: 'Full Detail', price: 24999, from: true, category: 'detail', number: '01', tagline: 'THE FULL SPA TREATMENT', description: 'Deeper care, tailored to your vehicle.', includes: ['By appointment', 'Tell us your vehicle, condition and goals', 'Scope and final quote agreed before work'], care: [], visual: 'Your car. Its own treatment.' },
+    hand: { name: 'Hand Wash', price: null, category: 'detail', number: '02', tagline: 'THE HANDS-ON OPTION', description: 'A personal touch for your pride and joy.', includes: ['Hand wash options available', 'Tell us about your vehicle', 'Ask for a quote before your visit'], care: ['exterior'], visual: 'A hands-on kind of clean.' }
   };
-  qa('[data-view]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var data = views[b.dataset.view]; if (!data) return;
-      ['before', 'after'].forEach(function (type) {
-        var img = q('#' + type + '-photo'), link = q('#' + type + '-photo-link');
-        if (!img || !link) return;
-        img.src = data[type]; img.alt = data[type + 'Alt'];
-        img.width = data[type + 'Size'][0]; img.height = data[type + 'Size'][1];
-        link.href = data[type]; link.setAttribute('aria-label', 'View original ' + data.area.toLowerCase() + ' ' + type + ' photo');
-      });
-      qa('[data-photo-area]').forEach(function (el) { el.textContent = data.area; });
-      qa('[data-view]').forEach(function (el) { var active = el === b; el.classList.toggle('active', active); el.setAttribute('aria-pressed', String(active)); });
+  var categoryOptions = { full: ['silver','gold','diamond'], express: ['basic','ultimate'], detail: ['detail','hand'] };
+  var categoryDefaults = { full: 'gold', express: 'ultimate', detail: 'detail' };
+  var categoryNames = { full: 'INSIDE & OUT', express: 'EXPRESS WASH', detail: 'PERSONALIZED CARE' };
+  var currentCategory = 'full', currentPackage = 'gold';
+  var vehicleSize = q('#vehicle-size');
+  function money(cents) { return '$' + (cents / 100).toFixed(2); }
+  function totalFor(data) { return data.price === null ? null : data.price + (data.category === 'full' ? Number(vehicleSize.value) : 0); }
+  function renderOptions() {
+    var root = q('#package-options'); if (!root) return;
+    root.replaceChildren();
+    categoryOptions[currentCategory].forEach(function (key) {
+      var data = packages[key], button = document.createElement('button');
+      button.type = 'button'; button.className = 'package-option' + (key === currentPackage ? ' selected' : ''); button.dataset.package = key;
+      button.setAttribute('aria-pressed', String(key === currentPackage));
+      var title = document.createElement('span'), price = document.createElement('small');
+      title.textContent = data.name; price.textContent = data.price === null ? 'Ask for a quote' : (data.from ? 'from ' : '') + money(totalFor(data));
+      button.append(title, price); button.addEventListener('click', function () { currentPackage = key; renderPackage(false); }); root.append(button);
     });
-  });
-  var requestDialog = q('#request-dialog'), photoDialog = q('#photo-dialog'), opener;
-  function openDialog(dialog, trigger) {
-    if (!dialog || typeof dialog.showModal !== 'function') return false;
-    opener = trigger || document.activeElement;
-    dialog.showModal(); document.body.style.overflow = 'hidden';
-    return true;
   }
-  qa('[data-request]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var service = q('#request-service'); if (service) service.value = b.dataset.request || 'Not sure yet';
-      if (!openDialog(requestDialog, b)) window.location.href = 'tel:+12243236938';
-    });
+  function renderPackage(rebuild) {
+    var data = packages[currentPackage]; if (!q('#package-title')) return;
+    if (rebuild) renderOptions();
+    qa('[data-package]').forEach(function (button) { var active = button.dataset.package === currentPackage; button.classList.toggle('selected', active); button.setAttribute('aria-pressed', String(active)); });
+    q('#package-title').textContent = data.name; q('#package-tagline').textContent = data.tagline; q('#package-number').textContent = data.number;
+    q('#package-description').textContent = data.description; q('#price-prefix').textContent = data.from ? 'from' : '';
+    var price = q('#price-amount'), total = totalFor(data); price.replaceChildren();
+    if (total === null) { price.textContent = 'Let’s talk.'; price.style.fontSize = '38px'; } else { price.style.fontSize = ''; var parts = (total / 100).toFixed(2).split('.'), decimals = document.createElement('small'); decimals.textContent = '.' + parts[1]; price.append('$' + parts[0], decimals); }
+    q('#price-description').textContent = data.category === 'full' ? (vehicleSize.value === '0' ? 'sedan' : vehicleSize.value === '499' ? 'SUV / crossover' : '3-row / pickup / van') + ' · per visit' : data.category === 'express' ? 'exterior · per visit' : data.from ? 'by appointment' : 'quoted for your vehicle';
+    var list = q('#package-inclusions'); list.replaceChildren(); data.includes.forEach(function (text) { var li = document.createElement('li'); li.textContent = text; list.append(li); });
+    q('#vehicle-select').hidden = data.category !== 'full';
+    q('#package-scope').textContent = data.category === 'full' ? 'Maintenance cleaning. Extraction, stains and heavy soil quoted separately. Size supplements apply to non-members.' : data.category === 'express' ? 'Exterior wash service. Choose an inside & out package for interior care performed by our team.' : 'Scope, final price and availability confirmed by our team. The illustration does not define included services.';
+    var choose = q('#choose-package'); choose.dataset.request = data.name; choose.replaceChildren(); var arrow = document.createElement('span'); arrow.innerHTML = '<svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg>'; arrow.setAttribute('aria-hidden','true'); choose.append(data.category === 'detail' ? 'Request a ' + (currentPackage === 'hand' ? 'hand wash quote' : 'full detail') : 'Ask about ' + data.name, arrow);
+    q('#service-visual-label').textContent = categoryNames[data.category]; q('#service-visual-title').textContent = data.visual;
+    qa('[data-care]').forEach(function (item) { var active = data.care.includes(item.dataset.care); item.classList.toggle('active', active); item.setAttribute('aria-label', item.textContent + (active ? ': included' : data.category === 'detail' ? ': ask about scope' : ': not included')); });
+  }
+  function selectCategory(button, focus) {
+    currentCategory = button.dataset.category; currentPackage = categoryDefaults[currentCategory];
+    qa('[data-category]').forEach(function (item) { var active = item === button; item.setAttribute('aria-selected', String(active)); item.tabIndex = active ? 0 : -1; });
+    q('#menu-panel').setAttribute('aria-labelledby', button.id); renderPackage(true); if (focus) button.focus();
+  }
+  var categoryTabs = qa('[data-category]');
+  categoryTabs.forEach(function (button, index) {
+    button.addEventListener('click', function () { selectCategory(button, false); });
+    button.addEventListener('keydown', function (e) { var next; if (e.key === 'ArrowRight') next = (index + 1) % categoryTabs.length; if (e.key === 'ArrowLeft') next = (index + categoryTabs.length - 1) % categoryTabs.length; if (e.key === 'Home') next = 0; if (e.key === 'End') next = categoryTabs.length - 1; if (next !== undefined) { e.preventDefault(); selectCategory(categoryTabs[next], true); } });
   });
-  qa('[data-lightbox]').forEach(function (link) {
-    link.addEventListener('click', function (e) {
-      if (!photoDialog || typeof photoDialog.showModal !== 'function') return;
-      e.preventDefault(); var source = q('img', link), target = q('#photo-dialog-image');
-      target.src = link.href; target.alt = source.alt; openDialog(photoDialog, link);
-    });
-  });
-  qa('dialog').forEach(function (dialog) {
-    qa('[data-close-dialog]', dialog).forEach(function (b) { b.addEventListener('click', function () { dialog.close(); }); });
-    dialog.addEventListener('click', function (e) { if (e.target === dialog) { var box = dialog.getBoundingClientRect(); if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dialog.close(); } });
-    dialog.addEventListener('close', function () { document.body.style.overflow = ''; if (opener && opener.isConnected) opener.focus(); });
-  });
-  var form = q('#request-form');
-  if (form) form.addEventListener('submit', function (e) {
-    e.preventDefault(); if (!form.reportValidity()) return;
-    var data = new FormData(form);
-    var name = String(data.get('name') || '').trim(), phone = String(data.get('phone') || '').trim();
-    var service = String(data.get('service') || 'Not sure yet'), vehicle = String(data.get('vehicle') || '').trim();
-    var notes = String(data.get('notes') || '').trim();
-    var body = 'Hello Bubble Lane Auto Spa,\n\nI would like to ask about ' + service + '.\n\nName: ' + name + '\nPhone: ' + phone + '\nVehicle: ' + (vehicle || 'To discuss') + '\n\nPreferred day / details:\n' + (notes || 'Please contact me to discuss availability.') + '\n\nPlease confirm the quote and availability. Thank you.';
-    var href = 'mailto:info@bubblelaneautospa.com?subject=' + encodeURIComponent(service + ' request — ' + name) + '&body=' + encodeURIComponent(body);
-    window.location.href = href;
-    q('#form-status').textContent = 'Please send the request from your email app. If it did not open, call (224) 323-6938 and we’ll help you arrange your visit.';
-  });
-  var year = q('#year'); if (year) year.textContent = String(new Date().getFullYear());
-})();
+  if (vehicleSize) vehicleSize.addEventListener('change', function () { renderPackage(true); });
+  if (q('#package-options')) renderPackage(true);
+
+  // A same-composition image overlay supplies the wash demonstration. No customer photos are changed.
+  var studioMode = 'shine', rinseCanvas = q('#rinse-canvas'), rinseContext = rinseCanvas ? rinseCanvas.getContext('2d', { willReadFrequently: true }) : null;
+  var foamImage = new Image(), foamReady = false, rinseInitialized = false, rinsing = false, lastPoint = null, rinseStart = null, rinseMoves = 0, rinseFraction = 0;
+  foamImage.onload = function () { foamReady = true; if (studioMode === 'rinse') resetRinse(); };
+  function fitFoam() {
+    if (!rinseCanvas || !rinseContext || !foamReady) return;
+    var rect = rinseCanvas.getBoundingClientRect(); if (!rect.width || !rect.height) return;
+    var ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    rinseCanvas.width = Math.round(rect.width * ratio); rinseCanvas.height = Math.round(rect.height * ratio);
+    var scale = Math.max(rinseCanvas.width / foamImage.width, rinseCanvas.height / foamImage.height);
+    var dw = foamImage.width * scale, dh = foamImage.height * scale;
+    // Match the CSS object-fit / object-position used by the clean base photograph.
+    var pos = window.innerWidth <= 640 ? .59 : window.innerWidth <= 900 ? .5 : .6;
+    rinseContext.globalCompositeOperation = 'source-over'; rinseContext.clearRect(0,0,rinseCanvas.width,rinseCanvas.height);
+    rinseContext.drawImage(foamImage, (rinseCanvas.width - dw) * pos, (rinseCanvas.height - dh) * .5, dw, dh);
+  }
+  function resetRinse() {
+    fitFoam(); rinseInitialized = foamReady; rinsing = false; lastPoint = null; rinseFraction = 0; rinseMoves = 0;
+    if (q('#rinse-hint')) q('#rinse-hint').style.opacity = '1';
+    if (q('#rinse-progress')) q('#rinse-progress').textContent = foamReady ? 'Ready to rinse' : 'Preparing the foam…';
+  }
+  function rinsePoint(event) { var r = rinseCanvas.getBoundingClientRect(); return { x: (event.clientX-r.left) / r.width * rinseCanvas.width, y: (event.clientY-r.top) / r.height * rinseCanvas.height }; }
+  function measureRinse() {
+    if (!rinseContext) return;
+    var pixels = rinseContext.getImageData(0,0,rinseCanvas.width,rinseCanvas.height).data, total = 0, cleared = 0;
+    for (var i=3;i<pixels.length;i+=4*43) { total++; if (pixels[i] < 90) cleared++; }
+    rinseFraction = cleared / total;
+    q('#rinse-progress').textContent = rinseFraction > .9 ? 'Fresh blue. Fresh start.' : Math.round(rinseFraction * 100) + '% rinsed';
+    if (rinseFraction > .96) rinseContext.clearRect(0,0,rinseCanvas.width,rinseCanvas.height);
+  }
+  function paintRinse(event) {
+    if (!rinseContext || !foamReady) return;
+    var p = rinsePoint(event), radius = rinseCanvas.width * .065;
+    rinseContext.globalCompositeOperation = 'destination-out'; rinseContext.lineCap = 'round'; rinseContext.lineJoin = 'round'; rinseContext.lineWidth = radius*2;
+    rinseContext.beginPath(); if (lastPoint) { rinseContext.moveTo(lastPoint.x,lastPoint.y); rinseContext.lineTo(p.x,p.y); } else { rinseContext.moveTo(p.x,p.y); rinseContext.lineTo(p.x+.1,p.y+.1); } rinseContext.stroke(); lastPoint = p;
+    q('#rinse-hint').style.opacity='0'; rinseMoves++; if (rinseMoves % 8 === 0) measureRinse();
+  }
+  if (rinseCanvas && rinseContext) {
+    rinseCanvas.addEventListener('pointerdown', function (e) { if (e.button !== 0 && e.pointerType === 'mouse') return; rinsing = true; lastPoint = null; rinseStart = { x:e.clientX, y:e.clientY, type:e.pointerType, decided:e.pointerType!=='touch' }; rinseCanvas.setPointerCapture(e.pointerId); if (e.pointerType !== 'touch') paintRinse(e); });
+    rinseCanvas.addEventListener('pointermove', function (e) { if (!rinsing) return; if (rinseStart && !rinseStart.decided) { var dx=Math.abs(e.clientX-rinseStart.x),dy=Math.abs(e.clientY-rinseStart.y); if (dx<8 && dy<8) return; if (dy>dx) { rinsing=false; return; } rinseStart.decided=true; } paintRinse(e); });
+    function endRinse(e) { if (rinsing) measureRinse(); rinsing = false; lastPoint=null; rinseStart=null; if (e && rinseCanvas.hasPointerCapture(e.pointerId)) rinseCanvas.releasePointerCapture(e.pointerId); }
+    rinseCanvas.addEventListener('pointerup',endRinse); rinseCanvas.addEventListener('pointercancel',endRinse);
+    q('#reset-rinse').addEventListener('click',resetRinse);
+    q('#rinse-all').addEventListener('click',function(){rinseContext.clearRect(0,0,rinseCanvas.width,rinseCanvas.height);rinseFraction=1;q('#rinse-progress').textContent='Fresh blue. Fresh start.';q('#rinse-hint').style.opacity='0';});
+    if (window.ResizeObserver) new ResizeObserver(function () { if (studioMode==='rinse' && foamReady) resetRinse(); }).observe(rinseCanvas);
+  }
+  function setStudio(mode) {
+    studioMode=mode;
+    qa('[data-studio]').forEach(function(b){var active=b.dataset.studio===mode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+    qa('[data-studio-view]').forEach(function(v){var active=v.dataset.studioView===mode;v.hidden=!active;v.classList.toggle('active',active);});
+    if (mode==='rinse') { if (!foamImage.src) foamImage.src='assets/blue-coupe-foam.webp'; if (foamReady && !rinseInitialized) requestAnimationFrame(resetRinse); }
+    if (mode==='spin') { var c=q('#hero-canvas'); if (window.BubbleLaneHero && c) { var api=window.BubbleLaneHero.mount(c); if(api) requestAnimationFrame(api.render); } }
+    var note=q('.studio-note'); if(note) note.textContent=mode==='spin'?'Illustrative 3D coupe. Drag or use the arrows to explore.':mode==='rinse'?'A little wash-day fun. Swipe sideways on mobile, or choose Rinse all.':'Explore the illustration. Your package details are ' + (window.innerWidth<=900?'below.':'on the right.');
+  }
+  qa('[data-studio]').forEach(function(button){button.addEventListener('click',function(){setStudio(button.dataset.studio);});});
+  qa('[data-rotate]').forEach(function(button){button.addEventListener('click',function(){var c=q('#hero-canvas');if(c)c.dispatchEvent(new CustomEvent('bubblelane:rotate',{detail:{delta:Number(button.dataset.rotate)}}));});});
+  if(q('#reset-car'))q('#reset-car').addEventListener('click',function(){var c=q('#hero-canvas');if(c)c.dispatchEvent(new CustomEvent('bubblelane:reset'));});
+  setStudio('shine');
+
+  var views={front:{area:'Front interior',before:'assets/front-before.jpg',after:'assets/front-after.jpg',beforeAlt:'Driver seat and footwell before cleaning, with dirt and debris visible',afterAlt:'Driver area after cleaning, with vacuumed carpet and original seat',beforeSize:[1152,1536],afterSize:[1536,1152]},rear:{area:'Rear interior',before:'assets/rear-before.jpg',after:'assets/rear-after.jpg',beforeAlt:'Rear seat and rear footwell before cleaning, with dirt and debris visible',afterAlt:'Rear footwell after cleaning, photographed from a different angle between the seats',beforeSize:[1152,1536],afterSize:[1152,1536]}};
+  qa('[data-view]').forEach(function(button){button.addEventListener('click',function(){var data=views[button.dataset.view];if(!data)return;['before','after'].forEach(function(type){var img=q('#'+type+'-photo'),link=q('#'+type+'-photo-link');img.src=data[type];img.alt=data[type+'Alt'];img.width=data[type+'Size'][0];img.height=data[type+'Size'][1];link.href=data[type];link.setAttribute('aria-label','Open original '+data.area.toLowerCase()+' '+type+' photo');});qa('[data-photo-area]').forEach(function(el){el.textContent=data.area;});qa('[data-view]').forEach(function(el){var active=el===button;el.classList.toggle('active',active);el.setAttribute('aria-pressed',String(active));});});});
+
+  var requestDialog=q('#request-dialog'),photoDialog=q('#photo-dialog'),opener;
+  function openDialog(dialog,trigger){if(!dialog||typeof dialog.showModal!=='function')return false;opener=trigger||document.activeElement;dialog.showModal();document.body.style.overflow='hidden';return true;}
+  document.addEventListener('click',function(e){var trigger=e.target.closest('[data-request]');if(!trigger)return;var service=q('#request-service');if(service)service.value=trigger.dataset.request||'Not sure yet';if(!openDialog(requestDialog,trigger))window.location.href='tel:+12243236938';});
+  qa('[data-lightbox]').forEach(function(link){link.addEventListener('click',function(e){if(!photoDialog||typeof photoDialog.showModal!=='function')return;e.preventDefault();var source=q('img',link),target=q('#photo-dialog-image');target.src=link.href;target.alt=source.alt;openDialog(photoDialog,link);});});
+  qa('dialog').forEach(function(dialog){qa('[data-close-dialog]',dialog).forEach(function(button){button.addEventListener('click',function(){dialog.close();});});dialog.addEventListener('click',function(e){if(e.target===dialog){var box=dialog.getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close();}});dialog.addEventListener('close',function(){document.body.style.overflow='';if(opener&&opener.isConnected)opener.focus();});});
+  var form=q('#request-form');
+  if(form)form.addEventListener('submit',function(e){e.preventDefault();if(!form.reportValidity())return;var data=new FormData(form),name=String(data.get('name')||'').trim(),phone=String(data.get('phone')||'').trim(),service=String(data.get('service')||'Not sure yet'),vehicle=String(data.get('vehicle')||'').trim(),notes=String(data.get('notes')||'').trim();var body='Hello Bubble Lane Auto Spa,\n\nI would like to ask about '+service+'.\n\nName: '+name+'\nPhone: '+phone+'\nVehicle: '+(vehicle||'To discuss')+'\n\nCondition / preferred day / details:\n'+(notes||'Please contact me to discuss availability.')+'\n\nPlease confirm the quote and availability. Thank you.';window.location.href='mailto:info@bubblelaneautospa.com?subject='+encodeURIComponent(service+' request — '+name)+'&body='+encodeURIComponent(body);q('#form-status').textContent='Your email app should open with the request ready. Send it there to contact us. If it does not open, call (224) 323-6938.';});
+  if(q('#year'))q('#year').textContent=String(new Date().getFullYear());
+}());
