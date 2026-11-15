@@ -1,0 +1,90 @@
+/* Three short steps styled to match Bubble Lane's service boards. */
+#request-dialog.booking-dialog{width:min(600px,calc(100vw - 28px));max-width:none;max-height:calc(100svh - 28px);margin:auto;padding:30px;overflow:auto;overscroll-behavior:contain;border:1px solid #c6d9ef;border-top:7px solid #0877e7;border-radius:14px;background:#fff;color:#0a1330;box-shadow:0 25px 100px #06152866;color-scheme:light}
+#request-dialog.booking-dialog::backdrop{background:#06152ad1;backdrop-filter:blur(5px)}
+#request-dialog .booking-header{padding-right:32px}
+#request-dialog .booking-kicker{color:#0769d2;font-size:10px;font-weight:800;letter-spacing:.12em;margin:0 0 8px}
+#request-dialog #request-title{color:#0a1330;font-family:Lane Display,Arial,sans-serif;font-size:39px;font-style:italic;font-weight:900;letter-spacing:-.04em;line-height:1.04;margin:0 0 10px;text-transform:uppercase}
+#request-dialog #booking-intro{margin:0;color:#536681;font-size:13px;line-height:1.55}
+#request-dialog .dialog-close{width:36px;height:36px;top:17px;right:17px;background:#edf4fd;color:#0a1330;border:1px solid #d1e1f2}
+#request-dialog .booking-progress{display:flex;list-style:none;padding:0;margin:24px 0 22px;gap:8px}
+#request-dialog .booking-progress li{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border-bottom:3px solid #e0e9f4;padding:0 0 12px;color:#7a8ca5;font-size:12px;font-weight:700}
+#request-dialog .booking-progress li>span{display:inline-flex;width:25px;height:25px;justify-content:center;align-items:center;flex-shrink:0;border-radius:50%;background:#eff4fa;color:#667f9e;font-size:11px;font-weight:800}
+#request-dialog .booking-progress .is-current{border-color:#0877e7;color:#075ecb}
+#request-dialog .booking-progress .is-current>span{background:#0877e7;color:#fff}
+#request-dialog .booking-progress .is-complete{border-color:#c6f219;color:#294d73}
+#request-dialog .booking-progress .is-complete>span{background:#c6f219;color:#0a1330}
+#request-dialog #request-form{margin:0}
+#request-dialog [hidden]{display:none!important}
+#request-dialog .booking-step h3{color:#0a1330;font-family:Lane Display,Arial,sans-serif;font-weight:900;font-size:21px;line-height:1.2;letter-spacing:-.025em;margin:0 0 18px;text-transform:uppercase}
+#request-dialog [data-step-heading]:focus{outline:none}
+#request-dialog .booking-step label{display:block;color:#283e5b;font-size:12px;font-weight:700;line-height:1.5;margin:0 0 15px}
+#request-dialog .booking-step label>span{font-weight:400;color:#687e99;font-size:11px}
+#request-dialog .booking-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+#request-dialog input,#request-dialog select,#request-dialog textarea{width:100%;min-width:0;min-height:46px;display:block;padding:11px 12px;margin:6px 0 0;border:1px solid #bdcfe4;border-radius:6px;background:#f8fbff;color:#0a1330;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:400;line-height:1.45}
+#request-dialog select{padding-right:25px}
+#request-dialog input::placeholder,#request-dialog textarea::placeholder{color:#7b8da4;opacity:1}
+#request-dialog textarea{resize:vertical}
+#request-dialog input:focus,#request-dialog select:focus,#request-dialog textarea:focus{border-color:#0877e7;background:#fff}
+#request-dialog input:focus-visible,#request-dialog select:focus-visible,#request-dialog textarea:focus-visible,#request-dialog button:focus-visible,#request-dialog a:focus-visible{outline:3px solid #0877e7;outline-offset:3px}
+#request-dialog #request-estimate{margin:3px 0 0;padding:17px 18px;border:1px solid #d2e2f4;border-left:4px solid #0877e7;border-radius:7px;background:#eef5ff}
+#request-dialog .booking-estimate-top{display:flex;justify-content:space-between;align-items:center;gap:18px}
+#request-dialog .booking-estimate-top>span{color:#3b587a;font-size:11px;font-weight:700;line-height:1.5;max-width:110px}
+#request-dialog #request-estimate-price{color:#075ecb;font-family:Lane Display,Arial,sans-serif;font-size:32px;font-weight:900;line-height:1.1;letter-spacing:-.04em;text-align:right}
+#request-dialog #request-estimate.is-quote #request-estimate-price{font-size:24px}
+#request-dialog #request-estimate-label{color:#325b87;font-size:11px;font-weight:700;margin:8px 0 4px;line-height:1.4}
+#request-dialog #request-estimate-scope{color:#617592;font-size:11px;font-weight:400;margin:0;line-height:1.55}
+#request-dialog .booking-date-note{color:#5c718d;font-size:12px;line-height:1.65;margin:-3px 0 18px}
+#request-dialog .booking-date-note strong{color:#294e77;font-weight:700}
+#request-dialog .booking-review{margin-top:4px;background:#eef5ff;border:1px solid #d2e2f4;border-radius:7px;overflow:hidden}
+#request-dialog .booking-review h4{font-size:10px;font-weight:800;letter-spacing:.1em;color:#075ecb;margin:0;padding:12px 15px;border-bottom:1px solid #d2e2f4;text-transform:uppercase}
+#request-dialog .booking-review dl{margin:0;padding:4px 15px 11px}
+#request-dialog .booking-review dl>div{display:grid;grid-template-columns:67px minmax(0,1fr);gap:12px;padding:7px 0;font-size:12px;line-height:1.5}
+#request-dialog .booking-review dt{color:#637995}
+#request-dialog .booking-review dd{color:#213f65;font-weight:600;margin:0;overflow-wrap:anywhere}
+#request-dialog .booking-review-price{border-top:1px solid #d2e2f4;margin-top:3px;padding-top:10px!important}
+#request-dialog #booking-review-price{display:block;color:#075ecb;font-size:18px;line-height:1.2;font-weight:800}
+#request-dialog #booking-review-qualifier{display:block;color:#617592;font-weight:400;font-size:10px;line-height:1.5;margin-top:4px}
+#request-dialog .booking-actions{display:flex;gap:12px;margin-top:22px}
+#request-dialog #booking-next{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:13px 18px;color:#0a1330;border:1px solid #c6f219;background:#c6f219;border-radius:6px;font-size:14px;font-weight:800;line-height:1.3}
+#request-dialog #booking-next:hover{background:#d9ff58;border-color:#d9ff58}
+#request-dialog #booking-back{display:flex;align-items:center;justify-content:center;flex-shrink:0;min-height:48px;padding:12px 18px;border:1px solid #c9d9ed;background:#fff;color:#31577e;border-radius:6px;font-size:13px;font-weight:700}
+#request-dialog #booking-back:hover{background:#f0f6ff}
+#request-dialog #copy-request{display:block;width:100%;margin:7px 0 0;min-height:42px;padding:9px 12px;color:#075ecb;border:0;background:transparent;font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#request-dialog #copy-request:disabled{opacity:.5;cursor:wait}
+#request-dialog #booking-send-help{margin:4px 0 0;color:#667a94;font-size:11px;line-height:1.6;text-align:center}
+#request-dialog #form-status{margin:13px 0 0;padding:12px 14px;border-radius:5px;color:#154f86;background:#edf6ff;font-size:12px;line-height:1.6}
+#request-dialog #form-status:empty{display:none}
+#request-dialog #request-copy-fallback{margin-top:14px}
+#request-dialog #request-copy-fallback label{color:#284569;font-size:12px;margin:0}
+#request-dialog #request-copy-text{font-size:13px;min-height:150px}
+#request-dialog .booking-call{margin:17px 0 0;padding-top:15px;border-top:1px solid #e0e8f3;color:#687d97;font-size:11px;text-align:center}
+#request-dialog .booking-call a{color:#075ecb;font-weight:700;white-space:nowrap}
+@media(max-width:520px){
+#request-dialog.booking-dialog{width:calc(100vw - 20px);max-height:calc(100svh - 20px);padding:23px 20px 20px;border-top-width:6px;border-radius:10px}
+#request-dialog #request-title{font-size:31px}
+#request-dialog #booking-intro{font-size:12px}
+#request-dialog .booking-progress{margin:21px 0 19px;gap:6px}
+#request-dialog .booking-progress li{font-size:11px;gap:6px;padding-bottom:10px}
+#request-dialog .booking-progress li>span{width:23px;height:23px;font-size:10px}
+#request-dialog .booking-step h3{font-size:19px;margin-bottom:15px}
+#request-dialog .booking-grid{grid-template-columns:1fr;gap:0}
+#request-dialog .booking-step label{margin-bottom:13px}
+#request-dialog input,#request-dialog select,#request-dialog textarea{font-size:16px;min-height:45px;padding:10px 11px}
+#request-dialog #request-estimate{padding:13px 14px}
+#request-dialog #request-estimate-price{font-size:29px}
+#request-dialog #request-estimate.is-quote #request-estimate-price{font-size:22px}
+#request-dialog .booking-estimate-top>span{font-size:10px;max-width:85px}
+#request-dialog #booking-next{font-size:13px;padding:12px 13px;gap:8px}
+#request-dialog #booking-back{padding:12px 14px}
+#request-dialog .booking-actions{gap:9px;margin-top:18px}
+#request-dialog .booking-review dl>div{grid-template-columns:53px minmax(0,1fr);gap:9px;font-size:11px}
+#request-dialog .booking-call{font-size:11px;line-height:1.6}
+#request-dialog #request-copy-text{font-size:16px}
+}
+@media(max-width:350px){
+#request-dialog.booking-dialog{padding-left:16px;padding-right:16px}
+#request-dialog #request-title{font-size:28px}
+#request-dialog .booking-progress li{font-size:10px}
+#request-dialog #request-estimate-price{font-size:26px}
+#request-dialog #booking-next{font-size:12px;gap:6px;padding-left:10px;padding-right:10px}
+}
