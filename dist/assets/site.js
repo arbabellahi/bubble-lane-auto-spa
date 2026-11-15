@@ -16,7 +16,7 @@
   function updateScroll() {
     scrollFrame = 0;
     var header = q('#site-header'); if (header) header.classList.toggle('scrolled', window.scrollY > 35);
-    if (!story || reduced.matches) return;
+    if (!story || reduced.matches || motionPaused) return;
     var range = story.offsetHeight - window.innerHeight;
     var progress = clamp(-story.getBoundingClientRect().top / Math.max(1, range), 0, 1);
     var next = Math.min(2, Math.floor(progress * 3));
@@ -96,9 +96,17 @@
       button.append(title, price); button.addEventListener('click', function () { currentPackage = key; renderPackage(false); }); root.append(button);
     });
   }
+  function renderComparison() {
+    var size = vehicleSize ? vehicleSize.value : '0';
+    qa('[data-compare-price]').forEach(function (el) { var data = packages[el.dataset.comparePrice]; if (data) el.textContent = money(data.price + Number(size)); });
+    var label = q('#compare-vehicle-label');
+    if (label) label.textContent = (size === '499' ? 'SUV / crossover' : size === '999' ? '3-row / pickup / van' : 'Sedan') + ' prices · per visit';
+    var compareSelect = q('#compare-vehicle-size'); if (compareSelect) compareSelect.value = size;
+  }
   function renderPackage(rebuild) {
     var data = packages[currentPackage]; if (!q('#package-title')) return;
     if (rebuild) renderOptions();
+    renderComparison();
     qa('[data-package]').forEach(function (button) { var active = button.dataset.package === currentPackage; button.classList.toggle('selected', active); button.setAttribute('aria-pressed', String(active)); });
     q('#package-title').textContent = data.name; q('#package-tagline').textContent = data.tagline; q('#package-number').textContent = data.number;
     q('#package-description').textContent = data.description; q('#price-prefix').textContent = data.from ? 'from' : '';
@@ -124,6 +132,22 @@
   });
   if (vehicleSize) vehicleSize.addEventListener('change', function () { renderPackage(true); });
   if (q('#package-options')) renderPackage(true);
+  var compareSelect = q('#compare-vehicle-size');
+  if (compareSelect) compareSelect.addEventListener('change', function () { vehicleSize.value = compareSelect.value; renderPackage(true); });
+  qa('[data-select-service]').forEach(function (button) {
+    button.addEventListener('click', function (event) {
+      event.preventDefault();
+      var key = button.dataset.selectService, data = packages[key]; if (!data) return;
+      selectCategory(q('[data-category="' + data.category + '"]'), false);
+      currentPackage = key; renderPackage(true);
+      var target = q('#menu-panel');
+      target.scrollIntoView({ behavior: reduced.matches || motionPaused ? 'instant' : 'smooth', block: 'start' });
+      q('#package-title').focus({ preventScroll: true });
+    });
+  });
+  qa('[data-open-comparison]').forEach(function (link) {
+    link.addEventListener('click', function () { var comparison = q('#package-comparison'); if (comparison) comparison.open = true; });
+  });
 
   // A same-composition image overlay supplies the wash demonstration. No customer photos are changed.
   var studioMode = 'shine', rinseCanvas = q('#rinse-canvas'), rinseContext = rinseCanvas ? rinseCanvas.getContext('2d', { willReadFrequently: true }) : null;
@@ -177,7 +201,7 @@
     qa('[data-studio-view]').forEach(function(v){var active=v.dataset.studioView===mode;v.hidden=!active;v.classList.toggle('active',active);});
     if (mode==='rinse') { if (!foamImage.src) foamImage.src='assets/blue-coupe-foam.webp'; if (foamReady && !rinseInitialized) requestAnimationFrame(resetRinse); }
     if (mode==='spin') { var c=q('#hero-canvas'); if (window.BubbleLaneHero && c) { var api=window.BubbleLaneHero.mount(c); if(api) requestAnimationFrame(api.render); } }
-    var note=q('.studio-note'); if(note) note.textContent=mode==='spin'?'Illustrative 3D coupe. Drag or use the arrows to explore.':mode==='rinse'?'A little wash-day fun. Swipe sideways on mobile, or choose Rinse all.':'Explore the illustration. Your package details are ' + (window.innerWidth<=900?'below.':'on the right.');
+    var note=q('.studio-note'); if(note) note.textContent=mode==='spin'?'Illustrative 3D coupe. Drag or use the arrows to explore.':mode==='rinse'?'A little wash-day fun. Swipe sideways on mobile, or choose Rinse all.':'Explore the illustration. Your package details are ' + (window.innerWidth<=900?'above.':'on the right.');
   }
   qa('[data-studio]').forEach(function(button){button.addEventListener('click',function(){setStudio(button.dataset.studio);});});
   qa('[data-rotate]').forEach(function(button){button.addEventListener('click',function(){var c=q('#hero-canvas');if(c)c.dispatchEvent(new CustomEvent('bubblelane:rotate',{detail:{delta:Number(button.dataset.rotate)}}));});});
@@ -187,12 +211,9 @@
   var views={front:{area:'Front interior',before:'assets/front-before.jpg',after:'assets/front-after.jpg',beforeAlt:'Driver seat and footwell before cleaning, with dirt and debris visible',afterAlt:'Driver area after cleaning, with vacuumed carpet and original seat',beforeSize:[1152,1536],afterSize:[1536,1152]},rear:{area:'Rear interior',before:'assets/rear-before.jpg',after:'assets/rear-after.jpg',beforeAlt:'Rear seat and rear footwell before cleaning, with dirt and debris visible',afterAlt:'Rear footwell after cleaning, photographed from a different angle between the seats',beforeSize:[1152,1536],afterSize:[1152,1536]}};
   qa('[data-view]').forEach(function(button){button.addEventListener('click',function(){var data=views[button.dataset.view];if(!data)return;['before','after'].forEach(function(type){var img=q('#'+type+'-photo'),link=q('#'+type+'-photo-link');img.src=data[type];img.alt=data[type+'Alt'];img.width=data[type+'Size'][0];img.height=data[type+'Size'][1];link.href=data[type];link.setAttribute('aria-label','Open original '+data.area.toLowerCase()+' '+type+' photo');});qa('[data-photo-area]').forEach(function(el){el.textContent=data.area;});qa('[data-view]').forEach(function(el){var active=el===button;el.classList.toggle('active',active);el.setAttribute('aria-pressed',String(active));});});});
 
-  var requestDialog=q('#request-dialog'),photoDialog=q('#photo-dialog'),opener;
+  var photoDialog=q('#photo-dialog'),opener;
   function openDialog(dialog,trigger){if(!dialog||typeof dialog.showModal!=='function')return false;opener=trigger||document.activeElement;dialog.showModal();document.body.style.overflow='hidden';return true;}
-  document.addEventListener('click',function(e){var trigger=e.target.closest('[data-request]');if(!trigger)return;var service=q('#request-service');if(service)service.value=trigger.dataset.request||'Not sure yet';if(!openDialog(requestDialog,trigger))window.location.href='tel:+12243236938';});
   qa('[data-lightbox]').forEach(function(link){link.addEventListener('click',function(e){if(!photoDialog||typeof photoDialog.showModal!=='function')return;e.preventDefault();var source=q('img',link),target=q('#photo-dialog-image');target.src=link.href;target.alt=source.alt;openDialog(photoDialog,link);});});
-  qa('dialog').forEach(function(dialog){qa('[data-close-dialog]',dialog).forEach(function(button){button.addEventListener('click',function(){dialog.close();});});dialog.addEventListener('click',function(e){if(e.target===dialog){var box=dialog.getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close();}});dialog.addEventListener('close',function(){document.body.style.overflow='';if(opener&&opener.isConnected)opener.focus();});});
-  var form=q('#request-form');
-  if(form)form.addEventListener('submit',function(e){e.preventDefault();if(!form.reportValidity())return;var data=new FormData(form),name=String(data.get('name')||'').trim(),phone=String(data.get('phone')||'').trim(),service=String(data.get('service')||'Not sure yet'),vehicle=String(data.get('vehicle')||'').trim(),notes=String(data.get('notes')||'').trim();var body='Hello Bubble Lane Auto Spa,\n\nI would like to ask about '+service+'.\n\nName: '+name+'\nPhone: '+phone+'\nVehicle: '+(vehicle||'To discuss')+'\n\nCondition / preferred day / details:\n'+(notes||'Please contact me to discuss availability.')+'\n\nPlease confirm the quote and availability. Thank you.';window.location.href='mailto:info@bubblelaneautospa.com?subject='+encodeURIComponent(service+' request — '+name)+'&body='+encodeURIComponent(body);q('#form-status').textContent='Your email app should open with the request ready. Send it there to contact us. If it does not open, call (224) 323-6938.';});
+  qa('dialog').forEach(function(dialog){qa('[data-close-dialog]',dialog).forEach(function(button){button.addEventListener('click',function(){dialog.close();});});dialog.addEventListener('click',function(e){if(e.target===dialog){var box=dialog.getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close();}});dialog.addEventListener('close',function(){document.body.style.overflow='';if(dialog===photoDialog&&opener&&opener.isConnected)opener.focus();});});
   if(q('#year'))q('#year').textContent=String(new Date().getFullYear());
 }());

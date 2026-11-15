@@ -27,7 +27,7 @@ High-resolution PNG artwork masters remain in source. WebP versions are used on 
 
 ## Updating
 
-- Package data and price arithmetic: `site/assets/site.js`, in `packages` and `categoryOptions`.
+- Package data and price arithmetic: `site/assets/site.js`, in `packages` and `categoryOptions`; keep the service-price map in `site/assets/request-flow.js` aligned.
 - Keep static initial content, structured data, and the no-JavaScript menu in `site/index.html` consistent when pricing changes.
 - Design and responsive rules: `site/assets/site.css`.
 - 3D model and orbit controls: `site/assets/hero-3d.js`.
@@ -39,3 +39,15 @@ High-resolution PNG artwork masters remain in source. WebP versions are used on 
 JavaScript syntax checks; desktop and 390px frame browser inspection; package/size arithmetic; express-fee exclusion; category switching; rinse-all/reset; 3D mount and rotation; mobile navigation; quote preselection/open/close; before/after photo switching; local asset checks. The 3D software compatibility renderer was exercised in the review browser. No customer request was sent during verification.
 
 Public launch requires connecting the business domain or uploading `site/` to the chosen static host. The existing review Site remains owner-private.
+
+## Competitor-informed improvements — November 14, 2026
+
+The existing cinematic identity is retained. The customer journey now includes a three-path service guide, explicit staff-performed interior care, an early address/hours strip, an expandable Silver/Gold/Diamond comparison with synchronized vehicle prices, a first-visit explanation, and a dealer/fleet inquiry section. On phones, package details precede the optional illustrated car studio.
+
+`assets/customer-guide.css` contains the additional responsive styles. `assets/request-flow.js` owns request state, estimates and copying; `site.js` owns the visual menu, comparison and photo dialogs. The request carries the applicable selected vehicle class and menu estimate, distinguishes quoted services, clears stale status, and offers a clipboard/manual-copy alternative. No request is sent automatically, and no appointment is confirmed online.
+
+Research used official location/service pages: WashU Villa Park (https://www.washucarwash.com/locations/illinois/villa-park/), Richie’s (https://www.richiescarwash.net/), Jet Brite Addison (https://jetbrite.zipscarwash.com/locations/il/addison/625-w-lake-st), Tommy’s Lombard (https://tommys-express.com/locations/il99/) and Prime Detailing (https://www.primedetailingllc.com/book-online). Their clear package/visit paths informed the structure; their text, commercial terms, reviews and imagery were not copied. Staff interior service is not claimed to be exclusive locally.
+
+Additional verification: desktop and 390px frame inspection; service-guide selection; synchronized menu/comparison prices; Silver SUV $39.98, Gold SUV $54.98, Diamond large vehicle $79.98; full-detail and fleet requests remain quotes; request-copy contents and close controls; phone table scrolling without page overflow. No customer message was sent.
+
+Future business integrations require verified destinations and operational setup: direct request delivery, appointment capacity, membership billing/management, authentic review display, gift-card sales and redemption.

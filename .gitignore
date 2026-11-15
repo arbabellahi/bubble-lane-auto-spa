@@ -3,3 +3,4 @@ delivery/
 *.tar.gz
 *.zip
 .DS_Store
+!releases/Bubble_Lane_Website_Ready_To_Upload.zip
