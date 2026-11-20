@@ -173,8 +173,12 @@
       if(!reduced.matches&&now-lastFrame<41){raf=requestAnimationFrame(render);return;}lastFrame=now;
       var rect=canvas.getBoundingClientRect(),resolutionCap=rect.width<500?420:600,dpr=Math.min(window.devicePixelRatio||1,resolutionCap/Math.max(rect.width,rect.height)),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+      var t=0,yaw=INITIAL_YAW+controls.yaw,dist=w/h<.85?10.0:7.4,eye=[Math.sin(yaw)*dist,2.95,Math.cos(yaw)*dist],nextRasterKey=w+'x'+h+':'+yaw.toFixed(4)+':'+eye[1].toFixed(4);
+      // Resize/visibility observers may request the same frame twice. Keep the
+      // existing pixels instead of repeating projection, lighting and sorting.
+      if(nextRasterKey===rasterKey&&rasterImage)return;
       ctx.clearRect(0,0,w,h);
-      var t=0,yaw=INITIAL_YAW+controls.yaw,dist=w/h<.85?10.0:7.4,eye=[Math.sin(yaw)*dist,2.95,Math.cos(yaw)*dist],forward=norm(sub([0,.68,0],eye)),right=norm(cross(forward,[0,1,0])),up=cross(right,forward),f=h/(2*Math.tan(18*Math.PI/180));
+      var forward=norm(sub([0,.68,0],eye)),right=norm(cross(forward,[0,1,0])),up=cross(right,forward),f=h/(2*Math.tan(18*Math.PI/180));
       function project(p){var q=sub(p,eye),z=dot(q,forward);return [w*.5+dot(q,right)*f/z,h*.5-dot(q,up)*f/z,z];}
       var ca=1,sa=0,items=[];
       faces.forEach(function(face){var v=face.car?face.v.map(function(p){return rotate(p,ca,sa);}):face.v,n=face.car?rotate(face.n,ca,sa):face.n,center=[(v[0][0]+v[1][0]+v[2][0])/3,(v[0][1]+v[1][1]+v[2][1])/3,(v[0][2]+v[1][2]+v[2][2])/3],toEye=norm(sub(eye,center));
@@ -190,7 +194,6 @@
       dots.forEach(function(bubble){var p=bubble.p.slice();p[1]+=.12*Math.sin(t*.7+bubble.phase);p[0]+=.045*Math.cos(t*.4+bubble.phase);var q=project(p);items.push({type:'bubble',p:q,r:bubble.r*f/q[2],depth:q[2]});});
       // Per-pixel reciprocal depth eliminates triangle-order artifacts between body,
       // roof, wheels, and the platform. Cache the solid scene while its camera is still.
-      var nextRasterKey=w+'x'+h+':'+yaw.toFixed(4)+':'+eye[1].toFixed(4);
       if(nextRasterKey!==rasterKey||!rasterImage){
         rasterKey=nextRasterKey;rasterImage=ctx.createImageData(w,h);zBuffer=new Float32Array(w*h);
         var pixels=rasterImage.data;
@@ -226,11 +229,12 @@
   function mount(canvas) {
     if(!canvas || mounted.has(canvas)) return mounted.get(canvas)||null;
     canvas.dataset.heroStatus='initializing';
-    var gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,powerPreference:'low-power'});
+    var gl;
+    try{gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,powerPreference:'low-power'});}catch(e){gl=null;}
     if(!gl)return mountSoftware(canvas);
     var vs,fs,program,resources=[];
-    function shader(type,code){var s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
-    try{vs=shader(gl.VERTEX_SHADER,VERT);fs=shader(gl.FRAGMENT_SHADER,FRAG);program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error('WebGL program link failed');}catch(e){var replacement=canvas.cloneNode(false);canvas.replaceWith(replacement);return mountSoftware(replacement);}
+    function shader(type,code){var s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){var message=gl.getShaderInfoLog(s);gl.deleteShader(s);throw new Error(message);}return s;}
+    try{vs=shader(gl.VERTEX_SHADER,VERT);fs=shader(gl.FRAGMENT_SHADER,FRAG);program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error('WebGL program link failed');}catch(e){if(program)gl.deleteProgram(program);if(vs)gl.deleteShader(vs);if(fs)gl.deleteShader(fs);var replacement=canvas.cloneNode(false);canvas.replaceWith(replacement);return mountSoftware(replacement);}
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,0);
     var attrs={p:gl.getAttribLocation(program,'aPosition'),n:gl.getAttribLocation(program,'aNormal')},uniforms={};
     ['Model','VP','Normal','Color','Eye','Metal','Glow','Alpha','Bubble'].forEach(function(n){uniforms[n]=gl.getUniformLocation(program,'u'+n);});
@@ -238,7 +242,7 @@
     var geometries={box:upload(box()),sphere:upload(sphere()),cylinder:upload(cylinder()),ring:upload(torus(2.88,.013)),innerRing:upload(torus(2.57,.012)),wheelRing:upload(torus(.28,.018))};
     var objects=[];
     var colors={blue:[0,.51,1],cyan:[.04,.85,.95],silver:[.83,.88,.92],body:[0,.41,.92],dark:[.027,.055,.09],glass:[.020,.059,.106],rubber:[.035,.047,.067],rim:[.67,.74,.81],platform:[.043,.086,.133]};
-    function add(g,p,s,c,rot,metal,glow,group,alpha){var o={g:typeof g==='string'?geometries[g]:upload(g),p:p||[0,0,0],s:s||[1,1,1],c:typeof c==='string'?colors[c]:c,r:rot||[0,0,0],metal:metal||0,glow:glow||0,group:group||'',alpha:alpha===undefined?1:alpha};objects.push(o);return o;}
+    function add(g,p,s,c,rot,metal,glow,group,alpha){var o={g:typeof g==='string'?geometries[g]:upload(g),p:p||[0,0,0],s:s||[1,1,1],c:typeof c==='string'?colors[c]:c,r:rot||[0,0,0],metal:metal||0,glow:glow||0,group:group||'',alpha:alpha===undefined?1:alpha};o.matrix=model(o.p,o.s,o.r);o.normal=normalMatrix(o.matrix);objects.push(o);return o;}
     add('cylinder',[0,-.08,0],[3.0,.22,3.0],'platform',null,.6);
     add('cylinder',[.03,.038,0],[2.22,.004,1.18],[.018,.035,.055],null,0,1);
     add('cylinder',[.03,.042,0],[1.90,.004,.91],[.012,.025,.039],null,0,1);
@@ -276,30 +280,47 @@
     [-1,1].forEach(function(side){
       add('box',[-2.139,.626,side*.48],[.037,.035,.33],[1,.18,.22],null,0,.85,'car');
     });
-    var reduced=window.matchMedia('(prefers-reduced-motion: reduce)'),visible=!window.IntersectionObserver||inViewport(canvas),dead=false,raf=0;
+    var reduced=window.matchMedia('(prefers-reduced-motion: reduce)'),visible=!window.IntersectionObserver||inViewport(canvas),dead=false,contextUnavailable=false,raf=0;
     function resize(){var r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.6),w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);}
-    function drawObject(o,group){var matrix=model(o.p,o.s,o.r);if(group)matrix=multiply(group,matrix);gl.bindBuffer(gl.ARRAY_BUFFER,o.g.p);gl.enableVertexAttribArray(attrs.p);gl.vertexAttribPointer(attrs.p,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.g.n);gl.enableVertexAttribArray(attrs.n);gl.vertexAttribPointer(attrs.n,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(uniforms.Model,false,matrix);gl.uniformMatrix3fv(uniforms.Normal,false,normalMatrix(matrix));gl.uniform3fv(uniforms.Color,o.c);gl.uniform1f(uniforms.Metal,o.metal||0);gl.uniform1f(uniforms.Glow,o.glow||0);gl.uniform1f(uniforms.Alpha,o.alpha===undefined?1:o.alpha);gl.uniform1f(uniforms.Bubble,o.bubble?1:0);gl.drawArrays(gl.TRIANGLES,0,o.g.count);}
+    // The sculpture is static; orbit controls change only the camera. Reuse its
+    // model/normal matrices instead of allocating them for every draw call.
+    function drawObject(o){gl.bindBuffer(gl.ARRAY_BUFFER,o.g.p);gl.enableVertexAttribArray(attrs.p);gl.vertexAttribPointer(attrs.p,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.g.n);gl.enableVertexAttribArray(attrs.n);gl.vertexAttribPointer(attrs.n,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(uniforms.Model,false,o.matrix);gl.uniformMatrix3fv(uniforms.Normal,false,o.normal);gl.uniform3fv(uniforms.Color,o.c);gl.uniform1f(uniforms.Metal,o.metal||0);gl.uniform1f(uniforms.Glow,o.glow||0);gl.uniform1f(uniforms.Alpha,o.alpha===undefined?1:o.alpha);gl.uniform1f(uniforms.Bubble,o.bubble?1:0);gl.drawArrays(gl.TRIANGLES,0,o.g.count);}
     function render(){
-      raf=0;if(dead||!visible||document.hidden)return;resize();
+      raf=0;if(dead||contextUnavailable||!visible||document.hidden)return;resize();
       var aspect=canvas.width/canvas.height,yaw=INITIAL_YAW+controls.yaw,dist=aspect<.85?10.0:7.4,eye=[Math.sin(yaw)*dist,2.95,Math.cos(yaw)*dist];
       var vp=multiply(perspective(36*Math.PI/180,aspect,.1,50),view(eye,[0,.68,0]));
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(uniforms.VP,false,vp);gl.uniform3fv(uniforms.Eye,eye);
       objects.forEach(function(o){drawObject(o);});
       // Draw only on demand, including when reduced motion is requested.
     }
-    function request(){if(!raf&&!dead&&visible&&!document.hidden)raf=requestAnimationFrame(render);}
+    function request(){if(!raf&&!dead&&!contextUnavailable&&visible&&!document.hidden)raf=requestAnimationFrame(render);}
     function stop(){if(raf)cancelAnimationFrame(raf);raf=0;}
     function visibility(){document.hidden?stop():request();}
     function motionChange(){stop();request();}
-    function contextLost(e){e.preventDefault();stop();canvas.parentElement.classList.remove('hero-3d-ready');}
+    function contextLost(e){e.preventDefault();contextUnavailable=true;stop();canvas.dataset.heroStatus='recovering';canvas.parentElement.classList.remove('hero-3d-ready');}
+    function contextRestored(){
+      if(dead)return;
+      var yaw=controls.yaw;
+      // GPU resources are invalid after restoration. Rebuild the same scene,
+      // retaining the visitor's chosen viewing angle and existing controls.
+      api.destroy();
+      var restored=mount(canvas);
+      if(restored)restored.rotate(yaw);
+    }
     var controls=bindRotation(canvas,request);
-    canvas.addEventListener('webglcontextlost',contextLost);document.addEventListener('visibilitychange',visibility);reduced.addEventListener('change',motionChange);
+    canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',contextRestored);document.addEventListener('visibilitychange',visibility);reduced.addEventListener('change',motionChange);
     var observer=window.IntersectionObserver?new IntersectionObserver(function(entries){visible=entries[0].isIntersecting;visible?request():stop();},{rootMargin:'0px',threshold:0}):null;if(observer)observer.observe(canvas);
     var ro=window.ResizeObserver?new ResizeObserver(request):null;if(ro)ro.observe(canvas);else window.addEventListener('resize',request);
-    var api={destroy:function(){dead=true;stop();controls.destroy();if(observer)observer.disconnect();if(ro)ro.disconnect();window.removeEventListener('resize',request);canvas.removeEventListener('webglcontextlost',contextLost);document.removeEventListener('visibilitychange',visibility);reduced.removeEventListener('change',motionChange);resources.forEach(function(b){gl.deleteBuffer(b);});gl.deleteProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);canvas.parentElement.classList.remove('hero-3d-ready');mounted.delete(canvas);},render:request,rotate:controls.rotate,reset:controls.reset};
+    var api={destroy:function(){dead=true;stop();controls.destroy();if(observer)observer.disconnect();if(ro)ro.disconnect();window.removeEventListener('resize',request);canvas.removeEventListener('webglcontextlost',contextLost);canvas.removeEventListener('webglcontextrestored',contextRestored);document.removeEventListener('visibilitychange',visibility);reduced.removeEventListener('change',motionChange);resources.forEach(function(b){gl.deleteBuffer(b);});gl.deleteProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);canvas.parentElement.classList.remove('hero-3d-ready');mounted.delete(canvas);},render:request,rotate:controls.rotate,reset:controls.reset};
     mounted.set(canvas,api);canvas.dataset.heroStatus='webgl-ready';canvas.parentElement.classList.add('hero-3d-ready');canvas.dispatchEvent(new CustomEvent('bubblelane:hero-ready',{bubbles:true}));request();return api;
   }
   window.BubbleLaneHero={mount:mount};
-  function boot(){document.querySelectorAll('#hero-canvas, #studio-canvas, [data-bubblelane-3d]').forEach(mount);}
+  function boot(){
+    document.querySelectorAll('#hero-canvas, #studio-canvas, [data-bubblelane-3d]').forEach(function(canvas){
+      // The optional studio starts hidden. Its mode control mounts it on demand,
+      // so loading the homepage never builds a scene the visitor has not opened.
+      if(!canvas.closest('[hidden]'))mount(canvas);
+    });
+  }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 }());

@@ -8,8 +8,11 @@
 .final-experience .illustration-gallery figcaption{font-size:12px;letter-spacing:.045em;line-height:1.5}
 .final-experience .illustration-caption{margin:0;padding:16px 18px 18px;font-size:12px;line-height:1.7;color:#425d7b}
 .final-experience .illustration-caption strong{color:#0a1330}
-.photo-dialog.has-illustration-caption>img{display:block;margin:auto;max-height:calc(95svh - 170px);max-width:90vw;width:auto;height:auto;object-fit:contain}
-.photo-dialog.has-illustration-caption .illustration-lightbox-caption{max-width:660px;margin:12px auto 0;padding:0 10px 4px;color:#eef5ff;font-size:12px;line-height:1.6;text-align:center}
+/* Reserve actual space for the close control and caption, including landscape phones. */
+.photo-dialog{min-width:min(320px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100svh - 24px);max-height:calc(100dvh - 24px);padding:44px 12px 12px;overflow:auto;overscroll-behavior:contain}
+.photo-dialog>img{display:block;margin:auto;max-height:calc(100svh - 82px);max-height:calc(100dvh - 82px);max-width:min(90vw,calc(100vw - 50px));width:auto;height:auto;object-fit:contain}
+.photo-dialog.has-illustration-caption>img{max-height:calc(100svh - 146px);max-height:calc(100dvh - 146px)}
+.photo-dialog.has-illustration-caption .illustration-lightbox-caption{max-width:660px;margin:12px auto 0;padding:0 2px 4px;color:#eef5ff;font-size:12px;line-height:1.6;text-align:center;overflow-wrap:anywhere}
 @media(max-width:640px){
  .final-experience .gallery-additions{margin-top:30px}
  .final-experience .illustration-gallery{grid-template-columns:1fr;gap:20px}

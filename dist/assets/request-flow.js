@@ -8,7 +8,7 @@
     'Monthly passes': { price: null, kind: 'quote' }, 'Dealer / fleet care': { price: null, kind: 'quote' }, 'Not sure yet': { price: null, kind: 'quote' }
   };
   var sizes = { '0': { label: 'Sedan', supplement: 0 }, '499': { label: 'SUV / crossover', supplement: 499 }, '999': { label: '3-row / pickup / van', supplement: 999 } };
-  var windows = { flexible: 'Flexible', morning: '9am–12pm', afternoon: '12pm–3pm', late: '3pm–5pm' };
+  var windows = { flexible: 'Flexible', morning: '10am–12pm', afternoon: '12pm–3pm', late: '3pm–6pm' };
   function owns(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
   function clean(value) { return String(value == null ? '' : value).trim(); }
   function money(cents) { return '$' + (cents / 100).toFixed(2); }
@@ -45,40 +45,102 @@
     var parts = value.split('-').map(Number), day = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
     if (day.getUTCFullYear() !== parts[0] || day.getUTCMonth() !== parts[1] - 1 || day.getUTCDate() !== parts[2]) return 'Choose a valid date.';
     if (value < (today || chicagoDay())) return 'Choose today or a future date.';
-    if (day.getUTCDay() === 0) return 'We’re closed Sundays. Choose Monday–Saturday.';
+    if (day.getUTCDay() === 2) return 'We’re closed Tuesdays. Choose Monday or Wednesday–Sunday.';
     return '';
   }
   function readableDate(value) {
     if (!value) return 'Flexible';
     return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(value + 'T12:00:00Z'));
   }
-  function buildRequest(data) {
-    var quote = getQuote(data.service, data.size), time = owns(windows, data.window) ? windows[data.window] : windows.flexible;
-    var lines = ['Hello Bubble Lane Auto Spa,', '', 'I would like to arrange a visit. Please confirm a time and final quote.', '', 'Service: ' + quote.service, 'Vehicle: ' + (clean(data.vehicle) || 'To discuss'), 'Vehicle size: ' + quote.sizeLabel, quote.summary];
-    if (quote.kind === 'full' && quote.supplement) lines.push('Non-member size supplement included: ' + money(quote.supplement));
-    lines.push(quote.scope, '', 'Preferred day: ' + readableDate(clean(data.date)), 'Preferred time window: ' + time + ' (Chicago time)', 'These are preferences, subject to confirmation.', '', 'Name: ' + clean(data.name), 'Phone: ' + clean(data.phone));
-    if (clean(data.email)) lines.push('Email: ' + clean(data.email));
-    if (clean(data.notes)) lines.push('', 'Vehicle condition / notes:', clean(data.notes));
-    lines.push('', 'Thank you!');
-    return { subject: quote.service + ' visit request — ' + clean(data.name).replace(/[\r\n]+/g, ' '), body: lines.join('\n') };
+  function timeWindow(value) { return owns(windows, value) ? windows[value] : windows.flexible; }
+  function validatePhone(value) { return clean(value).replace(/\D/g, '').length >= 7 ? '' : 'Enter a phone number with at least 7 digits.'; }
+  function makeReference() {
+    var random = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID().replace(/-/g, '').slice(0, 12) : Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    return 'BL-' + random.toUpperCase();
   }
-  function makeMailto(request) { return 'mailto:' + emailAddress + '?subject=' + encodeURIComponent(request.subject) + '&body=' + encodeURIComponent(request.body); }
-  // Pure helpers support local verification without opening or sending an email.
-  if (typeof module === 'object' && module.exports) module.exports = { getQuote: getQuote, chicagoDay: chicagoDay, validatePreferredDate: validatePreferredDate, readableDate: readableDate, buildRequest: buildRequest, makeMailto: makeMailto };
+  function buildSubmission(data, reference) {
+    var quote = getQuote(data.service, data.size);
+    var payload = {
+      _subject: 'Booking request ' + reference + ' — ' + quote.service,
+      _template: 'table',
+      _url: 'https://bubblelaneautospa.com/',
+      _honey: clean(data.honey),
+      request_reference: reference,
+      name: clean(data.name),
+      phone: clean(data.phone),
+      service: quote.service,
+      vehicle: clean(data.vehicle),
+      vehicle_size: quote.sizeLabel,
+      preferred_date: readableDate(clean(data.date)),
+      preferred_time: timeWindow(data.window) + ' (Chicago time)',
+      menu_estimate: quote.summary,
+      service_scope: quote.scope,
+      notes: clean(data.notes) || 'None',
+      appointment_status: 'Request only — time and final quote require confirmation by Bubble Lane.'
+    };
+    if (clean(data.email)) payload.email = clean(data.email);
+    return payload;
+  }
+  function providerState(ok, result) {
+    if (!result || typeof result !== 'object' || Array.isArray(result)) return 'invalid-response';
+    var message = typeof result.message === 'string' ? result.message : '';
+    if (/activat|verif(?:y|ication)|confirm[^.]*email|email[^.]*confirm/i.test(message)) return 'activation-required';
+    return ok && (result.success === true || result.success === 'true') ? 'accepted' : 'rejected';
+  }
+  function submissionError(code) { var error = new Error('Booking request could not be confirmed.'); error.code = code; return error; }
+  async function sendBooking(payload, transport, timeoutMs) {
+    transport = transport || (typeof fetch === 'function' ? fetch : null);
+    if (!transport) throw submissionError('unavailable');
+    var controller = typeof AbortController === 'function' ? new AbortController() : null, timer, timedOut = false;
+    var request = (async function () {
+      var response = await transport('https://formsubmit.co/ajax/' + emailAddress, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller ? controller.signal : undefined
+      });
+      var result;
+      try { result = await response.json(); } catch (error) { throw submissionError('invalid-response'); }
+      var state = providerState(response.ok, result);
+      if (state !== 'accepted') throw submissionError(state);
+      return { reference: payload.request_reference };
+    }());
+    try {
+      return await Promise.race([request, new Promise(function (resolve, reject) {
+        timer = setTimeout(function () { timedOut = true; if (controller) controller.abort(); reject(submissionError('timeout')); }, timeoutMs || 20000);
+      })]);
+    } catch (error) {
+      if (timedOut) throw submissionError('timeout');
+      if (error && error.code) throw error;
+      throw submissionError('network');
+    } finally { clearTimeout(timer); }
+  }
+  // Pure helpers can be verified with a mocked transport; no email app is involved.
+  if (typeof module === 'object' && module.exports) module.exports = { getQuote: getQuote, chicagoDay: chicagoDay, validatePreferredDate: validatePreferredDate, validatePhone: validatePhone, readableDate: readableDate, buildSubmission: buildSubmission, providerState: providerState, sendBooking: sendBooking };
   if (typeof document === 'undefined') return;
   var dialog = document.querySelector('#request-dialog'), form = document.querySelector('#request-form'), serviceSelect = document.querySelector('#request-service');
   if (!dialog || !form || !serviceSelect) return;
   var sizeSelect = document.querySelector('#request-vehicle-size'), dateInput = document.querySelector('#request-date'), timeSelect = document.querySelector('#request-time');
-  var steps = Array.from(form.querySelectorAll('[data-booking-step]')), progressItems = Array.from(dialog.querySelectorAll('[data-booking-progress]'));
-  var backButton = document.querySelector('#booking-back'), nextButton = document.querySelector('#booking-next'), copyButton = document.querySelector('#copy-request'), finalHelp = document.querySelector('#booking-send-help');
-  var status = document.querySelector('#form-status'), copyFallback = document.querySelector('#request-copy-fallback'), copyText = document.querySelector('#request-copy-text');
-  var opener = null, savedOverflow = '', currentStep = 0, feedbackRevision = 0;
+  var steps = Array.from(form.querySelectorAll('[data-booking-step]')), progress = dialog.querySelector('.booking-progress'), progressItems = Array.from(dialog.querySelectorAll('[data-booking-progress]'));
+  var backButton = document.querySelector('#booking-back'), nextButton = document.querySelector('#booking-next'), actions = dialog.querySelector('.booking-actions'), finalHelp = document.querySelector('#booking-send-help');
+  var status = document.querySelector('#form-status'), successPanel = document.querySelector('#booking-success'), newRequestButton = document.querySelector('#booking-new-request');
+  var opener = null, savedOverflow = '', currentStep = 0, submissionState = 'idle', requestReference = '', requestSignature = '', acceptedData = null;
   if (!steps.length) return;
   form.noValidate = true;
   function fieldValue(name) { var field = form.elements.namedItem(name); return field && typeof field.value === 'string' ? clean(field.value) : ''; }
-  function collect() { return { service: serviceName(serviceSelect.value), size: sizeSelect ? sizeSelect.value : '0', vehicle: fieldValue('vehicle'), date: fieldValue('preferred_date'), window: fieldValue('preferred_time'), name: fieldValue('name'), phone: fieldValue('phone'), email: fieldValue('email'), notes: fieldValue('notes') }; }
+  function collect() { return { service: serviceName(serviceSelect.value), size: sizeSelect ? sizeSelect.value : '0', vehicle: fieldValue('vehicle'), date: fieldValue('preferred_date'), window: fieldValue('preferred_time'), name: fieldValue('name'), phone: fieldValue('phone'), email: fieldValue('email'), notes: fieldValue('notes'), honey: fieldValue('_honey') }; }
   function write(selector, value) { var node = dialog.querySelector(selector); if (node) node.textContent = value; }
-  function clearFeedback() { feedbackRevision++; if (status) status.textContent = ''; if (copyFallback) copyFallback.hidden = true; if (copyText) copyText.value = ''; }
+  function feedback(message, error) {
+    if (!status) return;
+    status.setAttribute('role', error ? 'alert' : 'status');
+    status.setAttribute('aria-live', error ? 'assertive' : 'polite');
+    status.classList.toggle('is-error', !!error);
+    status.textContent = message;
+  }
+  function clearFeedback() {
+    if (submissionState === 'pending' || submissionState === 'accepted') return;
+    submissionState = 'idle'; feedback('', false);
+  }
   function updateEstimate() {
     var quote = getQuote(serviceSelect.value, sizeSelect ? sizeSelect.value : '0');
     write('#request-estimate-price', quote.display); write('#request-estimate-label', quote.qualifier); write('#request-estimate-scope', quote.scope);
@@ -89,19 +151,46 @@
   function updateReview() {
     var data = collect(), quote = getQuote(data.service, data.size), validDate = !validatePreferredDate(data.date, chicagoDay());
     write('#booking-review-service', quote.service); write('#booking-review-vehicle', (data.vehicle ? data.vehicle + ' · ' : '') + quote.sizeLabel);
-    write('#booking-review-time', (validDate ? readableDate(data.date) : 'Choose a valid date') + ' · ' + (owns(windows, data.window) ? windows[data.window] : windows.flexible));
+    write('#booking-review-time', (validDate ? readableDate(data.date) : 'Choose a valid date') + ' · ' + timeWindow(data.window));
     write('#booking-review-price', quote.display); write('#booking-review-qualifier', quote.kind === 'full' ? 'Non-member estimate · extra care quoted separately' : quote.qualifier);
+  }
+  function updateSubmitButton() {
+    if (!nextButton) return;
+    var label = nextButton.querySelector('[data-next-label]');
+    if (label) label.textContent = submissionState === 'pending' ? 'Sending your request…' : currentStep === steps.length - 1 ? 'Send booking request' : 'Continue';
   }
   function showStep(index, focus) {
     currentStep = Math.max(0, Math.min(steps.length - 1, index));
     steps.forEach(function (step, i) { step.hidden = i !== currentStep; });
+    if (progress) progress.hidden = false;
+    if (actions) actions.hidden = false;
+    if (successPanel) successPanel.hidden = true;
+    if (status) status.hidden = false;
     progressItems.forEach(function (item, i) { item.classList.toggle('is-current', i === currentStep); item.classList.toggle('is-complete', i < currentStep); if (i === currentStep) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current'); });
     if (backButton) backButton.hidden = currentStep === 0;
-    if (nextButton) { var label = nextButton.querySelector('[data-next-label]'); if (label) label.textContent = currentStep === steps.length - 1 ? 'Open email to send' : 'Continue'; }
-    if (copyButton) copyButton.hidden = currentStep !== steps.length - 1;
     if (finalHelp) finalHelp.hidden = currentStep !== steps.length - 1;
-    updateReview();
+    updateSubmitButton(); updateReview();
     if (focus && dialog.open) { var heading = steps[currentStep].querySelector('[data-step-heading]'); if (heading) heading.focus({ preventScroll: true }); dialog.scrollTop = 0; }
+  }
+  function setPending(pending) {
+    Array.from(form.querySelectorAll('input, select, textarea, button')).forEach(function (control) { control.disabled = pending; });
+    form.setAttribute('aria-busy', String(pending));
+    updateSubmitButton();
+  }
+  function showAccepted(focus) {
+    if (!acceptedData) return;
+    var quote = getQuote(acceptedData.service, acceptedData.size);
+    steps.forEach(function (step) { step.hidden = true; });
+    if (progress) progress.hidden = true;
+    if (actions) actions.hidden = true;
+    if (finalHelp) finalHelp.hidden = true;
+    if (status) status.hidden = true;
+    if (successPanel) successPanel.hidden = false;
+    write('#booking-success-reference', requestReference);
+    write('#booking-success-service', quote.service + ' · ' + quote.display);
+    write('#booking-success-vehicle', acceptedData.vehicle + ' · ' + quote.sizeLabel);
+    write('#booking-success-time', readableDate(acceptedData.date) + ' · ' + timeWindow(acceptedData.window) + ' (Chicago time)');
+    if (focus && dialog.open) { var heading = dialog.querySelector('#booking-success-heading'); if (heading) heading.focus({ preventScroll: true }); dialog.scrollTop = 0; }
   }
   function refreshDateMinimum() { if (dateInput) dateInput.min = chicagoDay(); }
   function validateStep(index) {
@@ -112,6 +201,7 @@
       field.setCustomValidity('');
       if (field.required && !clean(field.value)) field.setCustomValidity(field.name === 'vehicle' ? 'Enter your vehicle’s make and model.' : field.name === 'name' ? 'Enter your name.' : field.name === 'phone' ? 'Enter a phone number.' : 'Please complete this field.');
       else if (field === dateInput) field.setCustomValidity(validatePreferredDate(field.value, dateInput.min));
+      else if (field.name === 'phone') field.setCustomValidity(validatePhone(field.value));
     });
     var invalid = fields.find(function (field) { return !field.checkValidity(); });
     if (!invalid) return true;
@@ -120,47 +210,57 @@
   }
   function validateAll() { for (var i = 0; i < steps.length; i++) if (!validateStep(i)) return false; return true; }
   function openRequest(trigger) {
-    var requested = clean(trigger.getAttribute('data-request'));
-    if (!owns(services, requested)) { var currentTitle = document.querySelector('#package-title'); requested = currentTitle && owns(services, currentTitle.textContent.trim()) ? currentTitle.textContent.trim() : 'Not sure yet'; }
-    serviceSelect.value = requested;
-    if (services[requested].kind === 'full' && sizeSelect) { var menuSize = document.querySelector('#vehicle-size'); var inheritedSize = trigger.getAttribute('data-request-size') || (menuSize ? menuSize.value : sizeSelect.value); sizeSelect.value = owns(sizes, inheritedSize) ? inheritedSize : '0'; }
-    clearFeedback(); Array.from(form.querySelectorAll('input, select, textarea')).forEach(function (field) { field.setCustomValidity(''); });
-    refreshDateMinimum(); updateEstimate(); showStep(0, false);
     if (typeof dialog.showModal !== 'function') { window.location.href = 'tel:+12243236938'; return; }
-    opener = trigger; savedOverflow = document.body.style.overflow; if (!dialog.open) dialog.showModal(); document.body.style.overflow = 'hidden';
-    requestAnimationFrame(function () { showStep(0, true); });
+    if (submissionState === 'idle') {
+      var requested = clean(trigger.getAttribute('data-request'));
+      if (!owns(services, requested)) { var currentTitle = document.querySelector('#package-title'); requested = currentTitle && owns(services, currentTitle.textContent.trim()) ? currentTitle.textContent.trim() : 'Not sure yet'; }
+      serviceSelect.value = requested;
+      if (services[requested].kind === 'full' && sizeSelect) { var menuSize = document.querySelector('#vehicle-size'); var inheritedSize = trigger.getAttribute('data-request-size') || (menuSize ? menuSize.value : sizeSelect.value); sizeSelect.value = owns(sizes, inheritedSize) ? inheritedSize : '0'; }
+      clearFeedback(); Array.from(form.querySelectorAll('input, select, textarea')).forEach(function (field) { field.setCustomValidity(''); });
+      refreshDateMinimum(); updateEstimate(); showStep(0, false);
+    }
+    opener = trigger;
+    if (!dialog.open) { savedOverflow = document.body.style.overflow; dialog.showModal(); document.body.style.overflow = 'hidden'; }
+    requestAnimationFrame(function () {
+      if (!dialog.open) return;
+      if (submissionState === 'accepted') showAccepted(true);
+      else if (submissionState === 'pending') { if (status) status.focus({ preventScroll: true }); }
+      else showStep(currentStep, true);
+    });
   }
   document.addEventListener('click', function (event) { var target = event.target; var trigger = target && typeof target.closest === 'function' ? target.closest('[data-request]') : null; if (!trigger) return; event.preventDefault(); openRequest(trigger); });
-  // Close/backdrop/Escape handling comes from site.js and the native dialog.
+  // Closing never cancels an in-flight send or clears an accepted request.
   dialog.addEventListener('close', function () { document.body.style.overflow = savedOverflow; if (opener && opener.isConnected) opener.focus({ preventScroll: true }); opener = null; });
-  if (backButton) backButton.addEventListener('click', function () { clearFeedback(); showStep(currentStep - 1, true); });
+  if (backButton) backButton.addEventListener('click', function () { if (submissionState === 'pending' || submissionState === 'accepted') return; clearFeedback(); showStep(currentStep - 1, true); });
   serviceSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); });
   if (sizeSelect) sizeSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); });
   form.addEventListener('input', function (event) { if (event.target && typeof event.target.setCustomValidity === 'function') event.target.setCustomValidity(''); clearFeedback(); if (currentStep === steps.length - 1) updateReview(); });
   if (dateInput) dateInput.addEventListener('change', function () { dateInput.setCustomValidity(validatePreferredDate(dateInput.value, chicagoDay())); updateReview(); });
   if (timeSelect) timeSelect.addEventListener('change', updateReview);
-  form.addEventListener('submit', function (event) {
-    event.preventDefault(); clearFeedback();
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (submissionState === 'pending' || submissionState === 'accepted') return;
+    clearFeedback();
     if (currentStep < steps.length - 1) { if (validateStep(currentStep)) showStep(currentStep + 1, true); return; }
     if (!validateAll()) return;
-    window.location.href = makeMailto(buildRequest(collect()));
-    if (status) status.textContent = 'Your email draft is ready. Send it in your email app to request your visit. If the app does not open, use Copy request.';
-  });
-  function showCopyFallback(text) {
-    if (copyText) { copyText.readOnly = true; copyText.value = text; } if (copyFallback) copyFallback.hidden = false;
-    if (status) status.textContent = 'Select and copy your draft below, then email it to ' + emailAddress + '. Nothing has been sent.';
-    if (copyText) { copyText.focus(); copyText.select(); }
-  }
-  if (copyButton) copyButton.addEventListener('click', async function () {
-    clearFeedback(); if (!validateAll()) return;
-    var draft = buildRequest(collect()), text = 'To: ' + emailAddress + '\nSubject: ' + draft.subject + '\n\n' + draft.body, revision = feedbackRevision;
-    copyButton.disabled = true;
+    var data = collect(), signature = JSON.stringify(data);
+    if (signature !== requestSignature || !requestReference) { requestReference = makeReference(); requestSignature = signature; }
+    var payload = buildSubmission(data, requestReference);
+    submissionState = 'pending'; setPending(true); feedback('Sending your request securely…', false);
     try {
-      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') { showCopyFallback(text); return; }
-      await navigator.clipboard.writeText(text);
-      if (status && revision === feedbackRevision) status.textContent = 'Draft copied. Paste it into an email to ' + emailAddress + ' and send it. Nothing is booked yet.';
-    } catch (error) { if (revision === feedbackRevision) showCopyFallback(text); }
-    finally { copyButton.disabled = false; }
+      await sendBooking(payload);
+      acceptedData = data; submissionState = 'accepted'; setPending(false); showAccepted(true);
+    } catch (error) {
+      submissionState = 'error'; setPending(false);
+      var message = error.code === 'activation-required' ? 'Online requests are temporarily unavailable. Please call (224) 323-6938 to arrange your visit.' : error.code === 'timeout' || error.code === 'network' || error.code === 'invalid-response' ? 'We couldn’t confirm whether your request arrived. Please call (224) 323-6938 before sending again so we can check for duplicates.' : 'Your request could not be confirmed. Your details are still here. Please try again or call (224) 323-6938.';
+      feedback(message + ' Reference: ' + requestReference + '.', true);
+      if (dialog.open && status) { status.focus({ preventScroll: true }); status.scrollIntoView({ block: 'nearest', behavior: 'auto' }); }
+    }
+  });
+  if (newRequestButton) newRequestButton.addEventListener('click', function () {
+    if (submissionState !== 'accepted') return;
+    submissionState = 'idle'; acceptedData = null; requestReference = ''; requestSignature = '';
+    form.reset(); setPending(false); clearFeedback(); refreshDateMinimum(); updateEstimate(); showStep(0, true);
   });
   refreshDateMinimum(); updateEstimate(); showStep(0, false);
 }());

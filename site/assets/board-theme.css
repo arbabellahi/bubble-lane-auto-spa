@@ -2,6 +2,7 @@
 @font-face{font-family:Lane Display;src:url('fonts/roboto-black-latin.woff2') format('woff2');font-style:normal;font-weight:900;font-display:swap}
 @font-face{font-family:Lane Display;src:url('fonts/roboto-black-italic-latin.woff2') format('woff2');font-style:italic;font-weight:900;font-display:swap}
 :root{--ink:#0a1330;--navy:#0a1330;--panel:#eef5ff;--cyan:#25c6ff;--blue:#0a84ff;--lime:#c6f219;--white:#fff;--muted:#52627d;--line:#d5e2f2;color-scheme:light}
+html{scrollbar-gutter:stable}
 body{background:#fff;color:var(--navy)}
 h1,h2,h3{font-family:Lane Display,Arial,Helvetica,sans-serif;font-weight:900;letter-spacing:-.035em}
 h1,h2{text-transform:uppercase;font-style:italic;line-height:1.02}
@@ -111,3 +112,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 @media(max-width:370px){.package-number{display:none}.site-header .wordmark{font-size:15px}.story-copy>.eyebrow{font-size:6px}.hero-actions{gap:11px}.hero-actions .text-link{font-size:9px}.hero-interior-link{font-size:8px;padding-left:8px}.hero-interior-link span{font-size:8px}.package-option>span{font-size:12px}.package-option>small{font-size:11px}.board-brand>span{font-size:10px}.section-heading h2,.services .section-heading h2{font-size:41px}}
 @media(prefers-reduced-motion:reduce){.finder-option{transition:none}.finder-option:hover{transform:none}}
+
+/* The privacy page shares the masthead without the homepage navigation. */
+.privacy-site .nav-wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;width:100%;min-width:0}
+.privacy-site .privacy-home{min-height:44px;gap:12px;flex-shrink:0}
+.privacy-site .privacy-home>span{font-size:inherit;line-height:inherit}
+@media(max-width:640px){
+ .privacy-site .nav-wrap{gap:10px}
+ .privacy-site .privacy-home{padding:10px 12px;font-size:12px;gap:8px}
+ .privacy-site .privacy-home-detail{display:none}
+ .privacy-site .privacy-home .arrow-icon{width:14px;height:14px}
+}

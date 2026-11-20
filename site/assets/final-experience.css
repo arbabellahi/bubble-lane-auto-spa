@@ -8,7 +8,7 @@
 .final-experience .story-shade{background:linear-gradient(90deg,#062657e8 0%,#06305a65 38%,transparent 76%),linear-gradient(0deg,#071b39e8,transparent 36%,transparent 80%,#08427835)}
 .final-experience .story-image{filter:saturate(1.06) brightness(1.05)}
 .final-experience .story-illustration{color:#bad4e9}
-.final-experience .header-cta{min-width:142px}
+.final-experience .header-cta{min-width:142px;min-height:44px}
 .final-experience .benefit-strip{padding-top:20px;padding-bottom:20px}
 .final-experience .local-strip{padding-top:17px;padding-bottom:17px}
 
@@ -135,7 +135,9 @@
  .final-experience .section-pad{padding-top:52px;padding-bottom:52px}
  .final-experience .story{height:135svh}.final-experience .story-stage{--bubble-layer-opacity:.5}
  .final-experience .story-shade{background:linear-gradient(180deg,#082b61 0%,#082b61ef 23%,#07376e50 49%,transparent 70%,#082147 95%)}
- .final-experience .header-cta{min-width:37px;width:37px;padding:0;font-size:0}
+ .final-experience .site-header{gap:10px}
+ .final-experience .header-cta{min-width:44px;width:44px;height:44px;padding:0;font-size:0}
+ .final-experience .menu-toggle{width:44px;min-width:44px;min-height:44px}
  .final-experience .hero-actions .text-link{font-size:11px}
  .final-experience .local-strip{padding-top:15px;padding-bottom:15px}
  .final-experience .benefit-strip{padding:18px 23px}
@@ -144,8 +146,8 @@
  .final-experience .services .section-heading h2{font-size:45px}
  .final-experience .services .section-heading>p{font-size:12px;margin-top:20px}
  .final-experience .category-tabs{gap:7px;margin-bottom:16px}
- .final-experience .category-tabs button{font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.35;font-weight:700;padding:13px 9px;border-radius:8px;min-height:87px}
- .final-experience .category-tabs button span{font-size:9px;line-height:1.5;margin-top:7px}
+ .final-experience .category-tabs button{font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.35;font-weight:700;padding:13px 9px;border-radius:8px;min-height:87px}
+ .final-experience .category-tabs button span{font-size:11px;line-height:1.5;margin-top:7px}
  .final-experience .wash-builder>.menu-panel{padding:23px 19px}
  .final-experience .package-options{gap:6px;margin-bottom:23px}
  .final-experience .package-option{padding:12px 9px;min-height:72px}
@@ -179,11 +181,21 @@
  .final-experience .visit-main>p:not(.eyebrow){font-size:15px}
  .quick-faq{grid-template-columns:1fr;gap:9px;padding-top:30px}
  .quick-faq>h3{font-size:28px}.quick-faq .faq-list summary{font-size:12px}
- .final-experience .mobile-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;padding:9px 10px}
+ .final-experience .mobile-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;padding:9px 10px max(9px,env(safe-area-inset-bottom,0px))}
  .final-experience .mobile-actions>a,.final-experience .mobile-actions>button{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 10px;min-height:49px;border-radius:5px;background:#eaf3ff;color:#16365c;border:1px solid #c5d9ee;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;line-height:1.4}
  .final-experience .mobile-actions>button{background:var(--lime);color:#0a1330;border-color:var(--lime)}
  .final-experience .mobile-actions span{font-size:20px;font-weight:400}
+ .final-experience .site-footer{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
  .final-experience .site-footer>p{font-size:20px}
 }
-@media(max-width:370px){.final-experience .package-option>small{font-size:15px}.final-experience .package-option>span{font-size:12px}.final-experience .category-tabs button{font-size:10px;padding:12px 7px}.final-experience .category-tabs button span{font-size:8px}.final-experience .story-headlines{min-height:180px}.final-experience .hero-actions .text-link{font-size:10px}.final-experience .hero-starting{top:332px}.final-experience .more-care .board-brand>span{font-size:10px}}
+@media(max-width:370px){.final-experience .package-option>small{font-size:15px}.final-experience .package-option>span{font-size:12px}.final-experience .category-tabs button{font-size:11px;padding:12px 5px}.final-experience .category-tabs button span{font-size:10px}.final-experience .story-headlines{min-height:180px}.final-experience .hero-actions .text-link{font-size:10px}.final-experience .hero-starting{top:332px}.final-experience .more-care .board-brand>span{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.final-experience .story{height:100svh}.final-experience .category-tabs button{transition:none}.final-experience .category-tabs button:hover{transform:none}}
+
+/* Keep decorative motion inexpensive and let every pause state stop it. */
+.final-experience .shine-sweep{left:0;transform:translate3d(-140%,0,0) skewX(-30deg);animation-name:lane-shine-sweep}
+@keyframes lane-shine-sweep{0%,40%{transform:translate3d(-140%,0,0) skewX(-30deg);opacity:0}45%{opacity:1}75%,100%{transform:translate3d(300%,0,0) skewX(-30deg);opacity:0}}
+.motion-paused .shine-sweep,.motion-paused .scroll-note>span,.page-hidden .shine-sweep,.page-hidden .scroll-note>span,.is-offscreen .shine-sweep{animation-play-state:paused!important}
+html.motion-paused{scroll-behavior:auto}
+.motion-paused .story-image,.motion-paused .story-chapter,.motion-paused .story-images{transition:none}
+.final-experience .motion-toggle,.final-experience .rotate-controls button,.final-experience .rinse-controls button{min-width:44px;min-height:44px}
+.final-experience .rinse-controls>span{min-width:0;line-height:1.4}
