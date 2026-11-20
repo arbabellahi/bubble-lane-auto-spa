@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://bubble-lane-auto-spa.browneucalyptus8.chatgpt.site/sitemap.xml
+Sitemap: https://bubblelaneautospa.com/sitemap.xml

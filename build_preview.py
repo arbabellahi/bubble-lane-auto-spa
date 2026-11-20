@@ -1,12 +1,10 @@
-"""Build the private review copy from portable, dependency-free website source."""
+"""Build production assets from portable, dependency-free website source."""
 from pathlib import Path
 import shutil
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / 'site'
 OUTPUT = ROOT / 'dist'
-SOURCE_ORIGIN = 'https://bubblelaneautospa.com'
-PREVIEW_ORIGIN = 'https://bubble-lane-auto-spa.browneucalyptus8.chatgpt.site'
 
 # dist contains generated output only. Rebuild it so QA pages never ship.
 if OUTPUT.exists():
@@ -20,7 +18,5 @@ for src in SOURCE.rglob('*'):
     dest = OUTPUT / src.relative_to(SOURCE)
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dest)
-for name in ['index.html', 'privacy.html', 'sitemap.xml', 'robots.txt']:
-    page = OUTPUT / name
-    page.write_text(page.read_text().replace(SOURCE_ORIGIN, PREVIEW_ORIGIN))
-print('Private review build ready in dist/.')
+# Keep the business-domain URLs supplied by source for production metadata.
+print('Production build ready in dist/.')
