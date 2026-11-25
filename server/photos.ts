@@ -1,10 +1,11 @@
-import { ApiError, json, readJSON, readLimited, requireOwner, textField, type Env } from "./security.ts";
+import { ApiError, json, readJSON, readLimited, requireOwner, sha256, textField, type Env } from "./security.ts";
 
 export const MAX_PHOTOS = 30;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 type Photo = {
   id: string; object_key: string | null; asset_path: string | null; caption: string; alt: string;
   width: number; height: number; content_type: string; position: number; published: number; created_at: string;
+  upload_fingerprint?: string | null;
 };
 const INITIAL: Photo[] = [
   { id: "original-front-after", object_key: null, asset_path: "/assets/front-after.jpg",
@@ -119,21 +120,36 @@ export async function uploadPhoto(request: Request, env: Env) {
   const alt = textField(fields, "alt", 180) || caption;
   const image = new Uint8Array(await file.arrayBuffer());
   const info = imageInfo(image);
-  const id = crypto.randomUUID(), objectKey = "showcase/" + id;
+  const suppliedId = form.get("upload_id");
+  if (suppliedId !== null && (typeof suppliedId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(suppliedId))) {
+    throw new ApiError(400, "Choose this photo again to create a new upload.");
+  }
+  const id = typeof suppliedId === "string" ? suppliedId.toLowerCase() : crypto.randomUUID();
+  const fingerprint = await sha256(image);
+  const existing = await env.DB.prepare("SELECT * FROM photos WHERE id = ?").bind(id).first<Photo>();
+  if (existing) {
+    if (existing.upload_fingerprint !== fingerprint) throw new ApiError(409, "This upload already belongs to a different photo. Choose the photo again.");
+    return json({photo:photoJSON(existing, true),reused:true});
+  }
+  const objectKey = "showcase/" + id + "/" + fingerprint;
   const position = (await env.DB.prepare("SELECT COALESCE(MAX(position), -1) + 1 AS position FROM photos").first<{position:number}>())!.position;
   const count = (await env.DB.prepare("SELECT COUNT(*) AS count FROM photos").first<{count:number}>())!.count;
   if (count >= MAX_PHOTOS) throw new ApiError(400, "Your slideshow holds 30 photos. Remove one before adding another.");
   const created = new Date().toISOString();
   await env.BUCKET.put(objectKey, image, {httpMetadata: {contentType: info.type}});
-  let saved = false;
-  try {
-    const result = await env.DB.prepare(
-      "INSERT INTO photos (id, object_key, caption, alt, width, height, content_type, position, published, created_at) " +
-      "SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, ? WHERE (SELECT COUNT(*) FROM photos) < ?")
-      .bind(id, objectKey, caption, alt, info.width, info.height, info.type, position, created, MAX_PHOTOS).run();
-    if (!result.meta.changes) throw new ApiError(409, "Your slideshow is full. Reload to see the latest photos.");
-    saved = true;
-  } finally { if (!saved) await env.BUCKET.delete(objectKey); }
+  // A stable queue ID makes retries safe even if the first response was interrupted.
+  const result = await env.DB.prepare(
+    "INSERT OR IGNORE INTO photos (id, object_key, upload_fingerprint, caption, alt, width, height, content_type, position, published, created_at) " +
+    "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ? WHERE (SELECT COUNT(*) FROM photos) < ?")
+    .bind(id, objectKey, fingerprint, caption, alt, info.width, info.height, info.type, position, created, MAX_PHOTOS).run();
+  if (!result.meta.changes) {
+    const concurrent = await env.DB.prepare("SELECT * FROM photos WHERE id = ?").bind(id).first<Photo>();
+    if (concurrent?.upload_fingerprint === fingerprint) return json({photo:photoJSON(concurrent,true),reused:true});
+    if (concurrent?.object_key !== objectKey) await env.BUCKET.delete(objectKey);
+    throw new ApiError(409, concurrent ? "This upload already belongs to a different photo. Choose the photo again." :
+      "Your slideshow is full. Reload to see the latest photos.");
+  }
   const row = await env.DB.prepare("SELECT * FROM photos WHERE id = ?").bind(id).first<Photo>();
   return json({ photo: photoJSON(row!, true) }, 201);
 }

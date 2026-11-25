@@ -12,6 +12,7 @@ export const settings = sqliteTable("settings", {
 export const photos = sqliteTable("photos", {
   id: text("id").primaryKey(),
   objectKey: text("object_key"),
+  uploadFingerprint: text("upload_fingerprint"),
   assetPath: text("asset_path"),
   caption: text("caption").notNull(),
   alt: text("alt").notNull(),

@@ -70,8 +70,9 @@ export function textField(data: Record<string, unknown>, key: string, max: numbe
   }
   return value;
 }
-export async function sha256(value: string) {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+export async function sha256(value: string | Uint8Array) {
+  const bytes = typeof value === "string" ? new TextEncoder().encode(value) : new Uint8Array(value);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 function base64url(data: ArrayBuffer) {

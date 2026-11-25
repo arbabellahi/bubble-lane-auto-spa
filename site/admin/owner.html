@@ -13,8 +13,8 @@
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="apple-touch-icon" href="/assets/bubble-lane-logo.jpeg">
   <link rel="manifest" href="/admin/manifest.webmanifest">
-  <link rel="stylesheet" href="/assets/owner-dashboard.css">
-  <script src="/assets/owner-dashboard.js" defer></script>
+  <link rel="stylesheet" href="/assets/owner-dashboard.css?v=multi-photos-1">
+  <script src="/assets/owner-dashboard.js?v=multi-photos-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#owner-main">Skip to owner tools</a>
@@ -72,30 +72,34 @@
           <div id="drop-zone" class="drop-zone">
             <label class="file-picker" for="photo-file">
               <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="30" rx="6"/><path d="m11 32 10-10 8 8 5-5 8 8M32 4v12m-6-6h12"/><circle cx="16" cy="18" r="2"/></svg>
-              <strong id="file-picker-title">Add your next great detail</strong>
-              <span id="file-picker-help">Choose a photo, or drop it here</span>
+              <strong id="file-picker-title">Add your next great details</strong>
+              <span id="file-picker-help">Choose one or more photos, or drop them here</span>
               <span class="file-format">JPG, PNG or WebP · optimized for your website</span>
-              <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" aria-describedby="file-picker-help upload-status">
+              <input id="photo-file" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif" aria-describedby="file-picker-help upload-status">
             </label>
-            <div id="upload-preview-wrap" class="upload-preview-wrap" hidden><img id="upload-preview" alt="Full preview of the photo selected for upload"><button id="clear-upload" type="button" class="preview-clear" aria-label="Clear selected photo">×</button></div>
           </div>
           <div class="upload-fields">
-            <p class="upload-kicker">YOUR NEXT PHOTO</p>
-            <label for="upload-caption">Caption <span class="optional">optional</span></label>
+            <p class="upload-kicker">ADD YOUR PHOTOS</p>
+            <label for="upload-caption">Caption for this batch <span class="optional">optional</span></label>
             <input id="upload-caption" name="caption" maxlength="160" placeholder="For example: Freshly detailed BMW" autocomplete="off">
             <label for="upload-alt">Image description <span class="optional">optional</span></label>
             <input id="upload-alt" name="alt" maxlength="180" placeholder="Describe what is visible in the photo" autocomplete="off">
-            <p class="field-help">A short description helps customers using screen readers.</p>
-            <button id="upload-button" class="button button-primary" type="submit" disabled><span aria-hidden="true">＋</span> Upload photo</button>
+            <p class="field-help">These details apply to the selected photos. You can edit each photo after uploading.</p>
+            <button id="upload-button" class="button button-primary" type="submit">Choose photos</button>
+            <button id="choose-more-photos" class="button button-secondary" type="button" hidden>Choose more photos</button>
             <p id="upload-status" class="inline-status" role="status" aria-live="polite"></p>
           </div>
+          <section id="upload-queue-section" class="upload-queue-section" aria-labelledby="upload-queue-heading" hidden>
+            <div class="queue-heading"><div><h3 id="upload-queue-heading">Ready for your website</h3><p id="upload-queue-summary" class="muted"></p></div><button id="clear-upload" class="button button-secondary button-small" type="button">Clear all</button></div>
+            <div id="upload-queue" class="upload-queue"></div>
+          </section>
         </form>
 
         <div class="library-heading"><div><h3 id="photo-library-heading" tabindex="-1">Your slideshow</h3><p id="photo-count" class="muted">Loading your photos…</p></div><span class="save-note"><span aria-hidden="true">✓</span> Changes save to your website</span></div>
         <p class="library-help">The first visible photo is your cover. Use the arrows to reorder; full images stay in view.</p>
         <div id="photo-error" class="notice notice-error" role="alert" hidden></div>
         <div id="photo-loading" class="loading-row" role="status"><span class="spinner" aria-hidden="true"></span> Loading photos…</div>
-        <div id="photo-empty" class="empty-state" hidden><span class="empty-symbol" aria-hidden="true">✦</span><h3>Make it your showcase.</h3><p>Add a photo of a car you’ve detailed to get started.</p><button id="empty-upload-button" class="button button-secondary" type="button">Choose a photo</button></div>
+        <div id="photo-empty" class="empty-state" hidden><span class="empty-symbol" aria-hidden="true">✦</span><h3>Make it your showcase.</h3><p>Add photos of cars you’ve detailed to get started.</p><button id="empty-upload-button" class="button button-secondary" type="button">Choose photos</button></div>
         <div id="photo-list" class="photo-grid" aria-labelledby="photo-library-heading"></div>
       </section>
 

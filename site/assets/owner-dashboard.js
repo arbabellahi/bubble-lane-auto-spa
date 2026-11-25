@@ -6,7 +6,7 @@
     session: null, csrf: '', photos: [], bookings: [], photosLoaded: false,
     photoBusy: false, photoRefreshing: false, photoRequest: null, bookingRequest: null, bookingBusy: new Set(),
     photoDrafts: new Map(), photoExpanded: new Set(), bookingExpanded: new Set(),
-    upload: null, uploadURL: '', uploadSequence: 0, preparing: false, uploading: false,
+    queue: [], preparing: false, uploading: false, uploadProgress: '',
     activeTab: 'photos', deleteId: null, alertBusy: false, subscribed: false,
     subscription: null, registration: null, installPrompt: null, toastTimer: null
   };
@@ -117,11 +117,19 @@
   }
   function maxPhotos() { return Number(state.session?.limits?.maxPhotos) || 30; }
   function maxUploadBytes() { return Number(state.session?.limits?.maxUploadBytes) || 8388608; }
+  function readyUploads() { return state.queue.filter((item) => item.file && ['ready', 'failed'].includes(item.status)); }
   function updateUploadControls() {
-    const full = state.photosLoaded && state.photos.length >= maxPhotos();
-    $('upload-button').disabled = !state.upload || state.preparing || state.photoBusy || state.photoRefreshing || !state.photosLoaded || full;
-    for (const id of ['photo-file', 'upload-caption', 'upload-alt', 'clear-upload']) $(id).disabled = state.photoBusy || state.photoRefreshing || state.preparing;
-    $('upload-button').textContent = state.preparing ? 'Preparing photo…' : state.uploading ? 'Uploading…' : full ? 'Photo limit reached' : 'Upload photo';
+    const ready = readyUploads().length;
+    const button = $('upload-button');
+    // Choosing files never depends on the gallery API finishing or a file already being chosen.
+    button.disabled = state.uploading || (ready > 0 && (state.preparing || state.photoBusy));
+    button.textContent = state.uploading ? state.uploadProgress || 'Uploading photos…' : state.preparing && ready ? 'Preparing photos…' : ready ? `Upload ${ready} photo${ready === 1 ? '' : 's'}` : 'Choose photos';
+    $('photo-file').disabled = state.uploading;
+    $('choose-more-photos').hidden = state.queue.length === 0;
+    $('choose-more-photos').disabled = state.uploading;
+    $('clear-upload').disabled = state.uploading;
+    $('upload-caption').disabled = state.uploading;
+    $('upload-alt').disabled = state.uploading;
   }
   function setPhotoBusy(busy) {
     state.photoBusy = busy;
@@ -257,70 +265,150 @@
     ids.splice(index, 1); ids.splice(target, 0, String(photo.id));
     await mutatePhoto(() => api('/api/admin/photos/reorder', { method: 'POST', json: { ids } }), action === 'cover' ? 'Cover photo updated.' : 'Slideshow order saved.', String(photo.id));
   }
+  function renderQueue() {
+    $('upload-queue-section').hidden = state.queue.length === 0;
+    const ready = readyUploads().length;
+    const problems = state.queue.filter((item) => item.status === 'invalid' || item.status === 'failed').length;
+    $('upload-queue-summary').textContent = `${state.queue.length} selected · ${ready} ready${problems ? ` · ${problems} need attention` : ''}`;
+    const fragment = document.createDocumentFragment();
+    for (const item of state.queue) {
+      const card = node('article', 'queue-card');
+      const preview = node('div', 'queue-image');
+      if (item.url) { const image = node('img'); image.src = item.url; image.alt = 'Full preview of ' + item.name; preview.append(image); }
+      else preview.append(node('span', '', item.status === 'invalid' ? 'Preview unavailable' : 'Preparing preview…'));
+      const body = node('div', 'queue-body');
+      const title = node('h4', '', item.name);
+      const label = item.status === 'ready' ? 'Ready to upload' : item.status === 'waiting' ? 'Waiting to prepare' : item.status === 'preparing' ? 'Preparing photo…' : item.status === 'uploading' ? 'Uploading…' : item.error || 'Please try again';
+      const status = node('p', 'queue-status' + (['invalid', 'failed'].includes(item.status) ? ' is-error' : ''), label);
+      const remove = node('button', 'button button-secondary button-small', 'Remove');
+      remove.type = 'button'; remove.disabled = state.uploading; remove.setAttribute('aria-label', 'Remove ' + item.name + ' from the upload queue');
+      remove.addEventListener('click', () => {
+        if (state.uploading) return;
+        if (item.url) URL.revokeObjectURL(item.url);
+        state.queue = state.queue.filter((entry) => entry !== item); renderQueue();
+      });
+      body.append(title, status, remove); card.append(preview, body); fragment.append(card);
+    }
+    $('upload-queue').replaceChildren(fragment);
+    updateUploadControls();
+  }
   function clearUpload(clearFields = false) {
-    state.uploadSequence += 1; state.preparing = false; state.upload = null;
-    if (state.uploadURL) URL.revokeObjectURL(state.uploadURL);
-    state.uploadURL = ''; $('photo-file').value = ''; $('upload-preview').removeAttribute('src');
-    $('upload-preview-wrap').hidden = true; $('drop-zone').classList.remove('has-preview');
-    $('file-picker-help').textContent = 'Choose a photo, or drop it here';
+    if (state.uploading) return;
+    for (const item of state.queue) if (item.url) URL.revokeObjectURL(item.url);
+    state.queue = []; $('photo-file').value = '';
     if (clearFields) { $('upload-caption').value = ''; $('upload-alt').value = ''; }
-    message('upload-status', ''); updateUploadControls();
+    message('upload-status', ''); renderQueue();
   }
   function decodePhoto(file) {
     return new Promise((resolve, reject) => {
       const source = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => { URL.revokeObjectURL(source); resolve(img); };
-      img.onerror = () => { URL.revokeObjectURL(source); reject(new Error('This photo couldn’t be opened. For an iPhone HEIC photo, export or share a JPEG copy, then try again.')); };
+      img.onerror = () => { URL.revokeObjectURL(source); reject(new Error('This photo couldn’t be opened. For an iPhone HEIC photo, export or share a JPEG copy, then choose it again.')); };
       img.src = source;
     });
   }
   function jpegBlob(canvas, quality) {
     return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Couldn’t prepare this photo. Try a smaller JPEG image.')), 'image/jpeg', quality));
   }
-  async function prepareUpload(file) {
-    if (!file || state.photoBusy || state.photoRefreshing) return;
-    clearUpload();
-    if (!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) { message('upload-status', 'Please choose a JPG, PNG or WebP photo.', 'error'); return; }
-    if (file.size > 40 * 1024 * 1024) { message('upload-status', 'Please choose a photo smaller than 40 MB so your phone can prepare it.', 'error'); return; }
-    const sequence = state.uploadSequence;
-    state.preparing = true; updateUploadControls(); message('upload-status', 'Preparing your photo for a fast, sharp website…');
+  async function prepareQueue() {
+    if (state.preparing) return;
+    state.preparing = true;
     try {
-      const img = await decodePhoto(file);
-      if (sequence !== state.uploadSequence) return;
-      if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth * img.naturalHeight > 64000000) throw new Error('This photo is too large to prepare on your device. Choose a smaller copy.');
-      const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.naturalWidth * scale); canvas.height = Math.round(img.naturalHeight * scale);
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('Your browser couldn’t prepare this photo. Try a smaller image.');
-      context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(img, 0, 0, canvas.width, canvas.height);
-      let blob = await jpegBlob(canvas, 0.88);
-      if (blob.size > maxUploadBytes()) blob = await jpegBlob(canvas, 0.7);
-      canvas.width = 1; canvas.height = 1;
-      if (sequence !== state.uploadSequence) return;
-      if (blob.size > maxUploadBytes()) throw new Error('This photo is still too large. Please choose a smaller copy.');
-      const stem = file.name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]/gi, '-').slice(0, 65) || 'bubble-lane-photo';
-      state.upload = new File([blob], stem + '.jpg', { type: 'image/jpeg' });
-      state.uploadURL = URL.createObjectURL(blob);
-      $('upload-preview').src = state.uploadURL; $('upload-preview-wrap').hidden = false; $('drop-zone').classList.add('has-preview');
-      $('file-picker-help').textContent = 'Choose a different photo';
-      message('upload-status', 'Ready to upload · ' + (blob.size >= 1048576 ? (blob.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(blob.size / 1024)) + ' KB'));
-    } catch (error) { if (sequence === state.uploadSequence) message('upload-status', error.message, 'error'); }
-    finally { if (sequence === state.uploadSequence) { state.preparing = false; updateUploadControls(); } }
+      let item;
+      // Decode only one original at a time to avoid exhausting a phone's memory.
+      while ((item = state.queue.find((entry) => entry.status === 'waiting'))) {
+        item.status = 'preparing';
+        message('upload-status', `Preparing photo ${state.queue.indexOf(item) + 1} of ${state.queue.length}…`);
+        renderQueue();
+        let canvas;
+        try {
+          const original = item.original;
+          if (!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(original.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(original.name)) throw new Error('Choose a JPG, PNG or WebP photo instead.');
+          if (original.size > 40 * 1024 * 1024) throw new Error('Choose a copy smaller than 40 MB so your phone can prepare it.');
+          const img = await decodePhoto(original);
+          if (!state.queue.includes(item)) continue;
+          if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth * img.naturalHeight > 64000000) throw new Error('This photo is too large to prepare on your device. Choose a smaller copy.');
+          const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+          canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.naturalWidth * scale); canvas.height = Math.round(img.naturalHeight * scale);
+          const context = canvas.getContext('2d');
+          if (!context) throw new Error('Your browser couldn’t prepare this photo. Try a smaller image.');
+          context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(img, 0, 0, canvas.width, canvas.height);
+          let blob = await jpegBlob(canvas, 0.88);
+          if (blob.size > maxUploadBytes()) blob = await jpegBlob(canvas, 0.7);
+          if (!state.queue.includes(item)) continue;
+          if (blob.size > maxUploadBytes()) throw new Error('This photo is still larger than 8 MB. Choose a smaller copy.');
+          const stem = original.name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]/gi, '-').slice(0, 65) || 'bubble-lane-photo';
+          item.file = new File([blob], stem + '.jpg', { type: 'image/jpeg' });
+          item.url = URL.createObjectURL(blob); item.status = 'ready'; item.error = '';
+        } catch (error) { if (state.queue.includes(item)) { item.status = 'invalid'; item.error = error.message; } }
+        finally { if (canvas) { canvas.width = 1; canvas.height = 1; } item.original = null; }
+        renderQueue();
+      }
+    } finally {
+      state.preparing = false; renderQueue();
+      const ready = readyUploads().length;
+      const invalid = state.queue.filter((item) => item.status === 'invalid').length;
+      message('upload-status', state.queue.length ? `${ready} photo${ready === 1 ? '' : 's'} ready.${invalid ? ` ${invalid} couldn’t be prepared; see the message under each photo.` : ' Review your selection, then upload.'}` : '', invalid ? 'error' : '');
+    }
   }
-  async function uploadPhoto(event) {
+  function queueFiles(files) {
+    if (state.uploading) return;
+    const chosen = Array.from(files || []);
+    let added = 0;
+    for (const file of chosen) {
+      if (state.queue.length >= maxPhotos()) break;
+      const key = [file.name, file.size, file.lastModified, file.type].join(':');
+      if (state.queue.some((item) => item.key === key)) continue;
+      state.queue.push({ id: crypto.randomUUID(), key, name: file.name, original: file, file: null, url: '', status: 'waiting', error: '' }); added++;
+    }
+    $('photo-file').value = '';
+    renderQueue();
+    if (added < chosen.length) toast(`Added ${added} photo${added === 1 ? '' : 's'}. A batch can hold up to ${maxPhotos()} photos; duplicate selections are skipped.`);
+    return prepareQueue();
+  }
+  async function uploadPhotos(event) {
     event.preventDefault();
-    if (!state.upload || state.photoBusy || state.photoRefreshing || state.preparing) return;
-    const form = new FormData();
+    const pending = readyUploads();
+    if (!pending.length) { if (!state.uploading) $('photo-file').click(); return; }
+    if (state.uploading || state.preparing || state.photoBusy) return;
+    state.uploading = true; setPhotoBusy(true);
+    let saved = 0; let attempted = 0;
     const caption = $('upload-caption').value.trim() || defaultCaption;
-    form.append('image', state.upload); form.append('caption', caption); form.append('alt', $('upload-alt').value.trim() || caption);
-    state.uploading = true;
-    message('upload-status', 'Uploading your photo…');
-    const saved = await mutatePhoto(async () => { await api('/api/admin/photos', { method: 'POST', body: form }); }, 'Photo uploaded. It’s now visible on your website.');
-    if (saved) { clearUpload(true); message('upload-status', 'Photo uploaded and added to your slideshow.', 'success'); }
-    else message('upload-status', 'Upload wasn’t confirmed. Refresh your photo list before trying again.', 'error');
-    state.uploading = false; updateUploadControls();
+    const alt = $('upload-alt').value.trim() || caption;
+    try {
+      // Let an earlier gallery read finish before writes; selecting/preparing never waits for it.
+      if (state.photoRequest) await state.photoRequest;
+      for (const item of pending) {
+        attempted++; item.status = 'uploading'; item.error = '';
+        state.uploadProgress = `Uploading ${attempted} of ${pending.length}…`;
+        message('upload-status', state.uploadProgress); renderQueue();
+        const form = new FormData();
+        form.append('image', item.file); form.append('caption', caption); form.append('alt', alt);
+        // One stable ID per queued image makes an uncertain network retry safe.
+        form.append('upload_id', item.id);
+        try {
+          const result = await api('/api/admin/photos', { method: 'POST', body: form });
+          if (!result.photo?.id) throw new Error('The upload response was incomplete. Retry this photo to confirm it.');
+          saved++;
+          if (item.url) URL.revokeObjectURL(item.url);
+          state.queue = state.queue.filter((entry) => entry !== item);
+        } catch (error) {
+          item.status = 'failed'; item.error = error.message;
+          if (error.status === 401 || error.status === 403 || !navigator.onLine) break;
+        }
+        renderQueue();
+      }
+      if (state.session) await loadPhotos(true);
+    } finally {
+      state.uploading = false; state.uploadProgress = ''; setPhotoBusy(false); renderQueue();
+      const remaining = readyUploads().length;
+      const summary = `${saved} photo${saved === 1 ? '' : 's'} uploaded.${remaining ? ` ${remaining} remain queued. Review any errors, then retry; completed photos won’t be sent again.` : state.queue.length ? ' Remove or replace the photos that could not be prepared.' : ' Your slideshow is up to date.'}`;
+      message('upload-status', summary, remaining || state.queue.length ? 'error' : 'success');
+      toast(summary, saved === 0 && state.queue.length > 0);
+      if (!state.queue.length) { $('upload-caption').value = ''; $('upload-alt').value = ''; }
+    }
   }
 
   const chicagoDateTime = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -554,13 +642,14 @@
   $('refresh-bookings').addEventListener('click', async () => { $('refresh-bookings').disabled = true; await loadBookings(); $('refresh-bookings').disabled = false; });
   $('booking-filter').addEventListener('change', renderBookings);
   $('booking-list').addEventListener('change', (event) => { if (event.target.matches('[data-booking-status]')) updateBooking(event.target); });
-  $('photo-file').addEventListener('change', (event) => prepareUpload(event.target.files[0]));
+  $('photo-file').addEventListener('change', (event) => queueFiles(event.target.files));
   $('clear-upload').addEventListener('click', () => clearUpload());
   $('empty-upload-button').addEventListener('click', () => $('photo-file').click());
-  $('upload-form').addEventListener('submit', uploadPhoto);
+  $('upload-form').addEventListener('submit', uploadPhotos);
+  $('choose-more-photos').addEventListener('click', () => $('photo-file').click());
   for (const name of ['dragenter', 'dragover']) $('drop-zone').addEventListener(name, (event) => { event.preventDefault(); if (!state.photoBusy) $('drop-zone').classList.add('drag-active'); });
   for (const name of ['dragleave', 'drop']) $('drop-zone').addEventListener(name, (event) => { event.preventDefault(); $('drop-zone').classList.remove('drag-active'); });
-  $('drop-zone').addEventListener('drop', (event) => prepareUpload(event.dataTransfer?.files?.[0]));
+  $('drop-zone').addEventListener('drop', (event) => queueFiles(event.dataTransfer?.files));
   $('photo-list').addEventListener('input', (event) => {
     const form = event.target.closest('form[data-photo-edit]');
     if (form) state.photoDrafts.set(form.dataset.photoEdit, { caption: form.elements.caption.value, alt: form.elements.alt.value });

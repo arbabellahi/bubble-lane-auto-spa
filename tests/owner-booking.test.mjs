@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
@@ -25,13 +25,19 @@ const { handleRequest } = await import('../server/app.ts');
 rawHook.deregister();
 
 const ORIGIN = 'https://bubblelaneautospa.com';
-const schema = readFileSync(new URL('../drizzle/0000_zippy_shatterstar.sql', import.meta.url), 'utf8');
+const migrationRoot = new URL('../drizzle/', import.meta.url);
+const schema = readdirSync(migrationRoot).filter(name => name.endsWith('.sql')).sort()
+  .map(name => readFileSync(new URL(name, migrationRoot), 'utf8')).join('\n');
 
 function fixture(t) {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(schema);
   t.after(() => sqlite.close());
   function statement(sql, bindings = []) {
+    const runSync = () => {
+      const result = sqlite.prepare(sql).run(...bindings);
+      return { success: true, meta: { changes: Number(result.changes) } };
+    };
     return {
       bind(...values) { return statement(sql, values); },
       async first(column) {
@@ -39,10 +45,8 @@ function fixture(t) {
         return row ? (column ? row[column] : { ...row }) : null;
       },
       async all() { return { results: sqlite.prepare(sql).all(...bindings).map(row => ({ ...row })), success: true }; },
-      async run() {
-        const result = sqlite.prepare(sql).run(...bindings);
-        return { success: true, meta: { changes: Number(result.changes) } };
-      },
+      async run() { return runSync(); },
+      runSync,
     };
   }
   const DB = {
@@ -50,8 +54,8 @@ function fixture(t) {
     async batch(statements) {
       sqlite.exec('BEGIN');
       try {
-        const results = [];
-        for (const item of statements) results.push(await item.run());
+        // A D1 batch is one transaction; do not yield halfway through it.
+        const results = statements.map(item => item.runSync());
         sqlite.exec('COMMIT');
         return results;
       } catch (error) { sqlite.exec('ROLLBACK'); throw error; }
@@ -244,4 +248,97 @@ test('rejects a 24-byte PNG prefix that declares dimensions but has no complete 
   prefix.writeUInt32BE(100, 16);
   prefix.writeUInt32BE(100, 20);
   assert.throws(() => imageInfo(prefix), error => error.status === 400);
+});
+
+const queueImage = readFileSync(new URL('../site/assets/front-after.jpg', import.meta.url));
+const secondQueueImage = readFileSync(new URL('../site/assets/rear-after.jpg', import.meta.url));
+
+function uploadQueuePhoto(f, csrf, uploadId, image = queueImage) {
+  const form = new FormData();
+  form.set('image', new Blob([image], { type: 'image/jpeg' }), 'queue-photo.jpg');
+  form.set('caption', 'A detailed customer car');
+  form.set('alt', 'A freshly detailed vehicle interior');
+  form.set('upload_id', uploadId);
+  return handleRequest(request('/api/admin/photos', {
+    method: 'POST', owner: true, csrf, body: form,
+  }), f.env, f.ctx);
+}
+
+test('upload ID sequential retries reuse one photo row and one R2 object', async t => {
+  const f = fixture(t);
+  const csrf = await ownerSession(f);
+  const id = '11111111-1111-4111-8111-111111111111';
+  const first = await uploadQueuePhoto(f, csrf, id);
+  assert.equal(first.status, 201);
+  assert.equal((await first.json()).photo.id, id);
+  const retry = await uploadQueuePhoto(f, csrf, id);
+  assert.equal(retry.status, 200);
+  const result = await retry.json();
+  assert.equal(result.reused, true);
+  assert.equal(result.photo.id, id);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM photos WHERE object_key IS NOT NULL').get().n, 1);
+  assert.equal(f.objects.size, 1);
+  assert.deepEqual(Buffer.from([...f.objects.values()][0]), queueImage);
+});
+
+test('upload ID concurrent retries converge on one photo row and one R2 object', async t => {
+  const f = fixture(t);
+  const csrf = await ownerSession(f);
+  const id = '22222222-2222-4222-8222-222222222222';
+  const originalPut = f.env.BUCKET.put;
+  let puts = 0;
+  let release;
+  const bothWritten = new Promise(resolve => { release = resolve; });
+  f.env.BUCKET.put = async (...args) => {
+    const result = await originalPut(...args);
+    if (++puts === 2) release();
+    // Both requests observe no existing row and write before either can insert.
+    await bothWritten;
+    return result;
+  };
+  const responses = await Promise.all([
+    uploadQueuePhoto(f, csrf, id),
+    uploadQueuePhoto(f, csrf, id),
+  ]);
+  assert.deepEqual(responses.map(response => response.status).sort(), [200, 201]);
+  const results = await Promise.all(responses.map(response => response.json()));
+  assert.equal(results.filter(result => result.reused).length, 1);
+  assert.ok(results.every(result => result.photo.id === id));
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM photos WHERE object_key IS NOT NULL').get().n, 1);
+  assert.equal(f.objects.size, 1);
+  assert.deepEqual(Buffer.from([...f.objects.values()][0]), queueImage);
+});
+
+test('upload ID cannot replace an existing photo with different valid image bytes', async t => {
+  const f = fixture(t);
+  const csrf = await ownerSession(f);
+  const id = '33333333-3333-4333-8333-333333333333';
+  assert.equal(imageInfo(secondQueueImage).type, 'image/jpeg');
+  assert.notDeepEqual(queueImage, secondQueueImage);
+  assert.equal((await uploadQueuePhoto(f, csrf, id)).status, 201);
+  const before = { ...f.sqlite.prepare('SELECT * FROM photos WHERE id = ?').get(id) };
+  const replacement = await uploadQueuePhoto(f, csrf, id, secondQueueImage);
+  assert.equal(replacement.status, 409);
+  assert.deepEqual({ ...f.sqlite.prepare('SELECT * FROM photos WHERE id = ?').get(id) }, before);
+  assert.equal(f.objects.size, 1);
+  assert.deepEqual(Buffer.from(f.objects.get(before.object_key)), queueImage);
+});
+
+test('distinct upload queue IDs save both selected photos', async t => {
+  const f = fixture(t);
+  const csrf = await ownerSession(f);
+  const ids = ['44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-555555555555'];
+  const responses = await Promise.all([
+    uploadQueuePhoto(f, csrf, ids[0], queueImage),
+    uploadQueuePhoto(f, csrf, ids[1], secondQueueImage),
+  ]);
+  assert.deepEqual(responses.map(response => response.status), [201, 201]);
+  const results = await Promise.all(responses.map(response => response.json()));
+  assert.deepEqual(results.map(result => result.photo.id).sort(), [...ids].sort());
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM photos WHERE object_key IS NOT NULL').get().n, 2);
+  assert.equal(f.objects.size, 2);
+  for (const [index, id] of ids.entries()) {
+    const row = f.sqlite.prepare('SELECT object_key FROM photos WHERE id = ?').get(id);
+    assert.deepEqual(Buffer.from(f.objects.get(row.object_key)), index === 0 ? queueImage : secondQueueImage);
+  }
 });

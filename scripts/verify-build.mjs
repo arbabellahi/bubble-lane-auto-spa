@@ -25,9 +25,11 @@ const mf = new Miniflare({
 });
 try {
   const db = await mf.getD1Database("DB");
-  const migration = readFileSync("drizzle/0000_zippy_shatterstar.sql", "utf8");
-  for (const sql of migration.split("--> statement-breakpoint").filter(s => s.trim())) {
-    await db.prepare(sql.trim()).run();
+  for (const name of readdirSync("drizzle").filter(name => name.endsWith(".sql")).sort()) {
+    const migration = readFileSync("drizzle/" + name, "utf8");
+    for (const sql of migration.split("--> statement-breakpoint").filter(s => s.trim())) {
+      await db.prepare(sql.trim()).run();
+    }
   }
   const homepage = await mf.dispatchFetch("https://bubblelaneautospa.com/");
   assert.equal(homepage.status, 200);
