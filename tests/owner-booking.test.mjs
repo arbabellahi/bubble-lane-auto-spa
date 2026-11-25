@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
-import { checkCSRF, csrfToken, requireOwner } from '../server/security.ts';
+import { checkCSRF, csrfToken, requireOwner, sameOrigin } from '../server/security.ts';
 import { validateBooking } from '../server/bookings.ts';
 import { imageInfo } from '../server/photos.ts';
 
@@ -105,6 +105,16 @@ function booking(overrides = {}) {
     vehicle: 'Test vehicle', date: '', notes: '', ...overrides,
   };
 }
+
+test('verified custom-domain aliases work after dispatch normalization while foreign origins remain blocked', () => {
+  for (const origin of ['https://bubblelaneautospa.com', 'https://www.bubblelaneautospa.com', 'https://bubble-lane-auto-spa.browneucalyptus8.chatgpt.site']) {
+    assert.doesNotThrow(() => sameOrigin(request('/api/bookings', {method:'POST', origin})));
+  }
+  for (const origin of ['https://evil.example', 'https://attacker.bubblelaneautospa.com', 'https://www.bubblelaneautospa.com.evil.example']) {
+    assert.throws(() => sameOrigin(request('/api/bookings', {method:'POST', origin})), error => error.status === 403);
+  }
+  assert.throws(() => sameOrigin(request('/api/bookings', {method:'POST', origin:'https://www.bubblelaneautospa.com', headers:{'Sec-Fetch-Site':'cross-site'}})), error => error.status === 403);
+});
 
 test('owner bootstrap requires configured identity, then pins the stable Sites user ID', async t => {
   const f = fixture(t);

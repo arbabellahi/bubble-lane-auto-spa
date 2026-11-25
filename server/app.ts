@@ -16,6 +16,7 @@ function loginPage(status: number) {
   const denied = status === 403;
   const body = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<meta name="robots" content="noindex,nofollow"><title>Owner sign in | Bubble Lane</title>' +
+    '<script src="/assets/canonical-domain.js"></script>' +
     '<meta name="theme-color" content="#0a1330"><meta name="apple-mobile-web-app-capable" content="yes">' +
     '<link rel="manifest" href="/admin/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/bubble-lane-logo.jpeg">' +
     '<link rel="icon" href="/assets/favicon.svg"><link rel="stylesheet" href="/assets/owner-dashboard.css"></head>' +

@@ -4,6 +4,11 @@ export class ApiError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
 export const SIGN_IN = "/signin-with-chatgpt?return_to=%2Fadmin%2F";
+const SITE_ORIGINS = new Set([
+  "https://bubblelaneautospa.com",
+  "https://www.bubblelaneautospa.com",
+  "https://bubble-lane-auto-spa.browneucalyptus8.chatgpt.site",
+]);
 export function json(data: unknown, status = 200, extra: Record<string, string> = {}) {
   return new Response(JSON.stringify(data), { status, headers: {
     "Content-Type": "application/json; charset=utf-8",
@@ -13,7 +18,13 @@ export function json(data: unknown, status = 200, extra: Record<string, string> 
   }});
 }
 export function sameOrigin(request: Request) {
-  if (request.headers.get("Origin") !== new URL(request.url).origin ||
+  const origin = request.headers.get("Origin");
+  const routedOrigin = new URL(request.url).origin;
+  // Sites canonicalizes custom-domain aliases before forwarding to the Worker.
+  // Accept only the three verified origins belonging to this same public Site.
+  const matches = origin === routedOrigin ||
+    (origin !== null && SITE_ORIGINS.has(origin) && SITE_ORIGINS.has(routedOrigin));
+  if (!matches ||
       request.headers.get("Sec-Fetch-Site") === "cross-site") {
     throw new ApiError(403, "Please reload this page and try again.");
   }
