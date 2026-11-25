@@ -1,0 +1,143 @@
+(function () {
+  'use strict';
+  var gallery = document.querySelector('#owner-showcase');
+  if (!gallery) return;
+  var image = gallery.querySelector('#showcase-photo');
+  var stage = gallery.querySelector('#showcase-photo-stage');
+  var caption = gallery.querySelector('#showcase-caption');
+  var controls = gallery.querySelector('#showcase-controls');
+  var previous = gallery.querySelector('#showcase-previous');
+  var next = gallery.querySelector('#showcase-next');
+  var counter = gallery.querySelector('#showcase-count');
+  var announcement = gallery.querySelector('#showcase-announcement');
+  var errorNote = gallery.querySelector('#showcase-error');
+  if (!image || !stage || !caption || !controls || !previous || !next) return;
+
+  var photos = [
+    { id: 'initial-front', url: '/assets/front-after.jpg', caption: 'Front interior after cleaning.', alt: 'Driver area after cleaning, with vacuumed carpet and original seat', width: 1536, height: 1152, position: 0 },
+    { id: 'initial-rear', url: '/assets/rear-after.jpg', caption: 'Rear interior after cleaning.', alt: 'Rear footwell after cleaning, photographed from a different angle between the seats', width: 1152, height: 1536, position: 1 }
+  ];
+  var activeIndex = 0, targetIndex = 0, renderRevision = 0, swipeStart = null, hasInteracted = false;
+  function fullURL(value) {
+    try {
+      var url = new URL(value, window.location.origin + '/');
+      return url.origin === window.location.origin && /^https?:$/.test(url.protocol) && !url.username && !url.password ? url.href : '';
+    } catch (error) { return ''; }
+  }
+  function normalizePhoto(photo, index) {
+    if (!photo || typeof photo !== 'object' || typeof photo.url !== 'string') return null;
+    var url = fullURL(photo.url);
+    if (!url) return null;
+    var text = typeof photo.caption === 'string' ? photo.caption.trim().slice(0, 160) : '';
+    var alt = typeof photo.alt === 'string' ? photo.alt.trim().slice(0, 180) : '';
+    return {
+      id: typeof photo.id === 'string' ? photo.id : String(index), url: url,
+      caption: text || 'Detailed at Bubble Lane Auto Spa.',
+      alt: alt || text || 'Customer vehicle after detailing at Bubble Lane Auto Spa',
+      width: Number(photo.width) > 0 ? Math.round(Number(photo.width)) : 1536,
+      height: Number(photo.height) > 0 ? Math.round(Number(photo.height)) : 1152,
+      position: Number.isFinite(Number(photo.position)) ? Number(photo.position) : index
+    };
+  }
+  photos = photos.map(normalizePhoto);
+  function updateControls() {
+    controls.hidden = photos.length < 2;
+    previous.disabled = next.disabled = photos.length < 2;
+    if (counter) counter.textContent = (activeIndex + 1) + ' / ' + photos.length;
+  }
+  function clearError() { if (errorNote) { errorNote.hidden = true; errorNote.textContent = ''; } }
+  function commitPhoto(photo, index, speak) {
+    activeIndex = targetIndex = index;
+    image.src = photo.url;
+    image.alt = photo.alt;
+    image.width = photo.width;
+    image.height = photo.height;
+    caption.textContent = photo.caption;
+    stage.setAttribute('aria-busy', 'false');
+    clearError(); updateControls();
+    if (speak && announcement) announcement.textContent = 'Photo ' + (index + 1) + ' of ' + photos.length + '. ' + photo.caption;
+  }
+  function loadPhoto(photo) {
+    if (image.complete && image.naturalWidth > 0 && image.src === photo.url) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var preload = new Image(), settled = false;
+      var timer = window.setTimeout(function () { finish(false); }, 12000);
+      function finish(ok) {
+        if (settled) return;
+        settled = true; window.clearTimeout(timer); preload.onload = preload.onerror = null;
+        if (ok) resolve(); else reject(new Error('Photo unavailable'));
+      }
+      preload.onload = function () { finish(preload.naturalWidth > 0); };
+      preload.onerror = function () { finish(false); };
+      preload.src = photo.url;
+      if (preload.complete) finish(preload.naturalWidth > 0);
+    });
+  }
+  function showPhoto(index, speak) {
+    if (!photos.length) return;
+    targetIndex = (index + photos.length) % photos.length;
+    var destination = targetIndex, photo = photos[destination], revision = ++renderRevision;
+    stage.setAttribute('aria-busy', 'true'); clearError();
+    loadPhoto(photo).then(function () {
+      if (revision === renderRevision) commitPhoto(photo, destination, speak);
+    }).catch(function () {
+      if (revision !== renderRevision) return;
+      stage.setAttribute('aria-busy', 'false');
+      if (errorNote) { errorNote.hidden = false; errorNote.textContent = 'That photo couldn’t load. Try another photo.'; }
+    });
+  }
+  function selectPhoto(index) { hasInteracted = true; showPhoto(index, true); }
+  function step(amount) { if (photos.length > 1) selectPhoto(targetIndex + amount); }
+  previous.addEventListener('click', function () { step(-1); });
+  next.addEventListener('click', function () { step(1); });
+  gallery.addEventListener('keydown', function (event) {
+    if (event.key === 'ArrowLeft') { event.preventDefault(); step(-1); }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); step(1); }
+    else if (event.key === 'Home') { event.preventDefault(); selectPhoto(0); }
+    else if (event.key === 'End') { event.preventDefault(); selectPhoto(photos.length - 1); }
+  });
+  stage.addEventListener('pointerdown', function (event) {
+    if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false };
+  });
+  stage.addEventListener('pointermove', function (event) {
+    if (!swipeStart || swipeStart.id !== event.pointerId) return;
+    var dx = event.clientX - swipeStart.x, dy = event.clientY - swipeStart.y;
+    if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      swipeStart.horizontal = true;
+      try { if (!stage.hasPointerCapture(event.pointerId)) stage.setPointerCapture(event.pointerId); } catch (error) { /* Pointer may have ended. */ }
+      if (event.cancelable) event.preventDefault();
+    }
+  }, { passive: false });
+  stage.addEventListener('pointerup', function (event) {
+    if (!swipeStart || swipeStart.id !== event.pointerId) return;
+    var dx = event.clientX - swipeStart.x, dy = event.clientY - swipeStart.y;
+    if (swipeStart.horizontal && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) step(dx < 0 ? 1 : -1);
+    swipeStart = null;
+  });
+  stage.addEventListener('pointercancel', function () { swipeStart = null; });
+  updateControls();
+
+  // Published owner photos enhance the real-photo fallback; failed loads leave it usable.
+  if (typeof window.fetch !== 'function') return;
+  var controller = typeof AbortController === 'function' ? new AbortController() : null;
+  var catalogTimer = window.setTimeout(function () { if (controller) controller.abort(); }, 8000);
+  window.fetch('/api/hero-photos', { headers: { Accept: 'application/json' }, cache: 'no-store', signal: controller ? controller.signal : undefined })
+    .then(function (response) { if (!response.ok) throw new Error('Photos unavailable'); return response.json(); })
+    .then(function (result) {
+      if (!result || !Array.isArray(result.photos)) return;
+      var published = result.photos.map(normalizePhoto).filter(Boolean).sort(function (a, b) { return a.position - b.position; });
+      if (!published.length) return;
+      var existing = hasInteracted ? published.findIndex(function (photo) { return photo.url === image.src; }) : -1;
+      var firstIndex = existing >= 0 ? existing : 0;
+      return loadPhoto(published[firstIndex]).then(function () {
+        // The owner's first photo is the cover unless the visitor has already chosen a photo.
+        var current = hasInteracted ? published.findIndex(function (photo) { return photo.url === image.src; }) : -1;
+        if (current >= 0) firstIndex = current;
+        ++renderRevision;
+        photos = published;
+        commitPhoto(photos[firstIndex], firstIndex, false);
+      });
+    }).catch(function () { /* Original customer photos remain available. */ })
+    .finally(function () { window.clearTimeout(catalogTimer); });
+}());

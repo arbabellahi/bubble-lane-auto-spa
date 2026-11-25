@@ -1,11 +1,11 @@
 # Bubble Lane Auto Spa
 
-The final website combines Bubble Lane’s bright blue service-board identity with the existing cinematic blue coupe. It is a shorter, responsive customer journey: an opening car story, clear service prices, real customer results, compact monthly/fleet options, and location details with a short FAQ. Website files are static and self-hosted; booking submissions use FormSubmit for delivery to the business inbox.
+The existing Bubble Lane website retains its bright blue service-board identity, prices, booking form, gallery and optional illustrative car studio. The homepage now features owner-managed real photos, and a private owner dashboard provides photo controls, saved booking requests and optional phone notifications. This is the same Sites project and business domain, with a server added for durable storage and protected owner actions.
 
 ## Current experience
 
 - **Brand and motion:** white, navy, bright blue, cyan and lime surfaces; bold italic headings; the supplied round logo and the exact brand region from the user’s service board. The original logo files remain unchanged in the assets.
-- **Cinematic opening:** the existing blue-coupe shine, foam-wash and detail scenes respond to scrolling or direct scene selection. These are labeled illustrations, separate from the real customer gallery.
+- **Owner-managed opening:** full-frame real customer photos, captions below images, and manual Previous/Next, swipe and keyboard controls. The initial photos are the original front/rear interior after-cleaning images. The owner can upload, edit captions, set the cover, reorder, show/hide and remove slideshow images at `/admin/`. No automatic slideshow or scroll-driven scene changes.
 - **Code-drawn glass bubbles:** responsive CSS/JavaScript bubbles add depth and gentle motion on desktop and phones. No new image generation is needed for the bubbles. The pause control, reduced-motion preference, offscreen state and hidden-page state stop their animation.
 - **Prices first:** service-category tabs and package buttons show the selected price and a short benefit summary. Full inclusions, the comparison table and add-ons are available on demand. Vehicle-size pricing remains visible beside the selected package.
 - **Optional car studio:** the existing foam-rinse demonstration and rotatable illustrative 3D coupe remain available. The studio is an expandable section on smaller screens so prices appear first. Rotation has buttons as well as pointer/touch controls.
@@ -45,22 +45,35 @@ Monthly passes are **an inquiry**, with options, prices and terms explained by t
 
 `site/assets/request-flow.js` owns the three-step request dialog. It carries the selected service and applicable vehicle-size estimate into the request, updates the review when choices change, and preserves entered customer details when the dialog closes and reopens. Preferred dates are optional; validation uses America/Chicago, rejects past dates and Tuesdays, and treats time windows as preferences only.
 
-The final action makes a JSON POST to `https://formsubmit.co/ajax/info@bubblelaneautospa.com`. FormSubmit routes the notification to the existing business inbox, with the service, vehicle, price estimate, preferred Chicago date/time, customer contact details and notes. An HTTP success plus an explicit accepted response is required before showing the receipt. Invalid responses, timeouts and rejected submissions keep the customer’s details available and show a call fallback. Sending disables duplicate taps; reopening a completed dialog shows its existing receipt until the customer explicitly starts another request. A reference is reused for an unchanged retry so the team can recognize duplicates; it is not server-side idempotency or a reserved appointment. There are no online payments, customer accounts, calendar integrations or confirmed booking slots. The team confirms the time, scope and final quote.
+The final action posts to the same-origin `/api/bookings` endpoint. The server independently validates contact information, service, vehicle size and Chicago date, rejects Tuesdays and past dates, recomputes the approved estimate, and saves the request in D1 before responding. The client shows an on-page receipt only after successful storage. An unchanged retry uses the same reference; the server deduplicates matching requests and rejects conflicting reuse. There are no payments, customer accounts or guaranteed time slots. Staff must contact the customer to confirm the appointment and final quote.
 
-**Owner setup:** FormSubmit requires the owner to activate the form using the email sent to info@bubblelaneautospa.com before notifications are delivered. The declared form URL is consistently https://bubblelaneautospa.com/ for both apex and www. An accepted provider response confirms submission acceptance, not inbox delivery or appointment confirmation. FormSubmit documents a 30-day submission archive and queues requests pending activation. Customer confirmation email is not promised because the AJAX integration does not support autoresponse. No API key is embedded in the website. A honeypot and provider spam filtering are used; no CAPTCHA bypass is requested. See https://formsubmit.co/documentation and https://formsubmit.co/help.
+After storage, the server attempts an email backup through the already activated FormSubmit form, using the canonical business URL. The owner inbox at `/admin/#bookings` remains the record even when email or push fails. Provider acceptance does not establish inbox placement or actual phone delivery. The existing business inbox is `info@bubblelaneautospa.com`; no customer data or account connection determines the recipient. The www domain redirects to the apex with HTTP 308, preserving path/query, so the separate www FormSubmit activation issue does not affect the new flow.
 
-## Source, hosting and portable release
+## Owner tools
 
-- `site/` is the complete portable website, with business-domain canonical and discovery URLs.
-- `releases/START_HERE.txt` and the ZIP below are retained from the earlier portable handoff; the current published source is `site/`.
-- `releases/Bubble_Lane_Website_Ready_To_Upload.zip` is the packaged release produced by the owner’s release workflow.
-- `python3 build_preview.py` copies the portable source to `dist/`, preserves production-domain canonical/discovery URLs, and omits redundant blue-coupe PNG masters. This is a repository packaging helper, not a required website build.
-- `.openai/hosting.json` preserves the existing Site identity and points hosting to `dist/`.
-- The public production domain is https://bubblelaneautospa.com; https://www.bubblelaneautospa.com also serves the site. The platform URL remains https://bubble-lane-auto-spa.browneucalyptus8.chatgpt.site. Public access and existing domain bindings are preserved.
+Open `https://bubblelaneautospa.com/admin/` and use Sign in with ChatGPT with the account that owns the Site. Native Site access policy verified the owner email during configuration; it is held only in the server runtime secret `ADMIN_OWNER_EMAIL`. The first matching trusted identity binds its Site-scoped user ID to D1. All later checks use that ID. Anonymous visitors and unrelated signed-in users cannot read requests, upload photos or change the showcase. The public Site stays public.
 
-The portable website needs an ordinary static web host. It does not need npm installation, a framework build, a runtime CDN, a paid 3D platform or an application server. Serve it over HTTP/HTTPS for reliable canvas, font and form-submission behavior; opening local files directly is not the supported preview method.
+Photo uploads accept JPEG, PNG and WebP. The owner UI optimizes large photos to a 2400px long edge when needed. The server verifies raster signatures and dimensions, enforces an 8 MB upload limit and a 30-photo cap, and uses generated R2 object keys. Captions and alt descriptions remain plain text. Keep at least one visible photo; the first visible image is the cover. Built-in original photos remain in the separate customer results gallery even when removed from the opening slideshow. HEIC files require browser decoding/conversion; unsupported files receive a clear message to choose JPEG/PNG/WebP.
 
-For a local preview, serve the portable directory with an existing static server, for example `python3 -m http.server 8000 --directory site`, then visit `http://localhost:8000/`. Production hosting should use HTTPS. External directions links open Google Maps; phone/email actions use the visitor’s device apps.
+Phone alerts are optional and enabled separately on each device. On iPhone, open the dashboard in Safari, use Share → Add to Home Screen, reopen the owner app and tap Enable alerts. The owner must grant notification permission and use Send a test alert to verify actual device delivery. VAPID keys are stored in Sites runtime secrets. Push messages contain only a generic new-request notice and the private dashboard link; no customer name, phone, email, car or appointment details appear on the lock screen. Notifications expire after one hour. Expired subscriptions are removed; there is no automatic scheduled retry service. Email remains a backup. Existing older email submissions are not imported into the new dashboard.
+
+Private pages and data have no-store caching. The service worker covers `/admin/` only and does not cache or intercept customer pages. Administrative writes require both a trusted owner identity and a same-origin CSRF token. Customer booking requests have same-origin checks, a honeypot, bounded input and rate limits. The owner dashboard's status changes organize the inbox; they do not automatically contact the customer.
+
+## Source and hosting
+
+- `site/` retains the existing public HTML, CSS, images and JavaScript.
+- `site/admin/owner.html` is bundled server-side and served only after authorization.
+- `server/` implements owner authorization, photos, booking storage, email backup and push notifications.
+- `db/schema.ts` and generated `drizzle/` files define D1 tables. Migrations are schema-only and must not be edited after application.
+- `worker/index.ts` preserves the Sites request wrapper; `vite.config.ts` preserves `sites()` and builds the Cloudflare assets binding.
+- `.openai/hosting.json` retains the existing project ID, declares logical `DB` and `BUCKET` bindings, and omits `static`.
+- `npm run build` prepares unchanged public assets under `public/`, then emits `dist/server/index.js`, deployment metadata and client assets. Use the Sites build and source helpers for publication.
+- `python3 build_preview.py` is a legacy frontend-only export; it does not provide booking storage, authentication or uploads and must not be published as the current product.
+- The earlier release ZIP is historical and does not contain these server-backed features.
+
+Production runtime configuration is held outside the repository. Key names are documented in `.env.example`; no actual credentials belong in source, manifests, logs or browser code. Sites provisions D1/R2 through the supported deployment workflow. There is no separate storage account requirement.
+
+The public domain remains https://bubblelaneautospa.com and the platform URL remains https://bubble-lane-auto-spa.browneucalyptus8.chatgpt.site. The www host redirects to the business-domain apex. Existing public audience and domain bindings are preserved.
 
 ## Asset provenance and licenses
 
@@ -83,29 +96,24 @@ Roboto Black normal and italic are self-hosted in `site/assets/fonts/`. Keep the
 | Final condensed layout and progressive disclosures | `site/assets/final-experience.css` |
 | Animated glass bubbles and lifecycle handling | `site/assets/bubbles.css`, `site/assets/bubbles.js` |
 | Three-step request presentation and behavior | `site/assets/booking.css`, `site/assets/request-flow.js` |
-| Menu data/arithmetic, scene navigation, rinse and photo controls | `site/assets/site.js` |
+| Menu data/arithmetic, rinse and photo controls | `site/assets/site.js` |
 | Illustrative 3D model and rotation | `site/assets/hero-3d.js` |
 | Privacy and contact behavior description | `site/privacy.html` |
 | Canonical-domain discovery | `site/sitemap.xml`, `site/robots.txt` |
 
-When prices change, update both the menu data in `site.js` and the quote map in `request-flow.js`, plus initial HTML, request options, comparison defaults, structured data and the no-JavaScript menu. Preserve the non-member/full-service fee rule and quote-only distinctions. The CSS layers are loaded in the order shown in `index.html`; final layout, bubbles and booking styles follow the earlier layers.
+When prices change, update the menu data in `site.js`, the quote map in `request-flow.js` and the authoritative server map in `server/bookings.ts`, plus initial HTML, request options, comparison defaults, structured data and the no-JavaScript menu. Preserve the non-member/full-service fee rule and quote-only distinctions. The CSS layers are loaded in the order shown in `index.html`; final layout, bubbles and booking styles follow the earlier layers.
 
 ## Quality and motion improvements
 
-The optional 3D scene initializes on demand and reuses static geometry matrices; WebGL recovery restores the viewing angle. Hero pointer movement is limited to one update per display frame. Rinse progress is measured from a small sample instead of reading the full canvas repeatedly. Decorative pause controls cover bubbles, the sheen and the scroll indicator, and the sheen stops when its studio is offscreen.
+The optional 3D scene initializes on demand and reuses static geometry matrices; WebGL recovery restores the viewing angle. The real-photo hero has no autoplay or scroll-linked parallax. Rinse progress is measured from a small sample instead of reading the full canvas repeatedly. Decorative pause controls cover bubbles, the sheen and the scroll indicator, and the sheen stops when its studio is offscreen.
 
 Phone layouts preserve footer clearance above the bottom action bar, safe-area padding and usable control sizes. Booking grids can shrink without horizontal overflow, and photo dialogs fit complete images and captions in landscape viewports.
 
-## Verification performed
+## Verification
 
-- JavaScript syntax and structural HTML/local-asset checks.
-- Desktop and 390px-wide phone-layout inspection, including package/size selection, menu navigation, the optional studio and request flow.
-- Gold SUV $54.98 carried from the menu into the request estimate; exact fee logic retained for other service classes.
-- A 3D renderer mount and the decorative-motion pause behavior exercised in the review browser.
-- Focused automated checks cover menu/date logic, direct-submission payloads, accepted/rejected responses, network failures and timeouts. Browser checks distinguish provider acceptance from verified inbox delivery.
-- Four customer photographs checked byte-for-byte against the retained source version.
+The earlier v8 customer UI and animation release received desktop/mobile browser review. The current owner-tools update receives TypeScript/build checks and focused storage, authorization, pricing, retry, image-validation and push encryption tests. Browser automation infrastructure was unavailable during this update; current visual and signed-in device testing are not claimed. The final published status and deployment checks are reported in chat.
 
-Two clearly labeled website setup tests were submitted during verification. The real provider returned HTTP success with `success: "false"` and an explicit form-activation message confirming an activation email was sent. The UI correctly displayed an unavailable/call message and did not show a successful booking. Receipt layout and reopen/reset behavior were separately exercised with a temporary mocked response; that mock is not part of the release. No customer reservation or payment was created. Owner activation and actual inbox delivery remain unverified until the business owner activates the form.
+FormSubmit activation was accepted in a clearly marked test after the owner activated the form. The owner reported email notifications going to Spam, which prompted the durable inbox and optional phone alert implementation. Acceptance by FormSubmit or a browser push service does not mean an inbox or physical-device notification was observed. No customer appointment or payment is created by the verification suite; all external notification calls in automated tests are mocked.
 
 ## Design context
 

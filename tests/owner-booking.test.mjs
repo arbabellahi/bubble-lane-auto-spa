@@ -1,0 +1,237 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { DatabaseSync } from 'node:sqlite';
+import test from 'node:test';
+import { checkCSRF, csrfToken, requireOwner } from '../server/security.ts';
+import { validateBooking } from '../server/bookings.ts';
+import { imageInfo } from '../server/photos.ts';
+
+// Vite's ?raw HTML import is the only browser build convention needed by app.ts.
+const rawHook = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.endsWith('?raw')) return { url: new URL(specifier, context.parentURL).href, shortCircuit: true };
+    return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (url.endsWith('?raw')) {
+      const file = new URL(url); file.search = '';
+      return { format: 'module', source: `export default ${JSON.stringify(readFileSync(file, 'utf8'))}`, shortCircuit: true };
+    }
+    return nextLoad(url, context);
+  },
+});
+const { handleRequest } = await import('../server/app.ts');
+rawHook.deregister();
+
+const ORIGIN = 'https://bubblelaneautospa.com';
+const schema = readFileSync(new URL('../drizzle/0000_zippy_shatterstar.sql', import.meta.url), 'utf8');
+
+function fixture(t) {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(schema);
+  t.after(() => sqlite.close());
+  function statement(sql, bindings = []) {
+    return {
+      bind(...values) { return statement(sql, values); },
+      async first(column) {
+        const row = sqlite.prepare(sql).get(...bindings);
+        return row ? (column ? row[column] : { ...row }) : null;
+      },
+      async all() { return { results: sqlite.prepare(sql).all(...bindings).map(row => ({ ...row })), success: true }; },
+      async run() {
+        const result = sqlite.prepare(sql).run(...bindings);
+        return { success: true, meta: { changes: Number(result.changes) } };
+      },
+    };
+  }
+  const DB = {
+    prepare: statement,
+    async batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        const results = [];
+        for (const item of statements) results.push(await item.run());
+        sqlite.exec('COMMIT');
+        return results;
+      } catch (error) { sqlite.exec('ROLLBACK'); throw error; }
+    },
+  };
+  const objects = new Map();
+  const BUCKET = {
+    async put(key, bytes) { objects.set(key, new Uint8Array(bytes)); return {}; },
+    async delete(key) { objects.delete(key); },
+    async get(key) {
+      const bytes = objects.get(key);
+      return bytes ? { body: bytes.slice(), size: bytes.length, httpEtag: '"fixture"' } : null;
+    },
+  };
+  const env = {
+    DB, BUCKET,
+    ADMIN_OWNER_EMAIL: 'test@example.com',
+    SESSION_SIGNING_KEY: 'test-only-signing-key-not-used-in-production-123456789',
+    ASSETS: { fetch: async () => new Response('fixture asset') },
+  };
+  const pending = [];
+  const ctx = { waitUntil: promise => pending.push(promise) };
+  const drain = async () => { while (pending.length) await Promise.all(pending.splice(0)); };
+  // Every test blocks unexpected outbound calls, including FormSubmit and push.
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected external network call in test'); });
+  return { sqlite, env, ctx, drain, objects };
+}
+
+function request(path, { method = 'GET', data, body, owner = false, id = 'owner-stable-id', email = 'test@example.com', origin = ORIGIN, csrf, headers = {} } = {}) {
+  const allHeaders = new Headers(headers);
+  if (owner) {
+    allHeaders.set('oai-authenticated-user-id', id);
+    allHeaders.set('oai-authenticated-user-email', email);
+  }
+  if (method !== 'GET' && method !== 'HEAD') allHeaders.set('Origin', origin);
+  if (csrf) allHeaders.set('X-CSRF-Token', csrf);
+  if (data !== undefined) { allHeaders.set('Content-Type', 'application/json'); body = JSON.stringify(data); }
+  return new Request(ORIGIN + path, { method, headers: allHeaders, body });
+}
+
+async function ownerSession(f) {
+  const response = await handleRequest(request('/api/admin/session', { owner: true }), f.env, f.ctx);
+  assert.equal(response.status, 200);
+  return (await response.json()).csrfToken;
+}
+
+function booking(overrides = {}) {
+  return {
+    request_reference: 'BL-TEST-12345678', honey: '', name: 'Test Customer', phone: '3125550199',
+    email: 'customer@example.com', service: 'Gold', size: '499', window: 'morning',
+    vehicle: 'Test vehicle', date: '', notes: '', ...overrides,
+  };
+}
+
+test('owner bootstrap requires configured identity, then pins the stable Sites user ID', async t => {
+  const f = fixture(t);
+  assert.equal((await handleRequest(request('/api/admin/bookings'), f.env, f.ctx)).status, 401);
+  assert.equal((await handleRequest(request('/api/admin/session', { owner: true, email: 'stranger@example.com' }), f.env, f.ctx)).status, 403);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM owner').get().n, 0);
+  await ownerSession(f);
+  assert.equal(f.sqlite.prepare('SELECT user_id FROM owner').get().user_id, 'owner-stable-id');
+  assert.equal((await handleRequest(request('/api/admin/session', { owner: true, id: 'different-id' }), f.env, f.ctx)).status, 403);
+  assert.equal((await requireOwner(request('/admin/', { owner: true, email: 'changed-email@example.com' }), f.env)).id, 'owner-stable-id');
+});
+
+test('owner mutations enforce identity-bound CSRF and reject cross-origin requests', async t => {
+  const f = fixture(t);
+  const csrf = await ownerSession(f);
+  const mutate = options => handleRequest(request('/api/admin/photos/reorder', {
+    owner: true, method: 'POST', data: { ids: [] }, ...options,
+  }), f.env, f.ctx);
+  assert.equal((await mutate({})).status, 403);
+  assert.equal((await mutate({ csrf, origin: 'https://evil.example' })).status, 403);
+  assert.equal((await mutate({ csrf, headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
+  const foreignToken = await csrfToken('another-user-id', f.env);
+  assert.equal((await mutate({ csrf: foreignToken })).status, 403);
+  assert.equal((await mutate({ csrf })).status, 200);
+  const expired = '1000000000.' + csrf.split('.')[1];
+  await assert.rejects(checkCSRF(request('/api/admin/photos', { method: 'POST', csrf: expired }), 'owner-stable-id', f.env), error => error.status === 403);
+});
+
+test('server prices preserve Gold SUV, detail starting price and express size rules', () => {
+  assert.equal(validateBooking(booking(), '2026-11-25').menuEstimate, '$54.98');
+  assert.equal(validateBooking(booking({ service: 'Full Detail', size: '999' }), '2026-11-25').menuEstimate, 'From $249.99');
+  assert.equal(validateBooking(booking({ service: 'Basic Express', size: '999' }), '2026-11-25').menuEstimate, '$9.99');
+  assert.equal(validateBooking(booking({ service: 'Ultimate Express', size: '499' }), '2026-11-25').menuEstimate, '$19.99');
+  assert.equal(validateBooking(booking({ service: 'Hand Wash' }), '2026-11-25').menuEstimate, 'Quote needed');
+  assert.throws(() => validateBooking(booking({ service: '__proto__' }), '2026-11-25'));
+});
+
+test('Tuesday, past, invalid-calendar and excessive-future dates are rejected', () => {
+  for (const date of ['2026-12-01', '2026-11-23', '2027-02-30', '2028-01-01']) {
+    assert.throws(() => validateBooking(booking({ date }), '2026-11-25'), error => error.status === 400);
+  }
+  assert.equal(validateBooking(booking({ date: '2026-11-25' }), '2026-11-25').preferredDate, '2026-11-25');
+});
+
+test('concurrent duplicate submissions save once and notify once; changed retries conflict', async t => {
+  const f = fixture(t);
+  let notifications = 0;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://formsubmit.co/ajax/info@bubblelaneautospa.com');
+    assert.equal(options.headers.Referer, ORIGIN + '/');
+    assert.equal(options.headers.Origin, ORIGIN);
+    assert.equal(JSON.parse(options.body).menu_estimate, '$54.98');
+    notifications++;
+    return Response.json({ success: 'true', message: 'The form was submitted successfully.' });
+  });
+  const submit = data => handleRequest(request('/api/bookings', { method: 'POST', data }), f.env, f.ctx);
+  const responses = await Promise.all([submit(booking()), submit(booking())]);
+  for (const response of responses) assert.ok([200, 201].includes(response.status));
+  await f.drain();
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
+  assert.equal(notifications, 1);
+  assert.equal((await submit(booking())).status, 200);
+  assert.equal((await submit(booking({ service: 'Diamond' }))).status, 409);
+  assert.equal(notifications, 1);
+  assert.equal(f.sqlite.prepare('SELECT email_status FROM bookings').get().email_status, 'accepted');
+  assert.equal((await handleRequest(request('/api/bookings', { method: 'POST', data: booking(), origin: 'https://evil.example' }), f.env, f.ctx)).status, 403);
+});
+
+test('a failed notification retains the booking and exposes failure to the owner', async t => {
+  const f = fixture(t);
+  const response = await handleRequest(request('/api/bookings', { method: 'POST', data: booking() }), f.env, f.ctx);
+  assert.equal(response.status, 201);
+  await f.drain();
+  const row = f.sqlite.prepare('SELECT email_status, push_status FROM bookings').get();
+  assert.equal(row.email_status, 'failed');
+  assert.equal(row.push_status, 'not_enabled');
+  const inbox = await handleRequest(request('/api/admin/bookings', { owner: true }), f.env, f.ctx);
+  assert.equal(inbox.status, 200);
+  assert.match((await inbox.json()).bookings[0].notificationStatus, /Email needs attention/);
+});
+
+test('real JPEG uploads work, hidden uploads stay private, last visible photo remains protected', async t => {
+  const f = fixture(t);
+  const csrf = await ownerSession(f);
+  const image = readFileSync(new URL('../site/assets/front-after.jpg', import.meta.url));
+  const info = imageInfo(image);
+  assert.equal(info.type, 'image/jpeg');
+  assert.ok(info.width > 0 && info.height > 0);
+  const form = new FormData();
+  form.set('image', new Blob([image], { type: 'image/jpeg' }), 'customer-photo.jpg');
+  form.set('caption', 'Our detailed interior');
+  form.set('alt', 'A clean vehicle interior');
+  const upload = await handleRequest(request('/api/admin/photos', { method: 'POST', owner: true, csrf, body: form }), f.env, f.ctx);
+  assert.equal(upload.status, 201);
+  const { photo } = await upload.json();
+  assert.equal(photo.width, info.width);
+  assert.equal(f.objects.size, 1);
+  const change = (id, method, data) => handleRequest(request('/api/admin/photos/' + id, { method, data, owner: true, csrf }), f.env, f.ctx);
+  assert.equal((await change(photo.id, 'PATCH', { published: false })).status, 200);
+  const publicList = await (await handleRequest(request('/api/hero-photos'), f.env, f.ctx)).json();
+  assert.equal(publicList.photos.some(item => item.id === photo.id), false);
+  assert.equal((await handleRequest(request('/media/' + photo.id), f.env, f.ctx)).status, 404);
+  assert.equal((await handleRequest(request('/media/' + photo.id, { owner: true }), f.env, f.ctx)).status, 200);
+  assert.equal((await change('original-front-after', 'PATCH', { published: false })).status, 200);
+  assert.equal((await change('original-rear-after', 'PATCH', { published: false })).status, 400);
+  assert.equal((await change('original-rear-after', 'DELETE')).status, 400);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM photos WHERE published = 1').get().n, 1);
+});
+
+test('SVG disguised as an image is rejected without storing a new object', async t => {
+  const f = fixture(t);
+  const csrf = await ownerSession(f);
+  const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+  assert.throws(() => imageInfo(svg));
+  const form = new FormData();
+  form.set('image', new Blob([svg], { type: 'image/jpeg' }), 'fake.jpg');
+  form.set('caption', 'Fake image');
+  const response = await handleRequest(request('/api/admin/photos', { method: 'POST', owner: true, csrf, body: form }), f.env, f.ctx);
+  assert.equal(response.status, 400);
+  assert.equal(f.objects.size, 0);
+});
+
+test('rejects a 24-byte PNG prefix that declares dimensions but has no complete image data', () => {
+  const prefix = Buffer.alloc(24);
+  prefix.set([137, 80, 78, 71, 13, 10, 26, 10]);
+  prefix.write('IHDR', 12);
+  prefix.writeUInt32BE(100, 16);
+  prefix.writeUInt32BE(100, 20);
+  assert.throws(() => imageInfo(prefix), error => error.status === 400);
+});

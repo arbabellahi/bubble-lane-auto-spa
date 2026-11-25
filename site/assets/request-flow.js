@@ -1,6 +1,5 @@
 (function () {
   'use strict';
-  var emailAddress = 'info@bubblelaneautospa.com';
   var services = {
     'Basic Express': { price: 999, kind: 'express' }, 'Ultimate Express': { price: 1999, kind: 'express' },
     'Silver': { price: 3499, kind: 'full' }, 'Gold': { price: 4999, kind: 'full' }, 'Diamond': { price: 6999, kind: 'full' },
@@ -59,28 +58,14 @@
     return 'BL-' + random.toUpperCase();
   }
   function buildSubmission(data, reference) {
-    var quote = getQuote(data.service, data.size);
-    var payload = {
-      _subject: 'Booking request ' + reference + ' — ' + quote.service,
-      _template: 'table',
-      _url: 'https://bubblelaneautospa.com/',
-      _honey: clean(data.honey),
+    return {
       request_reference: reference,
-      name: clean(data.name),
-      phone: clean(data.phone),
-      service: quote.service,
-      vehicle: clean(data.vehicle),
-      vehicle_size: quote.sizeLabel,
-      preferred_date: readableDate(clean(data.date)),
-      preferred_time: timeWindow(data.window) + ' (Chicago time)',
-      menu_estimate: quote.summary,
-      service_scope: quote.scope,
-      notes: clean(data.notes) || 'None',
-      appointment_status: 'Request only — time and final quote require confirmation by Bubble Lane.'
+      name: clean(data.name), phone: clean(data.phone), email: clean(data.email),
+      service: serviceName(data.service), size: String(data.size), vehicle: clean(data.vehicle),
+      date: clean(data.date), window: clean(data.window), notes: clean(data.notes), honey: clean(data.honey)
     };
-    if (clean(data.email)) payload.email = clean(data.email);
-    return payload;
   }
+
   function providerState(ok, result) {
     if (!result || typeof result !== 'object' || Array.isArray(result)) return 'invalid-response';
     var message = typeof result.message === 'string' ? result.message : '';
@@ -93,7 +78,7 @@
     if (!transport) throw submissionError('unavailable');
     var controller = typeof AbortController === 'function' ? new AbortController() : null, timer, timedOut = false;
     var request = (async function () {
-      var response = await transport('https://formsubmit.co/ajax/' + emailAddress, {
+      var response = await transport('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify(payload),

@@ -1,0 +1,126 @@
+import ownerHTML from "../site/admin/owner.html?raw";
+import { ApiError, SIGN_IN, checkCSRF, csrfToken, json, readJSON, requireOwner, sha256, type Env } from "./security.ts";
+import { MAX_IMAGE_BYTES, MAX_PHOTOS, listPhotos, publicPhotos, reorderPhotos, servePhoto, updatePhoto, uploadPhoto } from "./photos.ts";
+import { createBooking, listBookings, rateLimit, sendPushToOwner, updateBooking } from "./bookings.ts";
+import { isPushConfigured, normalizePushSubscription } from "./push.ts";
+
+const ADMIN_HEADERS = {
+  "Content-Type":"text/html; charset=utf-8",
+  "Cache-Control":"no-store",
+  "X-Content-Type-Options":"nosniff",
+  "Referrer-Policy":"strict-origin-when-cross-origin",
+  "X-Robots-Tag":"noindex, nofollow",
+  "Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://chatgpt.com",
+};
+function loginPage(status: number) {
+  const denied = status === 403;
+  const body = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta name="robots" content="noindex,nofollow"><title>Owner sign in | Bubble Lane</title>' +
+    '<meta name="theme-color" content="#0a1330"><meta name="apple-mobile-web-app-capable" content="yes">' +
+    '<link rel="manifest" href="/admin/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/bubble-lane-logo.jpeg">' +
+    '<link rel="icon" href="/assets/favicon.svg"><link rel="stylesheet" href="/assets/owner-dashboard.css"></head>' +
+    '<body><main class="owner-signin" style="max-width:520px;margin:10vh auto;padding:28px">' +
+    '<a href="/"><img src="/assets/bubble-lane-logo.jpeg" width="80" height="80" alt="Bubble Lane Auto Spa"></a>' +
+    '<p>PRIVATE OWNER DASHBOARD</p><h1>' + (denied ? "Owner access only" : "Your photos. Your bookings.") + '</h1>' +
+    '<p>' + (denied ? "Use the ChatGPT account that owns this website." : "Sign in with the same ChatGPT account used to manage this website.") + '</p>' +
+    '<p><a class="button" target="_top" href="' + (denied ? "/signout-with-chatgpt?return_to=%2Fadmin%2F" : SIGN_IN) + '">' +
+    (denied ? "Sign out and switch account" : "Sign in with ChatGPT") + '</a></p><p><a href="/">Back to the website</a></p></main></body></html>';
+  return new Response(body, {status,headers:ADMIN_HEADERS});
+}
+async function assets(request: Request, env: Env, pathname?: string) {
+  const url = new URL(request.url);
+  if (pathname) url.pathname = pathname;
+  const response = await env.ASSETS.fetch(new Request(url, request));
+  const headers = new Headers(response.headers);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  if (/\.(?:js|css|html|webmanifest)$/.test(url.pathname)) headers.set("Cache-Control", "no-cache");
+  if (url.pathname === "/admin/sw.js") {
+    headers.set("Content-Type", "text/javascript; charset=utf-8");
+    headers.set("Service-Worker-Allowed", "/admin/");
+  }
+  return new Response(response.body, {status:response.status,statusText:response.statusText,headers});
+}
+export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(promise:Promise<unknown>):void}) {
+  const url = new URL(request.url), path = url.pathname;
+  if (url.hostname === "www.bubblelaneautospa.com") {
+    url.protocol = "https:"; url.hostname = "bubblelaneautospa.com"; url.port = "";
+    return Response.redirect(url.href, 308);
+  }
+  try {
+    if (path === "/api/hero-photos" && request.method === "GET") return await publicPhotos(env);
+    if (path === "/api/bookings" && request.method === "POST") return await createBooking(request, env, ctx);
+    if (path.startsWith("/media/") && ["GET","HEAD"].includes(request.method)) {
+      return await servePhoto(request, path.slice(7), env);
+    }
+    // Installation metadata and the SW carry no customer data and must remain accessible before login.
+    if ((path === "/admin/sw.js" || path === "/admin/manifest.webmanifest") && ["GET","HEAD"].includes(request.method)) {
+      return await assets(request, env);
+    }
+    if (path === "/admin") return Response.redirect(url.origin + "/admin/" + url.search + url.hash, 308);
+    if (path === "/admin/" || path === "/admin/photos") {
+      if (!["GET","HEAD"].includes(request.method)) throw new ApiError(405, "This method is not supported.");
+      try { await requireOwner(request, env); }
+      catch (error) { if (error instanceof ApiError && [401,403].includes(error.status)) return loginPage(error.status); throw error; }
+      return new Response(request.method === "HEAD" ? null : ownerHTML, {headers:ADMIN_HEADERS});
+    }
+    if (path.startsWith("/api/admin/")) {
+      const owner = await requireOwner(request, env);
+      if (!["GET","HEAD"].includes(request.method)) await checkCSRF(request, owner.id, env);
+      if (path === "/api/admin/session" && request.method === "GET") return json({
+        owner:true, displayName:owner.displayName, csrfToken:await csrfToken(owner.id, env),
+        notifications:{configured:isPushConfigured(env),publicKey:env.VAPID_PUBLIC_KEY || ""},
+        limits:{maxPhotos:MAX_PHOTOS,maxUploadBytes:MAX_IMAGE_BYTES},
+      });
+      if (path === "/api/admin/photos") {
+        if (request.method === "GET") return await listPhotos(env);
+        if (request.method === "POST") return await uploadPhoto(request, env);
+      }
+      if (path === "/api/admin/photos/reorder" && request.method === "POST") return await reorderPhotos(request, env);
+      const photo = /^\/api\/admin\/photos\/([A-Za-z0-9-]{8,80})$/.exec(path);
+      if (photo && ["PATCH","DELETE"].includes(request.method)) return await updatePhoto(request, photo[1], env);
+      if (path === "/api/admin/bookings" && request.method === "GET") return await listBookings(env);
+      const booking = /^\/api\/admin\/bookings\/(BL-[A-Z0-9-]{8,61})$/.exec(path);
+      if (booking && request.method === "PATCH") return await updateBooking(request, booking[1], env);
+      if (path === "/api/admin/push/subscribe" && request.method === "POST") {
+        if (!isPushConfigured(env)) throw new ApiError(503, "Phone alerts are being configured.");
+        const data = await readJSON(request);
+        let subscription;
+        try { subscription = normalizePushSubscription(data.subscription); }
+        catch { throw new ApiError(400, "This device could not register. Try enabling notifications again."); }
+        const id = await sha256(subscription.endpoint);
+        const exists = await env.DB.prepare("SELECT id FROM push_subscriptions WHERE id = ? AND owner_id = ?").bind(id,owner.id).first();
+        const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM push_subscriptions WHERE owner_id = ?").bind(owner.id).first<{count:number}>();
+        if (!exists && (count?.count || 0) >= 8) throw new ApiError(400, "Alerts are enabled on 8 devices. Disable an old device first.");
+        await env.DB.prepare(
+          "INSERT INTO push_subscriptions (id, owner_id, subscription, created_at) VALUES (?, ?, ?, ?) " +
+          "ON CONFLICT(id) DO UPDATE SET subscription = excluded.subscription WHERE owner_id = excluded.owner_id")
+          .bind(id,owner.id,JSON.stringify(subscription),new Date().toISOString()).run();
+        return json({success:true});
+      }
+      if (path === "/api/admin/push/unsubscribe" && request.method === "POST") {
+        const data = await readJSON(request);
+        if (typeof data.endpoint !== "string" || data.endpoint.length > 4096) throw new ApiError(400, "Reload the notification settings.");
+        await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ? AND owner_id = ?").bind(await sha256(data.endpoint),owner.id).run();
+        return json({success:true});
+      }
+      if (path === "/api/admin/push/test" && request.method === "POST") {
+        await rateLimit(env,"push-test:" + owner.id,2,60);
+        const result = await sendPushToOwner(env,"test",undefined,owner.id);
+        if (!result.devices) throw new ApiError(400, "Enable alerts on this device first.");
+        if (!result.accepted) throw new ApiError(502, "The test alert was not accepted. Disable and re-enable alerts on your device, then try again.");
+        return json({success:true,sent:result.accepted,failed:result.failed,
+          message:"Test sent. Check your device notifications."});
+      }
+      throw new ApiError(404, "This owner action was not found.");
+    }
+    if (path.startsWith("/api/") || path.startsWith("/admin/")) throw new ApiError(404, "Page not found.");
+    if (!["GET","HEAD"].includes(request.method)) throw new ApiError(405, "This method is not supported.");
+    return await assets(request, env, path === "/" ? "/index.html" : undefined);
+  } catch (error) {
+    const status = error instanceof ApiError ? error.status : 503;
+    if (!(error instanceof ApiError)) console.error("Site request could not finish.", path.startsWith("/api/") ? "api" : "page");
+    return json({error:error instanceof ApiError ? error.message : "This service is temporarily unavailable. Please try again or call (224) 323-6938.",
+      ...(status === 401 ? {signInUrl:SIGN_IN} : {})},status);
+  }
+}

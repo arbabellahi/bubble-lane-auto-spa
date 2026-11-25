@@ -1,0 +1,169 @@
+import { ApiError, json, privateHash, readJSON, sameOrigin, sha256, textField, type Env } from "./security.ts";
+import { isPushConfigured, sendOwnerPush, type OwnerPushSubscription } from "./push.ts";
+
+const SERVICES: Record<string, { price: number | null; kind: string }> = {
+  "Basic Express": {price:999,kind:"express"}, "Ultimate Express": {price:1999,kind:"express"},
+  Silver:{price:3499,kind:"full"}, Gold:{price:4999,kind:"full"}, Diamond:{price:6999,kind:"full"},
+  "Full Detail":{price:24999,kind:"detail"}, "Hand Wash":{price:null,kind:"quote"},
+  "Monthly passes":{price:null,kind:"quote"}, "Dealer / fleet care":{price:null,kind:"quote"},
+  "Not sure yet":{price:null,kind:"quote"},
+};
+const SIZES: Record<string, string> = {"0":"Sedan","499":"SUV / crossover","999":"3-row / pickup / van"};
+const WINDOWS: Record<string, string> = {flexible:"Flexible",morning:"10am–12pm",afternoon:"12pm–3pm",late:"3pm–6pm"};
+const owns = (object: object, key: string) => Object.prototype.hasOwnProperty.call(object, key);
+export function chicagoDay(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
+  const get = (type: string) => parts.find(p => p.type === type)?.value;
+  return get("year") + "-" + get("month") + "-" + get("day");
+}
+export function validateBooking(data: Record<string, unknown>, today = chicagoDay()) {
+  if (textField(data, "honey", 1000)) throw new ApiError(400, "Please use the booking form to send your request.");
+  const id = textField(data, "request_reference", 64, 11);
+  if (!/^BL-[A-Z0-9-]{8,61}$/.test(id)) throw new ApiError(400, "Reload the page to start a new request.");
+  const name = textField(data, "name", 100, 2);
+  const phone = textField(data, "phone", 40, 7);
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 7 || digits.length > 20) throw new ApiError(400, "Enter a valid phone number.");
+  const email = textField(data, "email", 254);
+  if (email && (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) || /[\r\n]/.test(email))) throw new ApiError(400, "Enter a valid email address.");
+  const service = textField(data, "service", 80, 1);
+  const size = textField(data, "size", 3, 1);
+  const window = textField(data, "window", 12, 1);
+  if (!owns(SERVICES, service) || !owns(SIZES, size) || !owns(WINDOWS, window)) throw new ApiError(400, "Choose a service, vehicle size and time window from the form.");
+  const vehicle = textField(data, "vehicle", 160, 2);
+  const date = textField(data, "date", 10);
+  if (date) {
+    const parsed = new Date(date + "T12:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date || date < today) {
+      throw new ApiError(400, "Choose today or a future date.");
+    }
+    if (parsed.getUTCDay() === 2) throw new ApiError(400, "We are closed Tuesdays. Choose Monday or Wednesday–Sunday.");
+    const latest = new Date(today + "T12:00:00Z"); latest.setUTCFullYear(latest.getUTCFullYear() + 1);
+    if (parsed > latest) throw new ApiError(400, "Choose a date within the next year.");
+  }
+  const definition = SERVICES[service];
+  const price = definition.price === null ? null : definition.price + (definition.kind === "full" ? Number(size) : 0);
+  const menuEstimate = price === null ? "Quote needed" : (definition.kind === "detail" ? "From " : "") + "$" + (price / 100).toFixed(2);
+  const notes = textField(data, "notes", 2000);
+  return {id,name,phone,email,service,vehicle,vehicleSize:SIZES[size],preferredDate:date,
+    preferredTime:WINDOWS[window] + " (Chicago time)",menuEstimate,notes};
+}
+type Booking = ReturnType<typeof validateBooking>;
+type BookingRow = {
+  id:string; created_at:string; status:string; name:string; phone:string; email:string; service:string;
+  vehicle:string; vehicle_size:string; preferred_date:string; preferred_time:string; menu_estimate:string;
+  notes:string; email_status:string; push_status:string;
+};
+export async function rateLimit(env: Env, key: string, maximum: number, seconds: number) {
+  const now = Math.floor(Date.now() / 1000);
+  const bucket = Math.floor(now / seconds);
+  const row = await env.DB.prepare(
+    "INSERT INTO rate_limits (key, count, expires_at) VALUES (?, 1, ?) " +
+    "ON CONFLICT(key) DO UPDATE SET count = count + 1 RETURNING count")
+    .bind(key + ":" + bucket, (bucket + 1) * seconds).first<{count:number}>();
+  if (!row || row.count > maximum) throw new ApiError(429, "Too many requests. Please wait a little or call (224) 323-6938.");
+}
+export async function createBooking(request: Request, env: Env, ctx: {waitUntil(promise: Promise<unknown>):void}) {
+  sameOrigin(request);
+  const booking = validateBooking(await readJSON(request));
+  const fingerprint = await sha256(JSON.stringify(booking));
+  const existing = await env.DB.prepare("SELECT fingerprint FROM bookings WHERE id = ?").bind(booking.id).first<{fingerprint:string}>();
+  if (existing) {
+    if (existing.fingerprint !== fingerprint) throw new ApiError(409, "This reference already belongs to another request. Reload the form.");
+    return json({success:true,reference:booking.id,message:"Request saved. Our team will confirm your visit."});
+  }
+  const client = request.headers.get("CF-Connecting-IP");
+  await rateLimit(env, "booking:" + await privateHash(client || "shared-network", env), client ? 5 : 30, 3600);
+  const result = await env.DB.prepare(
+    "INSERT OR IGNORE INTO bookings (id, fingerprint, created_at, status, name, phone, email, service, vehicle, vehicle_size, preferred_date, preferred_time, menu_estimate, notes, email_status, push_status) " +
+    "VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending')")
+    .bind(booking.id, fingerprint, new Date().toISOString(), booking.name, booking.phone, booking.email,
+      booking.service, booking.vehicle, booking.vehicleSize, booking.preferredDate, booking.preferredTime, booking.menuEstimate, booking.notes).run();
+  if (!result.meta.changes) {
+    const concurrent = await env.DB.prepare("SELECT fingerprint FROM bookings WHERE id = ?").bind(booking.id).first<{fingerprint:string}>();
+    if (concurrent?.fingerprint !== fingerprint) throw new ApiError(409, "This reference already belongs to another request. Reload the form.");
+  } else {
+    ctx.waitUntil(notifyBooking(booking, env).catch(() => {
+      // The durable booking remains visible even if an external notification fails.
+      console.error("Booking notification task could not finish.");
+    }));
+    ctx.waitUntil(env.DB.prepare("DELETE FROM rate_limits WHERE expires_at < ?")
+      .bind(Math.floor(Date.now() / 1000) - 3600).run().catch(() => undefined));
+  }
+  return json({success:true,reference:booking.id,message:"Request saved. Our team will confirm your visit."}, 201);
+}
+async function sendEmailBackup(booking: Booking) {
+  const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const payload = {
+      _subject:"Booking request " + booking.id + " — " + booking.service,
+      _template:"table", _url:"https://bubblelaneautospa.com/",
+      request_reference:booking.id, name:booking.name, phone:booking.phone,
+      ...(booking.email ? {email:booking.email} : {}),
+      service:booking.service, vehicle:booking.vehicle, vehicle_size:booking.vehicleSize,
+      preferred_date:booking.preferredDate || "Flexible", preferred_time:booking.preferredTime,
+      menu_estimate:booking.menuEstimate, notes:booking.notes || "None",
+      appointment_status:"Request only — time and final quote require confirmation by Bubble Lane.",
+      owner_dashboard:"https://bubblelaneautospa.com/admin/#bookings",
+    };
+    const response = await fetch("https://formsubmit.co/ajax/info@bubblelaneautospa.com", {
+      method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json",
+        "Referer":"https://bubblelaneautospa.com/","Origin":"https://bubblelaneautospa.com"},
+      body:JSON.stringify(payload), signal:controller.signal, redirect:"error",
+    });
+    const data = await response.json() as {success?:boolean|string;message?:string};
+    if (response.ok && (data.success === true || data.success === "true") &&
+        !/activat|verif(?:y|ication)/i.test(String(data.message || ""))) return "accepted";
+    return "failed";
+  } catch { return "failed"; } finally { clearTimeout(timeout); }
+}
+export async function sendPushToOwner(env: Env, kind: "booking"|"test", bookingId?: string, ownerId?: string) {
+  if (!isPushConfigured(env)) return {accepted:0,failed:0,configured:false,devices:0};
+  const query = ownerId
+    ? env.DB.prepare("SELECT id, subscription FROM push_subscriptions WHERE owner_id = ?").bind(ownerId)
+    : env.DB.prepare("SELECT p.id, p.subscription FROM push_subscriptions p JOIN owner o ON p.owner_id = o.user_id");
+  const rows = (await query.all<{id:string;subscription:string}>()).results;
+  let accepted = 0, failed = 0;
+  await Promise.all(rows.map(async row => {
+    try {
+      const subscription = JSON.parse(row.subscription) as OwnerPushSubscription;
+      const result = await sendOwnerPush(subscription, env, {kind,bookingId});
+      if (result.ok) accepted++; else failed++;
+      if (result.expired) await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?").bind(row.id).run();
+    } catch { failed++; }
+  }));
+  return {accepted,failed,configured:true,devices:rows.length};
+}
+async function notifyBooking(booking: Booking, env: Env) {
+  await Promise.all([
+    (async () => {
+      const state = await sendEmailBackup(booking);
+      await env.DB.prepare("UPDATE bookings SET email_status = ? WHERE id = ?").bind(state, booking.id).run();
+    })(),
+    (async () => {
+      const result = await sendPushToOwner(env, "booking", booking.id);
+      const status = result.accepted ? "accepted" : result.failed ? "failed" : "not_enabled";
+      await env.DB.prepare("UPDATE bookings SET push_status = ? WHERE id = ?").bind(status, booking.id).run();
+    })(),
+  ]);
+}
+export async function listBookings(env: Env) {
+  const rows = (await env.DB.prepare("SELECT * FROM bookings ORDER BY created_at DESC LIMIT 200").all<BookingRow>()).results;
+  const counts = await env.DB.prepare("SELECT COUNT(*) AS count FROM bookings WHERE status = 'new'").first<{count:number}>();
+  return json({bookings:rows.map(row => ({
+    id:row.id,createdAt:row.created_at,status:row.status,name:row.name,phone:row.phone,email:row.email,
+    service:row.service,vehicle:row.vehicle,vehicleSize:row.vehicle_size,preferredDate:row.preferred_date,
+    preferredTime:row.preferred_time,menuEstimate:row.menu_estimate,notes:row.notes,
+    notificationStatus:
+      (row.email_status === "accepted" ? "Email accepted" : row.email_status === "failed" ? "Email needs attention" : "Email pending") +
+      " · " + (row.push_status === "accepted" ? "Phone alert accepted" : row.push_status === "failed" ? "Phone alert needs attention" :
+        row.push_status === "not_enabled" ? "Phone alerts not enabled" : "Phone alert pending"),
+  })),counts:{new:counts?.count || 0}});
+}
+export async function updateBooking(request: Request, id: string, env: Env) {
+  const data = await readJSON(request);
+  if (!["new","contacted","confirmed","completed","cancelled"].includes(String(data.status))) throw new ApiError(400, "Choose a valid booking status.");
+  const result = await env.DB.prepare("UPDATE bookings SET status = ? WHERE id = ?").bind(data.status, id).run();
+  if (!result.meta.changes) throw new ApiError(404, "This request was not found.");
+  return json({success:true});
+}

@@ -1,0 +1,613 @@
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    session: null, csrf: '', photos: [], bookings: [], photosLoaded: false,
+    photoBusy: false, photoRefreshing: false, photoRequest: null, bookingRequest: null, bookingBusy: new Set(),
+    photoDrafts: new Map(), photoExpanded: new Set(), bookingExpanded: new Set(),
+    upload: null, uploadURL: '', uploadSequence: 0, preparing: false, uploading: false,
+    activeTab: 'photos', deleteId: null, alertBusy: false, subscribed: false,
+    subscription: null, registration: null, installPrompt: null, toastTimer: null
+  };
+  const statusLabels = { new: 'New request', contacted: 'Contacted', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
+  const defaultCaption = 'Detailed at Bubble Lane Auto Spa';
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const supportsPush = () => window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const iconPaths = {
+    eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+    trash: 'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+    phone: 'M8 3 4 5c-1 7 8 16 15 15l2-4-5-3-2 2c-3-1-4-2-5-5l2-2-3-5Z',
+    mail: 'M3 5h18v14H3V5Zm0 1 9 7 9-7'
+  };
+
+  function node(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = String(text);
+    return element;
+  }
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', iconPaths[name]);
+    svg.append(path);
+    return svg;
+  }
+  function message(id, text, kind = '') {
+    const target = $(id);
+    target.textContent = text || '';
+    target.classList.toggle('is-error', kind === 'error');
+    target.classList.toggle('is-success', kind === 'success');
+  }
+  function notice(id, text) {
+    $(id).textContent = text || '';
+    $(id).hidden = !text;
+  }
+  function toast(text, error = false) {
+    window.clearTimeout(state.toastTimer);
+    $('toast').textContent = text;
+    $('toast').classList.toggle('is-error', error);
+    $('toast').hidden = false;
+    state.toastTimer = window.setTimeout(() => { $('toast').hidden = true; }, error ? 7500 : 4500);
+  }
+  function safeSignInURL(value) {
+    try {
+      const url = new URL(value, location.origin);
+      if (url.origin === location.origin && url.pathname === '/signin-with-chatgpt') return url.pathname + url.search;
+    } catch (_) { /* Use the known dispatch-owned path. */ }
+    return '/signin-with-chatgpt?return_to=%2Fadmin%2F';
+  }
+  function showAccess(title, copy, signIn, retry = false) {
+    $('dashboard').hidden = true;
+    $('access-state').hidden = false;
+    $('access-spinner').hidden = true;
+    $('access-title').textContent = title;
+    $('access-copy').textContent = copy;
+    $('signin-button').hidden = !signIn;
+    $('signin-button').href = safeSignInURL(signIn);
+    $('access-retry').hidden = !retry;
+  }
+  async function api(path, options = {}) {
+    if (!navigator.onLine) throw new Error('You’re offline. Reconnect and try again.');
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), options.body instanceof FormData ? 60000 : 25000);
+    const method = options.method || 'GET';
+    const headers = { Accept: 'application/json' };
+    let body = options.body;
+    if (options.json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(options.json); }
+    if (!['GET', 'HEAD'].includes(method)) {
+      if (!state.csrf) { window.clearTimeout(timer); throw new Error('Please reload the dashboard before saving.'); }
+      headers['X-CSRF-Token'] = state.csrf;
+    }
+    try {
+      const response = await fetch(path, { method, headers, body, credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const error = new Error(typeof data.error === 'string' ? data.error : 'That didn’t go through. Please try again.');
+        error.status = response.status;
+        if (response.status === 401) {
+          state.session = null;
+          state.csrf = '';
+          showAccess('Sign in to continue.', 'Use your owner account to manage photos and booking requests.', data.signInUrl || true);
+        }
+        throw error;
+      }
+      return data;
+    } catch (error) {
+      if (error.name === 'AbortError') throw new Error('The request took too long. Refresh before trying again so you can check whether it saved.');
+      if (error instanceof TypeError) throw new Error('Couldn’t reach your website. Check your connection and try again.');
+      throw error;
+    } finally { window.clearTimeout(timer); }
+  }
+  function switchTab(name, focus = false) {
+    if (!['photos', 'bookings', 'alerts'].includes(name)) name = 'photos';
+    state.activeTab = name;
+    for (const tab of document.querySelectorAll('[data-tab]')) {
+      const selected = tab.dataset.tab === name;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      $('panel-' + tab.dataset.tab).hidden = !selected;
+    }
+    if (location.hash !== '#' + name) history.replaceState(null, '', location.pathname + location.search + '#' + name);
+    if (focus) $('tab-' + name).focus();
+  }
+  function maxPhotos() { return Number(state.session?.limits?.maxPhotos) || 30; }
+  function maxUploadBytes() { return Number(state.session?.limits?.maxUploadBytes) || 8388608; }
+  function updateUploadControls() {
+    const full = state.photosLoaded && state.photos.length >= maxPhotos();
+    $('upload-button').disabled = !state.upload || state.preparing || state.photoBusy || state.photoRefreshing || !state.photosLoaded || full;
+    for (const id of ['photo-file', 'upload-caption', 'upload-alt', 'clear-upload']) $(id).disabled = state.photoBusy || state.photoRefreshing || state.preparing;
+    $('upload-button').textContent = state.preparing ? 'Preparing photo…' : state.uploading ? 'Uploading…' : full ? 'Photo limit reached' : 'Upload photo';
+  }
+  function setPhotoBusy(busy) {
+    state.photoBusy = busy;
+    const locked = busy || state.photoRefreshing;
+    $('photo-list').setAttribute('aria-busy', String(locked));
+    for (const control of $('photo-list').querySelectorAll('button,input')) control.disabled = locked || control.dataset.locked === 'true';
+    $('refresh-photos').disabled = locked;
+    updateUploadControls();
+  }
+  function photoImageURL(value) {
+    try { const url = new URL(value, location.origin); return url.origin === location.origin && ['https:', 'http:'].includes(url.protocol) ? url.href : ''; }
+    catch (_) { return ''; }
+  }
+  function photoAction(label, action, photo, className, disabled = false) {
+    const button = node('button', className, label);
+    button.type = 'button';
+    button.dataset.photoId = String(photo.id);
+    button.dataset.photoAction = action;
+    button.dataset.locked = String(disabled);
+    button.disabled = state.photoBusy || state.photoRefreshing || disabled;
+    return button;
+  }
+  function editInput(labelText, value, limit, name, id) {
+    const fragment = document.createDocumentFragment();
+    const label = node('label', '', labelText);
+    label.htmlFor = id;
+    const input = node('input');
+    input.id = id; input.name = name; input.maxLength = limit; input.value = value || ''; input.autocomplete = 'off';
+    fragment.append(label, input);
+    return fragment;
+  }
+  function renderPhotos() {
+    const container = $('photo-list');
+    const published = state.photos.filter((photo) => photo.published);
+    const coverId = published.length ? String(published[0].id) : null;
+    const fragment = document.createDocumentFragment();
+    state.photos.forEach((photo, index) => {
+      const id = String(photo.id);
+      const lastVisible = photo.published && published.length <= 1;
+      const isCover = id === coverId;
+      const card = node('article', 'photo-card');
+      card.dataset.photoId = id;
+      const imageWrap = node('div', 'photo-image-wrap');
+      const image = node('img');
+      const imageURL = photoImageURL(photo.url);
+      if (imageURL) image.src = imageURL;
+      image.alt = photo.alt || photo.caption || 'Detailed car photo';
+      image.loading = 'lazy'; image.decoding = 'async';
+      const badges = node('div', 'photo-badges');
+      if (isCover) badges.append(node('span', 'photo-badge cover-badge', 'COVER PHOTO'));
+      if (!photo.published) badges.append(node('span', 'photo-badge hidden-badge', 'HIDDEN'));
+      imageWrap.append(image, badges);
+      const body = node('div', 'photo-body');
+      const top = node('div', 'photo-topline');
+      top.append(node('span', 'photo-position', String(index + 1).padStart(2, '0') + ' / ' + String(state.photos.length).padStart(2, '0')));
+      const visible = photoAction('', 'visibility', photo, 'visibility-button', lastVisible);
+      visible.setAttribute('aria-pressed', String(Boolean(photo.published)));
+      visible.setAttribute('aria-label', (photo.published ? 'Hide ' : 'Show ') + (photo.caption || 'photo'));
+      visible.append(icon('eye'), node('span', '', photo.published ? 'Visible' : 'Hidden'));
+      if (lastVisible) visible.title = 'Keep at least one photo visible. Upload or show another photo first.';
+      top.append(visible);
+      body.append(top, node('h4', 'photo-title', photo.caption || defaultCaption));
+      const details = node('details', 'photo-edit');
+      details.open = state.photoExpanded.has(id);
+      details.append(node('summary', '', 'Edit caption & description'));
+      const form = node('form');
+      form.dataset.photoEdit = id;
+      const draft = state.photoDrafts.get(id) || photo;
+      form.append(editInput('Caption', draft.caption, 160, 'caption', 'caption-' + index), editInput('Image description', draft.alt, 180, 'alt', 'alt-' + index));
+      const save = node('button', 'button button-secondary', 'Save photo details');
+      save.type = 'submit'; save.disabled = state.photoBusy || state.photoRefreshing;
+      form.append(save); details.append(form);
+      details.addEventListener('toggle', () => { if (details.open) state.photoExpanded.add(id); else state.photoExpanded.delete(id); });
+      body.append(details);
+      const actions = node('div', 'photo-actions');
+      const order = node('div', 'order-controls');
+      const up = photoAction('↑', 'up', photo, 'icon-button', index === 0);
+      const down = photoAction('↓', 'down', photo, 'icon-button', index === state.photos.length - 1);
+      up.setAttribute('aria-label', 'Move photo ' + (index + 1) + ' earlier');
+      down.setAttribute('aria-label', 'Move photo ' + (index + 1) + ' later');
+      order.append(up, down);
+      const cover = photoAction(isCover ? 'Your cover' : 'Make cover', 'cover', photo, 'cover-button', isCover || !photo.published);
+      if (!photo.published) cover.title = 'Make this photo visible before choosing it as the cover.';
+      const remove = photoAction('', 'delete', photo, 'remove-button', lastVisible);
+      remove.setAttribute('aria-label', 'Remove ' + (photo.caption || 'photo'));
+      remove.append(icon('trash'));
+      if (lastVisible) remove.title = 'Keep at least one photo visible. Upload or show another photo first.';
+      actions.append(order, cover, remove); body.append(actions); card.append(imageWrap, body); fragment.append(card);
+    });
+    container.replaceChildren(fragment);
+    $('photo-count').textContent = `${state.photos.length} of ${maxPhotos()} photos · ${published.length} visible`;
+    $('photo-empty').hidden = state.photos.length !== 0;
+    updateUploadControls();
+  }
+  async function loadPhotos(silent = false) {
+    if (state.photoRequest) return state.photoRequest;
+    state.photoRefreshing = true;
+    setPhotoBusy(state.photoBusy);
+    state.photoRequest = (async () => {
+      if (!silent) $('photo-loading').hidden = false;
+      notice('photo-error', '');
+      try {
+        const data = await api('/api/admin/photos');
+        if (!Array.isArray(data.photos)) throw new Error('Couldn’t read your photo list. Please refresh.');
+        state.photos = data.photos; state.photosLoaded = true; renderPhotos();
+        return true;
+      } catch (error) { notice('photo-error', error.message); return false; }
+      finally { $('photo-loading').hidden = true; state.photoRequest = null; state.photoRefreshing = false; setPhotoBusy(state.photoBusy); }
+    })();
+    return state.photoRequest;
+  }
+  async function mutatePhoto(work, success, focusId) {
+    if (state.photoBusy || state.photoRefreshing) return false;
+    setPhotoBusy(true); notice('photo-error', '');
+    try {
+      await work();
+      const refreshed = await loadPhotos(true);
+      toast(refreshed ? success : 'Saved. Refresh your photo list to see the latest changes.');
+      if (focusId) {
+        const card = [...$('photo-list').querySelectorAll('.photo-card')].find((item) => item.dataset.photoId === focusId);
+        const target = card?.querySelector('summary');
+        if (target) target.focus();
+      }
+      return true;
+    } catch (error) { notice('photo-error', error.message); toast(error.message, true); return false; }
+    finally { setPhotoBusy(false); }
+  }
+  async function reorder(photo, action) {
+    const ids = state.photos.map((item) => String(item.id));
+    const index = ids.indexOf(String(photo.id));
+    const target = action === 'cover' ? 0 : index + (action === 'up' ? -1 : 1);
+    if (index < 0 || target < 0 || target >= ids.length || index === target) return;
+    ids.splice(index, 1); ids.splice(target, 0, String(photo.id));
+    await mutatePhoto(() => api('/api/admin/photos/reorder', { method: 'POST', json: { ids } }), action === 'cover' ? 'Cover photo updated.' : 'Slideshow order saved.', String(photo.id));
+  }
+  function clearUpload(clearFields = false) {
+    state.uploadSequence += 1; state.preparing = false; state.upload = null;
+    if (state.uploadURL) URL.revokeObjectURL(state.uploadURL);
+    state.uploadURL = ''; $('photo-file').value = ''; $('upload-preview').removeAttribute('src');
+    $('upload-preview-wrap').hidden = true; $('drop-zone').classList.remove('has-preview');
+    $('file-picker-help').textContent = 'Choose a photo, or drop it here';
+    if (clearFields) { $('upload-caption').value = ''; $('upload-alt').value = ''; }
+    message('upload-status', ''); updateUploadControls();
+  }
+  function decodePhoto(file) {
+    return new Promise((resolve, reject) => {
+      const source = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(source); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(source); reject(new Error('This photo couldn’t be opened. For an iPhone HEIC photo, export or share a JPEG copy, then try again.')); };
+      img.src = source;
+    });
+  }
+  function jpegBlob(canvas, quality) {
+    return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Couldn’t prepare this photo. Try a smaller JPEG image.')), 'image/jpeg', quality));
+  }
+  async function prepareUpload(file) {
+    if (!file || state.photoBusy || state.photoRefreshing) return;
+    clearUpload();
+    if (!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) { message('upload-status', 'Please choose a JPG, PNG or WebP photo.', 'error'); return; }
+    if (file.size > 40 * 1024 * 1024) { message('upload-status', 'Please choose a photo smaller than 40 MB so your phone can prepare it.', 'error'); return; }
+    const sequence = state.uploadSequence;
+    state.preparing = true; updateUploadControls(); message('upload-status', 'Preparing your photo for a fast, sharp website…');
+    try {
+      const img = await decodePhoto(file);
+      if (sequence !== state.uploadSequence) return;
+      if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth * img.naturalHeight > 64000000) throw new Error('This photo is too large to prepare on your device. Choose a smaller copy.');
+      const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * scale); canvas.height = Math.round(img.naturalHeight * scale);
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Your browser couldn’t prepare this photo. Try a smaller image.');
+      context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(img, 0, 0, canvas.width, canvas.height);
+      let blob = await jpegBlob(canvas, 0.88);
+      if (blob.size > maxUploadBytes()) blob = await jpegBlob(canvas, 0.7);
+      canvas.width = 1; canvas.height = 1;
+      if (sequence !== state.uploadSequence) return;
+      if (blob.size > maxUploadBytes()) throw new Error('This photo is still too large. Please choose a smaller copy.');
+      const stem = file.name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]/gi, '-').slice(0, 65) || 'bubble-lane-photo';
+      state.upload = new File([blob], stem + '.jpg', { type: 'image/jpeg' });
+      state.uploadURL = URL.createObjectURL(blob);
+      $('upload-preview').src = state.uploadURL; $('upload-preview-wrap').hidden = false; $('drop-zone').classList.add('has-preview');
+      $('file-picker-help').textContent = 'Choose a different photo';
+      message('upload-status', 'Ready to upload · ' + (blob.size >= 1048576 ? (blob.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(blob.size / 1024)) + ' KB'));
+    } catch (error) { if (sequence === state.uploadSequence) message('upload-status', error.message, 'error'); }
+    finally { if (sequence === state.uploadSequence) { state.preparing = false; updateUploadControls(); } }
+  }
+  async function uploadPhoto(event) {
+    event.preventDefault();
+    if (!state.upload || state.photoBusy || state.photoRefreshing || state.preparing) return;
+    const form = new FormData();
+    const caption = $('upload-caption').value.trim() || defaultCaption;
+    form.append('image', state.upload); form.append('caption', caption); form.append('alt', $('upload-alt').value.trim() || caption);
+    state.uploading = true;
+    message('upload-status', 'Uploading your photo…');
+    const saved = await mutatePhoto(async () => { await api('/api/admin/photos', { method: 'POST', body: form }); }, 'Photo uploaded. It’s now visible on your website.');
+    if (saved) { clearUpload(true); message('upload-status', 'Photo uploaded and added to your slideshow.', 'success'); }
+    else message('upload-status', 'Upload wasn’t confirmed. Refresh your photo list before trying again.', 'error');
+    state.uploading = false; updateUploadControls();
+  }
+
+  const chicagoDateTime = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const chicagoTime = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
+  function createdDate(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '' : chicagoDateTime.format(date) + ' CT'; }
+  function preferredDate(value) {
+    if (!value) return 'Flexible date';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return String(value);
+    const date = new Date(value + 'T12:00:00');
+    return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(date);
+  }
+  function fact(title, value, note) {
+    const item = node('div'); const dd = node('dd', '', value || 'Not provided');
+    if (note) dd.append(node('small', '', note));
+    item.append(node('dt', '', title), dd); return item;
+  }
+  function contact(value, type) {
+    const raw = String(value || '').trim();
+    if (!raw) return null;
+    const phone = raw.replace(/[^\d+]/g, '');
+    const valid = type === 'phone' ? /^\+?\d{7,15}$/.test(phone) : /^[^\s@<>?]+@[^\s@<>?]+\.[^\s@<>?]+$/.test(raw);
+    const item = node(valid ? 'a' : 'span', 'contact-link');
+    if (valid) item.href = type === 'phone' ? 'tel:' + phone : 'mailto:' + raw;
+    item.append(icon(type), node('span', '', raw)); return item;
+  }
+  function renderBookings() {
+    const filter = $('booking-filter').value;
+    const shown = state.bookings.filter((booking) => filter === 'all' || booking.status === filter);
+    const fragment = document.createDocumentFragment();
+    shown.forEach((booking, index) => {
+      const id = String(booking.id); const status = statusLabels[booking.status] ? booking.status : 'new';
+      const card = node('article', 'booking-card' + (status === 'new' ? ' is-new' : ''));
+      card.dataset.bookingId = id;
+      const main = node('div', 'booking-card-main');
+      const top = node('div', 'booking-card-top'); const person = node('div', 'booking-person');
+      person.append(node('h3', '', booking.name || 'Customer'), node('p', 'booking-created', 'Received ' + createdDate(booking.createdAt)));
+      top.append(person, node('span', 'status-chip status-' + status, statusLabels[status])); main.append(top);
+      const facts = node('dl', 'booking-facts');
+      facts.append(fact('Service', booking.service, booking.menuEstimate), fact('Requested visit', preferredDate(booking.preferredDate), booking.preferredTime || 'Flexible time'), fact('Vehicle', booking.vehicle, booking.vehicleSize));
+      main.append(facts);
+      const contacts = node('div', 'booking-contact');
+      for (const item of [contact(booking.phone, 'phone'), contact(booking.email, 'mail')]) if (item) contacts.append(item);
+      main.append(contacts);
+      if (booking.notes || booking.notificationStatus) {
+        const details = node('details', 'booking-details'); details.open = state.bookingExpanded.has(id);
+        details.append(node('summary', '', booking.notes ? 'Customer note & notification status' : 'Notification status'));
+        if (booking.notes) details.append(node('p', '', booking.notes));
+        if (booking.notificationStatus) details.append(node('p', 'delivery-note', 'Owner notifications: ' + booking.notificationStatus));
+        details.addEventListener('toggle', () => { if (details.open) state.bookingExpanded.add(id); else state.bookingExpanded.delete(id); });
+        main.append(details);
+      }
+      const footer = node('div', 'booking-card-footer'); const label = node('label', '', 'Update status');
+      const select = node('select'); select.id = 'booking-status-' + index; select.dataset.bookingStatus = id;
+      label.htmlFor = select.id;
+      for (const [value, text] of Object.entries(statusLabels)) { const option = node('option', '', text); option.value = value; select.append(option); }
+      select.value = status; select.disabled = state.bookingBusy.has(id); label.append(select);
+      footer.append(label, node('p', 'booking-request-note', status === 'new' ? 'Requested time. Contact the customer to confirm availability.' : 'Status saved in your inbox. Contact the customer about any changes.'));
+      card.append(main, footer); fragment.append(card);
+    });
+    $('booking-list').replaceChildren(fragment);
+    $('booking-empty').hidden = shown.length > 0;
+    $('booking-empty-title').textContent = filter === 'all' ? 'You’re all caught up.' : 'No ' + (filter === 'new' ? 'new requests' : filter + ' bookings') + '.';
+    $('booking-empty-copy').textContent = filter === 'all' ? 'New website booking requests will appear here.' : 'Choose another filter to see your other booking requests.';
+    $('booking-limit-note').hidden = state.bookings.length < 200;
+  }
+  async function loadBookings(silent = false) {
+    if (state.bookingRequest) return state.bookingRequest;
+    if (silent && state.bookingBusy.size) return false;
+    if (silent && document.activeElement?.closest('#booking-list')) return false;
+    state.bookingRequest = (async () => {
+      if (!silent) $('booking-loading').hidden = false;
+      notice('booking-error', '');
+      try {
+        const data = await api('/api/admin/bookings');
+        if (!Array.isArray(data.bookings)) throw new Error('Couldn’t read your bookings. Please refresh.');
+        state.bookings = data.bookings;
+        const fresh = Number.isFinite(Number(data.counts?.new)) ? Number(data.counts.new) : state.bookings.filter((booking) => booking.status === 'new').length;
+        $('new-booking-count').textContent = String(fresh); $('booking-badge').textContent = fresh > 99 ? '99+' : String(fresh); $('booking-badge').hidden = fresh < 1;
+        $('booking-updated').textContent = 'Updated ' + chicagoTime.format(new Date()) + ' CT';
+        document.title = (fresh ? '(' + fresh + ') ' : '') + 'Owner Dashboard | Bubble Lane Auto Spa';
+        renderBookings(); return true;
+      } catch (error) { notice('booking-error', error.message); return false; }
+      finally { $('booking-loading').hidden = true; state.bookingRequest = null; }
+    })();
+    return state.bookingRequest;
+  }
+  async function updateBooking(select) {
+    const id = select.dataset.bookingStatus; const booking = state.bookings.find((item) => String(item.id) === id);
+    if (!booking || state.bookingBusy.has(id)) return;
+    const previous = booking.status; const status = select.value;
+    if (!statusLabels[status]) return;
+    select.disabled = true; state.bookingBusy.add(id);
+    try {
+      if (state.bookingRequest) await state.bookingRequest;
+      await api('/api/admin/bookings/' + encodeURIComponent(id), { method: 'PATCH', json: { status } });
+      booking.status = status; toast('Booking marked ' + statusLabels[status].toLowerCase() + '.');
+      await loadBookings(false);
+    } catch (error) { select.value = previous; notice('booking-error', error.message); toast(error.message, true); }
+    finally { state.bookingBusy.delete(id); select.disabled = false; for (const control of $('booking-list').querySelectorAll('[data-booking-status]')) control.disabled = state.bookingBusy.has(control.dataset.bookingStatus); }
+  }
+
+  function pushUI(mode, description) {
+    const labels = { enabled: 'Enabled on this device', ready: 'Ready to enable', install: 'Add to Home Screen first', blocked: 'Blocked in device settings', unsupported: 'Not supported here', unavailable: 'Not configured yet', checking: 'Checking device' };
+    $('alert-state-badge').textContent = labels[mode] || 'Phone alerts';
+    $('alert-state-badge').className = 'status-chip ' + (mode === 'enabled' ? 'status-confirmed' : mode === 'ready' ? 'status-new' : 'status-muted');
+    $('alerts-description').textContent = description;
+    $('ios-install-guide').hidden = mode !== 'install';
+    $('enable-alerts').hidden = mode === 'enabled';
+    $('enable-alerts').disabled = mode !== 'ready' || state.alertBusy;
+    $('test-alert').hidden = mode !== 'enabled'; $('disable-alerts').hidden = mode !== 'enabled';
+    $('test-alert').disabled = state.alertBusy; $('disable-alerts').disabled = state.alertBusy;
+  }
+  function pushKey(value) {
+    const padded = (value + '='.repeat((4 - value.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+    return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+  }
+  async function getRegistration() {
+    if (state.registration) return state.registration;
+    const registration = await navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' });
+    if (!registration.active) {
+      const worker = registration.installing || registration.waiting;
+      if (!worker) throw new Error('The owner app is still getting ready. Please try again.');
+      await new Promise((resolve, reject) => {
+        const timer = window.setTimeout(() => { worker.removeEventListener('statechange', changed); reject(new Error('The owner app took too long to start. Refresh and try again.')); }, 20000);
+        function changed() {
+          if (worker.state === 'activated') { window.clearTimeout(timer); worker.removeEventListener('statechange', changed); resolve(); }
+          if (worker.state === 'redundant') { window.clearTimeout(timer); worker.removeEventListener('statechange', changed); reject(new Error('Couldn’t start phone alerts. Please refresh and try again.')); }
+        }
+        worker.addEventListener('statechange', changed); changed();
+      });
+    }
+    state.registration = registration; return registration;
+  }
+  async function setupAlerts(syncExisting = true) {
+    const standalone = isStandalone();
+    $('installed-note').hidden = !standalone;
+    $('install-copy').textContent = standalone ? 'Your owner dashboard is already running as a Home Screen app.' : isIOS ? 'On iPhone, use Safari’s Share menu, then Add to Home Screen. Open the saved app to enable phone alerts.' : 'Use your browser’s Install app or Add to Home Screen option for quick access to bookings and photos.';
+    if (!state.session?.notifications?.configured || !state.session?.notifications?.publicKey) { pushUI('unavailable', 'Phone alerts are not configured yet. New requests still appear in your booking inbox.'); return; }
+    if (isIOS && !standalone) { pushUI('install', 'On iPhone, alerts work from the owner app saved to your Home Screen. Follow these steps, then enable alerts inside the app.'); return; }
+    if (!supportsPush()) { pushUI('unsupported', 'This browser can’t receive web push alerts. Try a current supported browser, or check your booking inbox here.'); return; }
+    if (Notification.permission === 'denied') { pushUI('blocked', 'Notifications are blocked for this website. Allow them in your browser or device settings, then reopen this page.'); return; }
+    pushUI('checking', 'Checking whether this device is connected…');
+    try {
+      const registration = await getRegistration();
+      const subscription = await registration.pushManager.getSubscription();
+      state.subscription = subscription;
+      if (subscription && Notification.permission === 'granted') {
+        if (syncExisting) await api('/api/admin/push/subscribe', { method: 'POST', json: { subscription: subscription.toJSON() } });
+        state.subscribed = true; pushUI('enabled', 'This device is connected for new booking requests. Send a test to check your notification settings.');
+      } else { state.subscribed = false; pushUI('ready', 'Tap Enable alerts and allow notifications when your device asks. You can turn them off here at any time.'); }
+    } catch (error) { state.subscribed = false; pushUI('ready', 'Tap Enable alerts to connect this device to your booking inbox.'); message('alert-status', error.message, 'error'); }
+  }
+  async function enableAlerts() {
+    if (state.alertBusy || !supportsPush() || (isIOS && !isStandalone())) return;
+    state.alertBusy = true; $('enable-alerts').disabled = true; message('alert-status', 'Connecting this device…');
+    try {
+      // Request permission directly from the owner’s button click, before network work.
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (permission !== 'granted') {
+        state.subscribed = false;
+        pushUI(permission === 'denied' ? 'blocked' : 'ready', permission === 'denied' ? 'Notifications were blocked. Allow them in your device or browser settings, then reopen this page.' : 'No problem. You can enable alerts whenever you’re ready.');
+        message('alert-status', 'Your booking inbox still keeps every request.'); return;
+      }
+      const registration = await getRegistration();
+      const subscription = await registration.pushManager.getSubscription() || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKey(state.session.notifications.publicKey) });
+      await api('/api/admin/push/subscribe', { method: 'POST', json: { subscription: subscription.toJSON() } });
+      state.subscription = subscription; state.subscribed = true;
+      pushUI('enabled', 'This device is connected for new booking requests. Send a test to check your notification settings.');
+      message('alert-status', 'Phone alerts enabled on this device.', 'success');
+    } catch (error) { state.subscribed = false; pushUI('ready', 'The connection wasn’t confirmed. Tap Enable alerts to try again.'); message('alert-status', error.message, 'error'); }
+    finally { state.alertBusy = false; $('test-alert').disabled = false; $('disable-alerts').disabled = false; if (!state.subscribed && Notification.permission !== 'denied') $('enable-alerts').disabled = false; }
+  }
+  async function disableAlerts() {
+    if (state.alertBusy) return;
+    state.alertBusy = true; $('test-alert').disabled = true; $('disable-alerts').disabled = true;
+    message('alert-status', 'Turning off alerts on this device…');
+    try {
+      const subscription = state.subscription || await (await getRegistration()).pushManager.getSubscription();
+      if (subscription) {
+        await api('/api/admin/push/unsubscribe', { method: 'POST', json: { endpoint: subscription.endpoint } });
+        await subscription.unsubscribe();
+      }
+      state.subscription = null; state.subscribed = false;
+      pushUI('ready', 'Alerts are off on this device. Your bookings are still available in the inbox.');
+      message('alert-status', 'Phone alerts turned off on this device.', 'success');
+    } catch (error) { message('alert-status', error.message, 'error'); }
+    finally { state.alertBusy = false; $('test-alert').disabled = false; $('disable-alerts').disabled = false; if (!state.subscribed) $('enable-alerts').disabled = false; }
+  }
+  async function testAlert() {
+    if (state.alertBusy) return;
+    state.alertBusy = true; $('test-alert').disabled = true; $('disable-alerts').disabled = true;
+    message('alert-status', 'Sending a test alert…');
+    try {
+      const result = await api('/api/admin/push/test', { method: 'POST', json: {} });
+      if (Number(result.sent) === 0) throw new Error(result.message || 'No device accepted the test. Try turning alerts off and on again.');
+      message('alert-status', result.message || 'Test sent. Check your device notifications.', 'success');
+    } catch (error) { message('alert-status', error.message, 'error'); }
+    finally { state.alertBusy = false; $('test-alert').disabled = false; $('disable-alerts').disabled = false; }
+  }
+
+  async function start() {
+    $('access-spinner').hidden = false; $('access-retry').hidden = true; $('signin-button').hidden = true;
+    $('access-title').textContent = 'Opening your dashboard'; $('access-copy').textContent = 'Checking your owner access…';
+    try {
+      const session = await api('/api/admin/session');
+      if (!session.owner || !session.csrfToken) { showAccess('Owner access only.', 'Please sign in with the owner account for Bubble Lane Auto Spa. If you used another account, sign out first.', true); return; }
+      state.session = session; state.csrf = session.csrfToken;
+      $('access-state').hidden = true; $('dashboard').hidden = false;
+      switchTab(location.hash.slice(1));
+      await Promise.allSettled([loadPhotos(), loadBookings(), setupAlerts()]);
+    } catch (error) {
+      if (error.status !== 401) showAccess('Couldn’t open your dashboard.', error.message, error.status === 403 ? true : false, error.status !== 403);
+    }
+  }
+
+  for (const tab of document.querySelectorAll('[data-tab]')) tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+  document.querySelector('.dashboard-tabs').addEventListener('keydown', (event) => {
+    const tabs = [...document.querySelectorAll('[data-tab]')]; const index = tabs.indexOf(document.activeElement);
+    if (index < 0) return;
+    let next;
+    if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+    if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = tabs.length - 1;
+    if (next !== undefined) { event.preventDefault(); switchTab(tabs[next].dataset.tab, true); }
+  });
+  for (const button of document.querySelectorAll('[data-go-tab]')) button.addEventListener('click', () => switchTab(button.dataset.goTab, true));
+  window.addEventListener('hashchange', () => switchTab(location.hash.slice(1)));
+  $('access-retry').addEventListener('click', start);
+  $('refresh-photos').addEventListener('click', async () => { $('refresh-photos').disabled = true; await loadPhotos(); $('refresh-photos').disabled = false; });
+  $('refresh-bookings').addEventListener('click', async () => { $('refresh-bookings').disabled = true; await loadBookings(); $('refresh-bookings').disabled = false; });
+  $('booking-filter').addEventListener('change', renderBookings);
+  $('booking-list').addEventListener('change', (event) => { if (event.target.matches('[data-booking-status]')) updateBooking(event.target); });
+  $('photo-file').addEventListener('change', (event) => prepareUpload(event.target.files[0]));
+  $('clear-upload').addEventListener('click', () => clearUpload());
+  $('empty-upload-button').addEventListener('click', () => $('photo-file').click());
+  $('upload-form').addEventListener('submit', uploadPhoto);
+  for (const name of ['dragenter', 'dragover']) $('drop-zone').addEventListener(name, (event) => { event.preventDefault(); if (!state.photoBusy) $('drop-zone').classList.add('drag-active'); });
+  for (const name of ['dragleave', 'drop']) $('drop-zone').addEventListener(name, (event) => { event.preventDefault(); $('drop-zone').classList.remove('drag-active'); });
+  $('drop-zone').addEventListener('drop', (event) => prepareUpload(event.dataTransfer?.files?.[0]));
+  $('photo-list').addEventListener('input', (event) => {
+    const form = event.target.closest('form[data-photo-edit]');
+    if (form) state.photoDrafts.set(form.dataset.photoEdit, { caption: form.elements.caption.value, alt: form.elements.alt.value });
+  });
+  $('photo-list').addEventListener('submit', async (event) => {
+    const form = event.target.closest('form[data-photo-edit]'); if (!form) return;
+    event.preventDefault(); const id = form.dataset.photoEdit;
+    const caption = form.elements.caption.value.trim() || defaultCaption; const alt = form.elements.alt.value.trim() || caption;
+    await mutatePhoto(async () => { await api('/api/admin/photos/' + encodeURIComponent(id), { method: 'PATCH', json: { caption, alt } }); state.photoDrafts.delete(id); }, 'Photo details saved.', id);
+  });
+  $('photo-list').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-photo-action]'); if (!button || state.photoBusy || state.photoRefreshing || button.disabled) return;
+    const photo = state.photos.find((item) => String(item.id) === button.dataset.photoId); if (!photo) return;
+    const action = button.dataset.photoAction;
+    if (action === 'visibility') await mutatePhoto(() => api('/api/admin/photos/' + encodeURIComponent(photo.id), { method: 'PATCH', json: { published: !photo.published } }), photo.published ? 'Photo hidden from the slideshow.' : 'Photo is now visible.', String(photo.id));
+    else if (action === 'delete') {
+      state.deleteId = String(photo.id); $('delete-photo-name').textContent = photo.caption || defaultCaption; message('delete-status', ''); $('delete-dialog').showModal(); $('cancel-delete').focus();
+    } else await reorder(photo, action);
+  });
+  $('cancel-delete').addEventListener('click', () => $('delete-dialog').close());
+  $('delete-dialog').addEventListener('close', () => { state.deleteId = null; });
+  $('delete-dialog').addEventListener('cancel', (event) => { if (state.photoBusy) event.preventDefault(); });
+  $('confirm-delete').addEventListener('click', async () => {
+    const id = state.deleteId; if (!id || state.photoBusy) return;
+    $('confirm-delete').disabled = true; $('cancel-delete').disabled = true; $('delete-dialog').querySelector('.dialog-close').disabled = true;
+    message('delete-status', 'Removing photo…');
+    const removed = await mutatePhoto(() => api('/api/admin/photos/' + encodeURIComponent(id), { method: 'DELETE' }), 'Photo removed.');
+    if (removed) { state.photoDrafts.delete(id); state.photoExpanded.delete(id); $('delete-dialog').close(); $('photo-library-heading').focus(); }
+    else message('delete-status', 'The photo wasn’t removed. Please close this message and check the error above your photos.', 'error');
+    $('confirm-delete').disabled = false; $('cancel-delete').disabled = false; $('delete-dialog').querySelector('.dialog-close').disabled = false;
+  });
+  $('enable-alerts').addEventListener('click', enableAlerts);
+  $('disable-alerts').addEventListener('click', disableAlerts);
+  $('test-alert').addEventListener('click', testAlert);
+  window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); state.installPrompt = event; if (!isStandalone()) $('install-app').hidden = false; });
+  $('install-app').addEventListener('click', async () => {
+    if (!state.installPrompt) return;
+    const prompt = state.installPrompt; state.installPrompt = null; $('install-app').hidden = true;
+    try { await prompt.prompt(); }
+    catch (_) { message('alert-status', 'Use your browser’s Install app or Add to Home Screen option to add the owner app.'); }
+  });
+  window.addEventListener('appinstalled', () => { $('install-app').hidden = true; $('installed-note').textContent = 'Owner app added to your Home Screen'; $('installed-note').hidden = false; });
+  function connectionChanged() { $('offline-banner').hidden = navigator.onLine; }
+  window.addEventListener('online', () => { connectionChanged(); if (state.session) loadBookings(true); });
+  window.addEventListener('offline', connectionChanged);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.session && navigator.onLine) loadBookings(true); });
+  window.setInterval(() => { if (!document.hidden && state.session && navigator.onLine && !state.bookingBusy.size) loadBookings(true); }, 60000);
+  connectionChanged();
+  start();
+})();

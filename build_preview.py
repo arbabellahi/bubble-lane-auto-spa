@@ -1,4 +1,4 @@
-"""Build production assets from portable, dependency-free website source."""
+"""Legacy frontend-only export. The current production Site requires npm run build and its server."""
 from pathlib import Path
 import shutil
 
@@ -19,4 +19,4 @@ for src in SOURCE.rglob('*'):
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dest)
 # Keep the business-domain URLs supplied by source for production metadata.
-print('Production build ready in dist/.')
+print('Frontend-only export in dist/. Do not publish: booking storage and owner tools require the server build.')

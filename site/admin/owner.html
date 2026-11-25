@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1330">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bubble Lane">
+  <title>Owner Dashboard | Bubble Lane Auto Spa</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="apple-touch-icon" href="/assets/bubble-lane-logo.jpeg">
+  <link rel="manifest" href="/admin/manifest.webmanifest">
+  <link rel="stylesheet" href="/assets/owner-dashboard.css">
+  <script src="/assets/owner-dashboard.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#owner-main">Skip to owner tools</a>
+  <header class="owner-header">
+    <a class="owner-brand" href="/" aria-label="Bubble Lane Auto Spa website">
+      <img src="/assets/bubble-lane-logo.jpeg" alt="" width="48" height="48">
+      <span>BUBBLE <b>LANE</b><small>OWNER DASHBOARD</small></span>
+    </a>
+    <div class="header-actions">
+      <a class="site-link" href="/" target="_blank" rel="noopener">View website</a>
+      <a class="signout-link" href="/signout-with-chatgpt?return_to=%2Fadmin%2F" target="_top">Sign out</a>
+    </div>
+  </header>
+
+  <main id="owner-main" class="owner-main">
+    <div id="offline-banner" class="notice notice-warning" role="status" hidden>You’re offline. Reconnect to save changes or refresh bookings.</div>
+    <section id="access-state" class="access-state" aria-live="polite">
+      <span id="access-spinner" class="spinner" aria-hidden="true"></span>
+      <h1 id="access-title">Opening your dashboard</h1>
+      <p id="access-copy">Checking your owner access…</p>
+      <div class="action-row">
+        <a id="signin-button" class="button button-primary" href="/signin-with-chatgpt?return_to=%2Fadmin%2F" target="_top" hidden>Sign in with ChatGPT</a>
+        <button id="access-retry" class="button button-secondary" type="button" hidden>Try again</button>
+      </div>
+    </section>
+
+    <div id="dashboard" hidden>
+      <div class="dashboard-intro">
+        <div><p class="eyebrow">YOUR BUSINESS, AT A GLANCE</p><h1>Keep the shine going.</h1><p id="welcome-copy" class="muted">Your photos, bookings and phone alerts. All in one place.</p></div>
+        <span class="private-label"><span aria-hidden="true">●</span> Private owner access</span>
+      </div>
+
+      <nav class="dashboard-tabs" role="tablist" aria-label="Owner tools">
+        <button id="tab-photos" type="button" role="tab" aria-selected="true" aria-controls="panel-photos" data-tab="photos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg>
+          Website photos
+        </button>
+        <button id="tab-bookings" type="button" role="tab" aria-selected="false" aria-controls="panel-bookings" tabindex="-1" data-tab="bookings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h3"/></svg>
+          Booking inbox <span id="booking-badge" class="tab-badge" hidden>0</span>
+        </button>
+        <button id="tab-alerts" type="button" role="tab" aria-selected="false" aria-controls="panel-alerts" tabindex="-1" data-tab="alerts">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M9 21h6"/></svg>
+          Phone alerts
+        </button>
+      </nav>
+
+      <section id="panel-photos" class="tab-panel" role="tabpanel" aria-labelledby="tab-photos">
+        <div class="panel-heading">
+          <div><p class="eyebrow">SHOW YOUR REAL WORK</p><h2>Your cars. Center stage.</h2><p class="muted">Upload cars you’ve detailed, then choose what customers see in your homepage slideshow.</p></div>
+          <button id="refresh-photos" class="button button-secondary button-small" type="button">Refresh</button>
+        </div>
+
+        <form id="upload-form" class="upload-card">
+          <div id="drop-zone" class="drop-zone">
+            <label class="file-picker" for="photo-file">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="30" rx="6"/><path d="m11 32 10-10 8 8 5-5 8 8M32 4v12m-6-6h12"/><circle cx="16" cy="18" r="2"/></svg>
+              <strong id="file-picker-title">Add your next great detail</strong>
+              <span id="file-picker-help">Choose a photo, or drop it here</span>
+              <span class="file-format">JPG, PNG or WebP · optimized for your website</span>
+              <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" aria-describedby="file-picker-help upload-status">
+            </label>
+            <div id="upload-preview-wrap" class="upload-preview-wrap" hidden><img id="upload-preview" alt="Full preview of the photo selected for upload"><button id="clear-upload" type="button" class="preview-clear" aria-label="Clear selected photo">×</button></div>
+          </div>
+          <div class="upload-fields">
+            <p class="upload-kicker">YOUR NEXT PHOTO</p>
+            <label for="upload-caption">Caption <span class="optional">optional</span></label>
+            <input id="upload-caption" name="caption" maxlength="160" placeholder="For example: Freshly detailed BMW" autocomplete="off">
+            <label for="upload-alt">Image description <span class="optional">optional</span></label>
+            <input id="upload-alt" name="alt" maxlength="180" placeholder="Describe what is visible in the photo" autocomplete="off">
+            <p class="field-help">A short description helps customers using screen readers.</p>
+            <button id="upload-button" class="button button-primary" type="submit" disabled><span aria-hidden="true">＋</span> Upload photo</button>
+            <p id="upload-status" class="inline-status" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+
+        <div class="library-heading"><div><h3 id="photo-library-heading" tabindex="-1">Your slideshow</h3><p id="photo-count" class="muted">Loading your photos…</p></div><span class="save-note"><span aria-hidden="true">✓</span> Changes save to your website</span></div>
+        <p class="library-help">The first visible photo is your cover. Use the arrows to reorder; full images stay in view.</p>
+        <div id="photo-error" class="notice notice-error" role="alert" hidden></div>
+        <div id="photo-loading" class="loading-row" role="status"><span class="spinner" aria-hidden="true"></span> Loading photos…</div>
+        <div id="photo-empty" class="empty-state" hidden><span class="empty-symbol" aria-hidden="true">✦</span><h3>Make it your showcase.</h3><p>Add a photo of a car you’ve detailed to get started.</p><button id="empty-upload-button" class="button button-secondary" type="button">Choose a photo</button></div>
+        <div id="photo-list" class="photo-grid" aria-labelledby="photo-library-heading"></div>
+      </section>
+
+      <section id="panel-bookings" class="tab-panel" role="tabpanel" aria-labelledby="tab-bookings" hidden>
+        <div class="panel-heading">
+          <div><p class="eyebrow">NEVER LOSE THE REQUEST</p><h2>Your booking inbox.</h2><p class="muted">Review new requests and contact the customer to confirm their visit.</p></div>
+          <button id="refresh-bookings" class="button button-secondary button-small" type="button">Refresh</button>
+        </div>
+        <div class="booking-toolbar">
+          <p><strong id="new-booking-count">—</strong> new <span id="booking-updated" class="muted"></span></p>
+          <label for="booking-filter" class="filter-label">Show<select id="booking-filter"><option value="all">All recent bookings</option><option value="new">New requests</option><option value="contacted">Contacted</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
+        </div>
+        <p class="booking-scope">Status changes organize your inbox. They don’t send a confirmation to the customer.</p>
+        <div id="booking-error" class="notice notice-error" role="alert" hidden></div>
+        <div id="booking-loading" class="loading-row" role="status"><span class="spinner" aria-hidden="true"></span> Loading bookings…</div>
+        <div id="booking-empty" class="empty-state" hidden><span class="empty-symbol" aria-hidden="true">✓</span><h3 id="booking-empty-title">You’re all caught up.</h3><p id="booking-empty-copy">New website booking requests will appear here.</p></div>
+        <div id="booking-list" class="booking-list" aria-live="polite" aria-relevant="additions"></div>
+        <p id="booking-limit-note" class="field-help" hidden>Showing your 200 most recent booking requests.</p>
+      </section>
+
+      <section id="panel-alerts" class="tab-panel" role="tabpanel" aria-labelledby="tab-alerts" hidden>
+        <div class="panel-heading"><div><p class="eyebrow">YOUR NEXT BOOKING, ON YOUR PHONE</p><h2>A little nudge. Right on time.</h2><p class="muted">Get a phone alert when a new booking request arrives.</p></div></div>
+        <div class="alerts-layout">
+          <section class="alert-card" aria-labelledby="alerts-card-title">
+            <span class="alert-illustration" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="12" y="3" width="24" height="42" rx="6"/><path d="M21 8h6m-6 31h6"/><path d="m18 24 4 4 9-10"/></svg></span>
+            <span id="alert-state-badge" class="status-chip status-muted">Checking device</span>
+            <h3 id="alerts-card-title">Booking alerts</h3>
+            <p id="alerts-description">Checking whether this device can receive alerts…</p>
+            <div id="ios-install-guide" class="install-guide" hidden><h4>First, add your owner app.</h4><ol><li>Open this page in <strong>Safari</strong> on your iPhone.</li><li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</li><li>Open <strong>Bubble Lane Owner</strong> from your Home Screen.</li><li>Sign in if asked, then tap <strong>Enable alerts</strong>.</li></ol></div>
+            <div class="alert-actions">
+              <button id="enable-alerts" class="button button-primary" type="button" disabled>Enable alerts</button>
+              <button id="test-alert" class="button button-secondary" type="button" hidden>Send a test alert</button>
+              <button id="disable-alerts" class="text-button" type="button" hidden>Turn off on this device</button>
+            </div>
+            <p id="alert-status" class="inline-status" role="status" aria-live="polite"></p>
+          </section>
+          <div class="alert-support">
+            <section class="info-card"><span class="eyebrow">THE INBOX IS YOUR RECORD</span><h3>One place for every request.</h3><p>Bookings stay in your private inbox even when your phone is offline or an email lands in spam.</p><button class="text-button" data-go-tab="bookings" type="button">Open booking inbox</button></section>
+            <section class="info-card"><span class="eyebrow">KEEP IT CLOSE</span><h3>Make it feel like an app.</h3><p id="install-copy">Add this owner dashboard to your Home Screen for quick access to your bookings and photos.</p><button id="install-app" class="button button-secondary button-small" type="button" hidden>Add owner app</button><p id="installed-note" class="installed-note" hidden><span aria-hidden="true">✓</span> Opened from your Home Screen</p></section>
+            <p class="alert-footnote">Alerts are enabled per device. Your phone’s notification and Focus settings can affect when they appear.</p>
+          </div>
+        </div>
+      </section>
+      <footer class="owner-footer"><span>Bubble Lane Auto Spa <span aria-hidden="true">·</span> Owner tools</span><a href="/" target="_blank" rel="noopener">Open your website</a></footer>
+    </div>
+    <noscript><div class="notice notice-warning">Turn on JavaScript to manage photos and bookings.</div></noscript>
+  </main>
+
+  <dialog id="delete-dialog" class="confirm-dialog" aria-labelledby="delete-title" aria-describedby="delete-copy">
+    <form method="dialog"><button class="dialog-close" type="submit" value="cancel" aria-label="Close">×</button></form>
+    <p class="eyebrow">REMOVE A PHOTO</p><h2 id="delete-title">Take this one out?</h2><p id="delete-copy">This photo will be removed from your website slideshow. You can upload it again later.</p><p id="delete-photo-name" class="delete-photo-name"></p>
+    <div class="action-row"><button id="confirm-delete" class="button button-danger" type="button">Remove photo</button><button id="cancel-delete" class="button button-secondary" type="button">Keep photo</button></div>
+    <p id="delete-status" class="inline-status" role="status"></p>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

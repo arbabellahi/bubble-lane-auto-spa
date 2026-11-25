@@ -2,40 +2,16 @@
   'use strict';
   var q = function (s, root) { return (root || document).querySelector(s); };
   var qa = function (s, root) { return Array.from((root || document).querySelectorAll(s)); };
-  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   var motionPaused = reduced.matches;
-  var story = q('.story'), stage = q('.story-stage'), sceneImages = q('.story-images'), header = q('#site-header');
-  var sceneFrames = qa('[data-scene-image]'), chapters = qa('[data-chapter]'), sceneButtons = qa('[data-scene]');
-  var currentScene = 0, scrollFrame = 0, parallaxFrame = 0, parallaxPoint = null;
-  function setScene(n) {
-    currentScene = n;
-    sceneFrames.forEach(function (el) { el.classList.toggle('is-active', +el.dataset.sceneImage === n); });
-    chapters.forEach(function (el) { var active = +el.dataset.chapter === n; el.classList.toggle('is-active', active); el.setAttribute('aria-hidden', String(!active)); });
-    sceneButtons.forEach(function (el) { var active = +el.dataset.scene === n; el.classList.toggle('active', active); el.setAttribute('aria-pressed', String(active)); });
-  }
+  var header = q('#site-header'), scrollFrame = 0;
   function updateScroll() {
     scrollFrame = 0;
     if (header) header.classList.toggle('scrolled', window.scrollY > 35);
-    if (!story || reduced.matches || motionPaused) return;
-    var range = story.offsetHeight - window.innerHeight;
-    var progress = clamp(-story.getBoundingClientRect().top / Math.max(1, range), 0, 1);
-    var next = Math.min(2, Math.floor(progress * 3));
-    if (next !== currentScene) setScene(next);
   }
   function onScroll() { if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScroll); }
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
-  sceneButtons.forEach(function (button) {
-    button.addEventListener('click', function () {
-      var next = +button.dataset.scene;
-      setScene(next);
-      if (!reduced.matches && story) {
-        var range = story.offsetHeight - window.innerHeight;
-        window.scrollTo({ top: Math.max(0, story.offsetTop + range * (next === 0 ? 0 : (next + 0.15) / 3)), behavior: motionPaused ? 'instant' : 'smooth' });
-      }
-    });
-  });
   var motionButton = q('.motion-toggle');
   function updateMotion() {
     document.body.classList.toggle('motion-paused', motionPaused);
@@ -46,34 +22,11 @@
       q('.motion-label', motionButton).textContent = motionPaused ? 'Motion paused' : 'Pause motion';
       motionButton.firstElementChild.textContent = motionPaused ? '>' : 'II';
     }
-    if (motionPaused) resetParallax();
   }
   if (motionButton) motionButton.addEventListener('click', function () { motionPaused = !motionPaused; updateMotion(); });
   reduced.addEventListener('change', function () { motionPaused = reduced.matches; updateMotion(); updateScroll(); });
-  function resetParallax() {
-    if (parallaxFrame) cancelAnimationFrame(parallaxFrame);
-    parallaxFrame = 0; parallaxPoint = null;
-    if (sceneImages) { sceneImages.style.removeProperty('--scene-x'); sceneImages.style.removeProperty('--scene-y'); }
-  }
-  function renderParallax() {
-    parallaxFrame = 0;
-    if (!parallaxPoint || motionPaused || document.hidden || !sceneImages) return;
-    var box = stage.getBoundingClientRect();
-    if (!box.width || !box.height) return;
-    sceneImages.style.setProperty('--scene-x', (((parallaxPoint.x - box.left) / box.width - .5) * -9).toFixed(2) + 'px');
-    sceneImages.style.setProperty('--scene-y', (((parallaxPoint.y - box.top) / box.height - .5) * -5).toFixed(2) + 'px');
-  }
-  if (stage && sceneImages) {
-    stage.addEventListener('pointermove', function (event) {
-      if (motionPaused || event.pointerType !== 'mouse' || window.innerWidth < 850) return;
-      parallaxPoint = { x: event.clientX, y: event.clientY };
-      if (!parallaxFrame) parallaxFrame = requestAnimationFrame(renderParallax);
-    }, { passive: true });
-    stage.addEventListener('pointerleave', resetParallax);
-  }
   function syncPageVisibility() {
     document.documentElement.classList.toggle('page-hidden', document.hidden);
-    if (document.hidden) resetParallax();
   }
   document.addEventListener('visibilitychange', syncPageVisibility);
   syncPageVisibility();
