@@ -3,6 +3,7 @@ import { ApiError, SIGN_IN, checkCSRF, csrfToken, json, readJSON, requireOwner, 
 import { MAX_IMAGE_BYTES, MAX_PHOTOS, listPhotos, publicPhotos, reorderPhotos, servePhoto, updatePhoto, uploadPhoto } from "./photos.ts";
 import { createBooking, listBookings, rateLimit, sendPushToOwner, updateBooking } from "./bookings.ts";
 import { isPushConfigured, normalizePushSubscription } from "./push.ts";
+import { describePhoto, isPhotoDescriptionConfigured } from "./photo-descriptions.ts";
 
 const ADMIN_HEADERS = {
   "Content-Type":"text/html; charset=utf-8",
@@ -71,6 +72,7 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
       if (path === "/api/admin/session" && request.method === "GET") return json({
         owner:true, displayName:owner.displayName, csrfToken:await csrfToken(owner.id, env),
         notifications:{configured:isPushConfigured(env),publicKey:env.VAPID_PUBLIC_KEY || ""},
+        descriptions:{configured:isPhotoDescriptionConfigured(env)},
         limits:{maxPhotos:MAX_PHOTOS,maxUploadBytes:MAX_IMAGE_BYTES},
       });
       if (path === "/api/admin/photos") {
@@ -78,6 +80,7 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
         if (request.method === "POST") return await uploadPhoto(request, env);
       }
       if (path === "/api/admin/photos/reorder" && request.method === "POST") return await reorderPhotos(request, env);
+      if (path === "/api/admin/photos/describe" && request.method === "POST") return await describePhoto(request, env, owner.id);
       const photo = /^\/api\/admin\/photos\/([A-Za-z0-9-]{8,80})$/.exec(path);
       if (photo && ["PATCH","DELETE"].includes(request.method)) return await updatePhoto(request, photo[1], env);
       if (path === "/api/admin/bookings" && request.method === "GET") return await listBookings(env);

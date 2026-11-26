@@ -29,7 +29,7 @@ export function sameOrigin(request: Request) {
     throw new ApiError(403, "Please reload this page and try again.");
   }
 }
-export async function readLimited(request: Request, max = 16384) {
+export async function readLimited(request: Request | Response, max = 16384) {
   const size = Number(request.headers.get("Content-Length") || 0);
   if (size > max) throw new ApiError(413, "This upload is too large.");
   if (!request.body) throw new ApiError(400, "The request is empty.");

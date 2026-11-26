@@ -8,7 +8,7 @@ button,a,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
 button,a{touch-action:manipulation}
 button{cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.48}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #0784e5;outline-offset:3px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #0784e5;outline-offset:3px}
 a{color:var(--blue);text-decoration:none}
 a:hover{text-decoration:underline}
 p,h1,h2,h3,h4{margin-top:0}
@@ -225,6 +225,7 @@ input::placeholder{color:#8794a7;opacity:1}
 
 .upload-queue-section{grid-column:1/-1;padding:24px 28px 28px;border-top:1px solid var(--line);background:#f9fbfe;min-width:0}
 .queue-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.queue-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .queue-heading h3{font-size:20px;margin-bottom:7px}.queue-heading .muted{font-size:13px}
 .upload-queue{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .queue-card{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:white;min-width:0}
@@ -233,6 +234,19 @@ input::placeholder{color:#8794a7;opacity:1}
 .queue-body{padding:14px}.queue-body h4{font-size:14px;line-height:1.5;overflow-wrap:anywhere;margin-bottom:8px}
 .queue-status{font-size:12px;color:#52718c;line-height:1.65;overflow-wrap:anywhere;min-height:40px;margin-bottom:11px}
 .queue-status.is-error{color:var(--error)}.queue-body .button{min-height:44px;width:100%}
+.upload-fields h3{font-size:25px;line-height:1.25;margin-bottom:14px}
+.upload-instructions{font-size:16px;line-height:1.7;color:var(--muted);margin-bottom:20px}
+.upload-fields .auto-description-option{display:flex;align-items:center;gap:12px;min-height:48px;margin:0 0 8px;font-size:16px;line-height:1.5;cursor:pointer}
+.upload-fields .auto-description-option input[type=checkbox]{appearance:auto;width:22px;height:22px;min-height:22px;min-width:22px;margin:0;padding:0;accent-color:var(--blue);flex-shrink:0}
+.upload-fields #description-privacy-note,.upload-fields #description-setup-note{font-size:14px;line-height:1.7;margin-bottom:18px}
+.queue-caption{font-size:16px;line-height:1.6;font-weight:600;color:var(--navy);overflow-wrap:anywhere;margin:0 0 8px}
+.queue-description-status{font-size:14px;line-height:1.6;color:var(--muted);margin:0 0 12px;overflow-wrap:anywhere}
+.queue-description-status.is-error{color:var(--error)}
+.queue-edit{border-top:1px solid var(--line);margin:10px 0 14px;padding-top:3px}
+.queue-edit summary{font-size:14px;line-height:1.6;color:var(--blue);cursor:pointer;min-height:44px;padding:11px 0}
+.queue-edit label{font-size:14px;line-height:1.6;margin:10px 0 6px}
+.queue-edit textarea{display:block;width:100%;resize:vertical;min-height:80px;font-size:16px;line-height:1.5;padding:11px 12px;box-sizing:border-box;margin-bottom:14px}
+.queue-retry{font-size:14px;min-height:44px;margin-top:-8px;margin-bottom:12px}
 #choose-more-photos{margin-top:10px}
 @media(max-width:960px){.upload-queue{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){

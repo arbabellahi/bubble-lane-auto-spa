@@ -23,6 +23,15 @@ export const photos = sqliteTable("photos", {
   published: integer("published").notNull().default(1),
   createdAt: text("created_at").notNull(),
 });
+export const photoDescriptions = sqliteTable("photo_descriptions", {
+  id: text("id").primaryKey(),
+  status: text("status").notNull(),
+  caption: text("caption").notNull(),
+  alt: text("alt").notNull(),
+  leaseToken: text("lease_token").notNull(),
+  leaseExpiresAt: integer("lease_expires_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
 export const bookings = sqliteTable("bookings", {
   id: text("id").primaryKey(),
   fingerprint: text("fingerprint").notNull(),

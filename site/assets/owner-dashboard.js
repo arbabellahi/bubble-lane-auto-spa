@@ -7,6 +7,7 @@
     photoBusy: false, photoRefreshing: false, photoRequest: null, bookingRequest: null, bookingBusy: new Set(),
     photoDrafts: new Map(), photoExpanded: new Set(), bookingExpanded: new Set(),
     queue: [], preparing: false, uploading: false, uploadProgress: '',
+    describing: false, descriptionProgress: '', autoDescriptions: true,
     activeTab: 'photos', deleteId: null, alertBusy: false, subscribed: false,
     subscription: null, registration: null, installPrompt: null, toastTimer: null
   };
@@ -98,7 +99,7 @@
       }
       return data;
     } catch (error) {
-      if (error.name === 'AbortError') throw new Error('The request took too long. Refresh before trying again so you can check whether it saved.');
+      if (error.name === 'AbortError') throw new Error(options.timeoutMessage || 'The request took too long. Refresh before trying again so you can check whether it saved.');
       if (error instanceof TypeError) throw new Error('Couldn’t reach your website. Check your connection and try again.');
       throw error;
     } finally { window.clearTimeout(timer); }
@@ -118,18 +119,31 @@
   function maxPhotos() { return Number(state.session?.limits?.maxPhotos) || 30; }
   function maxUploadBytes() { return Number(state.session?.limits?.maxUploadBytes) || 8388608; }
   function readyUploads() { return state.queue.filter((item) => item.file && ['ready', 'failed'].includes(item.status)); }
+  function descriptionsEnabled() { return state.session?.descriptions?.configured === true && state.autoDescriptions; }
+  function descriptionSettings() {
+    const configured = state.session?.descriptions?.configured === true;
+    $('auto-description-option').hidden = !configured;
+    $('auto-descriptions').checked = state.autoDescriptions;
+    $('description-setup-note').hidden = configured;
+    $('description-privacy-note').hidden = !configured;
+    $('upload-instructions').textContent = configured
+      ? 'Choose your photos. Captions and image descriptions fill in automatically, then you can upload the whole batch.'
+      : 'Choose your photos and upload the whole batch. You can add an individual caption if you want.';
+    updateUploadControls();
+  }
   function updateUploadControls() {
     const ready = readyUploads().length;
     const button = $('upload-button');
     // Choosing files never depends on the gallery API finishing or a file already being chosen.
-    button.disabled = state.uploading || (ready > 0 && (state.preparing || state.photoBusy));
-    button.textContent = state.uploading ? state.uploadProgress || 'Uploading photos…' : state.preparing && ready ? 'Preparing photos…' : ready ? `Upload ${ready} photo${ready === 1 ? '' : 's'}` : 'Choose photos';
+    button.disabled = state.uploading || (ready > 0 && (state.preparing || state.describing || state.photoBusy));
+    button.textContent = state.uploading ? state.uploadProgress || 'Uploading photos…' : state.preparing && ready ? 'Preparing photos…' : state.describing && ready ? state.descriptionProgress || 'Writing descriptions…' : ready ? `Upload ${ready} photo${ready === 1 ? '' : 's'}` : 'Choose photos';
     $('photo-file').disabled = state.uploading;
     $('choose-more-photos').hidden = state.queue.length === 0;
     $('choose-more-photos').disabled = state.uploading;
     $('clear-upload').disabled = state.uploading;
-    $('upload-caption').disabled = state.uploading;
-    $('upload-alt').disabled = state.uploading;
+    $('auto-descriptions').disabled = state.uploading;
+    $('retry-descriptions').hidden = !state.session?.descriptions?.configured || !state.queue.some((item) => item.file && item.descriptionStatus === 'failed');
+    $('retry-descriptions').disabled = state.uploading || state.preparing || state.describing || state.photoBusy;
   }
   function setPhotoBusy(busy) {
     state.photoBusy = busy;
@@ -266,10 +280,15 @@
     await mutatePhoto(() => api('/api/admin/photos/reorder', { method: 'POST', json: { ids } }), action === 'cover' ? 'Cover photo updated.' : 'Slideshow order saved.', String(photo.id));
   }
   function renderQueue() {
+    // Keep typing and focus stable while other photos finish preparing or describing.
+    const active = document.activeElement;
+    const editing = active?.closest('#upload-queue') && active.id
+      ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null;
     $('upload-queue-section').hidden = state.queue.length === 0;
     const ready = readyUploads().length;
     const problems = state.queue.filter((item) => item.status === 'invalid' || item.status === 'failed').length;
-    $('upload-queue-summary').textContent = `${state.queue.length} selected · ${ready} ready${problems ? ` · ${problems} need attention` : ''}`;
+    const described = state.queue.filter((item) => item.descriptionStatus === 'done').length;
+    $('upload-queue-summary').textContent = `${state.queue.length} selected · ${ready} prepared${described ? ` · ${described} descriptions added` : ''}${problems ? ` · ${problems} need attention` : ''}`;
     const fragment = document.createDocumentFragment();
     for (const item of state.queue) {
       const card = node('article', 'queue-card');
@@ -280,6 +299,46 @@
       const title = node('h4', '', item.name);
       const label = item.status === 'ready' ? 'Ready to upload' : item.status === 'waiting' ? 'Waiting to prepare' : item.status === 'preparing' ? 'Preparing photo…' : item.status === 'uploading' ? 'Uploading…' : item.error || 'Please try again';
       const status = node('p', 'queue-status' + (['invalid', 'failed'].includes(item.status) ? ' is-error' : ''), label);
+      body.append(title, status);
+      if (item.file) {
+        const caption = node('p', 'queue-caption', item.caption || defaultCaption);
+        caption.id = 'queue-caption-preview-' + item.id;
+        const descriptionLabel = item.descriptionStatus === 'writing' ? 'Writing the description…'
+          : item.descriptionStatus === 'done' ? 'Description filled in automatically'
+          : item.descriptionStatus === 'failed' ? item.descriptionError || 'Couldn’t write a description. You can still upload with the standard caption.'
+          : descriptionsEnabled() ? 'Waiting for its description…' : 'Standard caption. Editing is optional.';
+        const descriptionStatus = node('p', 'queue-description-status' + (item.descriptionStatus === 'failed' ? ' is-error' : ''), descriptionLabel);
+        body.append(caption, descriptionStatus);
+        const details = node('details', 'queue-edit');
+        details.open = item.detailsOpen;
+        details.append(node('summary', '', 'Edit caption & description'));
+        for (const [field, labelText, limit] of [['caption', 'Caption', 160], ['alt', 'Image description', 180]]) {
+          const id = 'queue-' + field + '-' + item.id;
+          const label = node('label', '', labelText); label.htmlFor = id;
+          const input = node('textarea');
+          input.id = id; input.name = field; input.rows = 2; input.maxLength = limit;
+          input.value = item[field]; input.disabled = state.uploading;
+          input.placeholder = field === 'caption' ? defaultCaption : 'Describe what is visible in this photo';
+          input.addEventListener('input', () => {
+            item[field] = input.value;
+            item[field + 'Edited'] = true;
+            if (field === 'caption') $('queue-caption-preview-' + item.id).textContent = item.caption || defaultCaption;
+          });
+          details.append(label, input);
+        }
+        details.addEventListener('toggle', () => { item.detailsOpen = details.open; });
+        body.append(details);
+        if (item.descriptionStatus === 'failed' && state.session?.descriptions?.configured) {
+          const retry = node('button', 'text-button queue-retry', 'Retry description');
+          retry.type = 'button'; retry.disabled = state.uploading || state.describing || state.preparing;
+          retry.addEventListener('click', () => {
+            if (state.uploading || state.describing || state.preparing) return;
+            item.descriptionStatus = 'pending'; item.descriptionError = ''; item.retryDescription = true;
+            writeDescriptions();
+          });
+          body.append(retry);
+        }
+      }
       const remove = node('button', 'button button-secondary button-small', 'Remove');
       remove.type = 'button'; remove.disabled = state.uploading; remove.setAttribute('aria-label', 'Remove ' + item.name + ' from the upload queue');
       remove.addEventListener('click', () => {
@@ -287,16 +346,22 @@
         if (item.url) URL.revokeObjectURL(item.url);
         state.queue = state.queue.filter((entry) => entry !== item); renderQueue();
       });
-      body.append(title, status, remove); card.append(preview, body); fragment.append(card);
+      body.append(remove); card.append(preview, body); fragment.append(card);
     }
     $('upload-queue').replaceChildren(fragment);
+    if (editing) {
+      const input = $(editing.id);
+      if (input && !input.disabled) {
+        input.focus({ preventScroll: true });
+        if (typeof input.setSelectionRange === 'function' && editing.start !== null) input.setSelectionRange(editing.start, editing.end);
+      }
+    }
     updateUploadControls();
   }
-  function clearUpload(clearFields = false) {
+  function clearUpload() {
     if (state.uploading) return;
     for (const item of state.queue) if (item.url) URL.revokeObjectURL(item.url);
     state.queue = []; $('photo-file').value = '';
-    if (clearFields) { $('upload-caption').value = ''; $('upload-alt').value = ''; }
     message('upload-status', ''); renderQueue();
   }
   function decodePhoto(file) {
@@ -311,8 +376,90 @@
   function jpegBlob(canvas, quality) {
     return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Couldn’t prepare this photo. Try a smaller JPEG image.')), 'image/jpeg', quality));
   }
+  function readyMessage() {
+    if (state.preparing || state.describing || state.uploading) return;
+    const ready = readyUploads().length;
+    const invalid = state.queue.filter((item) => item.status === 'invalid').length;
+    const missing = state.queue.filter((item) => item.descriptionStatus === 'failed').length;
+    message('upload-status', state.queue.length
+      ? `${ready} photo${ready === 1 ? '' : 's'} ready to upload.${invalid ? ` ${invalid} couldn’t be prepared; see each photo’s message.` : ''}${missing ? ` ${missing} description${missing === 1 ? '' : 's'} unavailable. Those photos can use the standard caption.` : ''}`
+      : '', invalid || missing ? 'error' : '');
+  }
+  async function descriptionImage(item) {
+    if (item.descriptionFile) return item.descriptionFile;
+    // The prepared JPEG has no original EXIF. Send a smaller copy for descriptions.
+    const img = await decodePhoto(item.file);
+    const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    try {
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Couldn’t prepare an automatic description. You can still upload this photo.');
+      context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(img, 0, 0, canvas.width, canvas.height);
+      let blob = await jpegBlob(canvas, 0.78);
+      if (blob.size > 2 * 1024 * 1024) blob = await jpegBlob(canvas, 0.55);
+      if (blob.size > 2 * 1024 * 1024) throw new Error('Couldn’t make a small description preview. You can still upload this photo.');
+      item.descriptionFile = new File([blob], 'photo-description.jpg', { type: 'image/jpeg' });
+      return item.descriptionFile;
+    } finally { canvas.width = 1; canvas.height = 1; }
+  }
+  async function writeDescriptions() {
+    if (state.describing || state.preparing || state.uploading || !state.session?.descriptions?.configured) return;
+    const eligible = (entry) => entry.file && entry.descriptionStatus === 'pending' && (descriptionsEnabled() || entry.retryDescription);
+    if (!state.queue.some(eligible)) { renderQueue(); return; }
+    state.describing = true;
+    const total = state.queue.filter(eligible).length;
+    let completed = 0;
+    try {
+      let item;
+      while (state.session?.descriptions?.configured && (item = state.queue.find(eligible))) {
+        const explicitRetry = item.retryDescription;
+        item.retryDescription = false;
+        item.descriptionStatus = 'writing'; item.descriptionError = '';
+        state.descriptionProgress = `Writing descriptions ${++completed} of ${total}…`;
+        message('upload-status', state.descriptionProgress); renderQueue();
+        try {
+          const image = await descriptionImage(item);
+          if (!state.queue.includes(item)) continue;
+          // Turning automatic writing off stops any requests not yet sent.
+          if (!descriptionsEnabled() && !explicitRetry) { item.descriptionStatus = 'pending'; continue; }
+          const form = new FormData();
+          form.append('image', image); form.append('draft_id', item.id);
+          const result = await api('/api/admin/photos/describe', {
+            method: 'POST', body: form,
+            timeoutMessage: 'The description took too long. You can retry it or upload with the standard caption.'
+          });
+          if (!state.queue.includes(item)) continue;
+          if (typeof result.caption !== 'string' || !result.caption.trim() || result.caption.length > 160 ||
+              typeof result.alt !== 'string' || !result.alt.trim() || result.alt.length > 180) {
+            throw new Error('The description wasn’t complete. Retry it or upload with the standard caption.');
+          }
+          // Never replace wording the owner has started editing, even during a request.
+          if (!item.captionEdited) item.caption = result.caption.trim();
+          if (!item.altEdited) item.alt = result.alt.trim();
+          item.descriptionStatus = 'done'; item.descriptionError = '';
+        } catch (error) {
+          if (state.queue.includes(item)) { item.descriptionStatus = 'failed'; item.descriptionError = error.message; }
+          if ([401, 403, 429, 503].includes(error.status) || !navigator.onLine) {
+            for (const queued of state.queue.filter(eligible)) {
+              queued.descriptionStatus = 'failed'; queued.retryDescription = false;
+              queued.descriptionError = 'Automatic descriptions paused. Retry later or upload with the standard caption.';
+            }
+            break;
+          }
+        }
+        renderQueue();
+      }
+    } finally {
+      state.describing = false; state.descriptionProgress = ''; renderQueue();
+      if (state.queue.some((item) => item.status === 'waiting')) await prepareQueue();
+      else readyMessage();
+    }
+  }
   async function prepareQueue() {
-    if (state.preparing) return;
+    if (state.preparing || state.describing) return;
     state.preparing = true;
     try {
       let item;
@@ -348,9 +495,8 @@
       }
     } finally {
       state.preparing = false; renderQueue();
-      const ready = readyUploads().length;
-      const invalid = state.queue.filter((item) => item.status === 'invalid').length;
-      message('upload-status', state.queue.length ? `${ready} photo${ready === 1 ? '' : 's'} ready.${invalid ? ` ${invalid} couldn’t be prepared; see the message under each photo.` : ' Review your selection, then upload.'}` : '', invalid ? 'error' : '');
+      await writeDescriptions();
+      readyMessage();
     }
   }
   function queueFiles(files) {
@@ -361,7 +507,9 @@
       if (state.queue.length >= maxPhotos()) break;
       const key = [file.name, file.size, file.lastModified, file.type].join(':');
       if (state.queue.some((item) => item.key === key)) continue;
-      state.queue.push({ id: crypto.randomUUID(), key, name: file.name, original: file, file: null, url: '', status: 'waiting', error: '' }); added++;
+      state.queue.push({ id: crypto.randomUUID(), key, name: file.name, original: file, file: null, url: '', status: 'waiting', error: '',
+        caption: '', alt: '', captionEdited: false, altEdited: false, detailsOpen: false,
+        descriptionFile: null, descriptionStatus: 'pending', descriptionError: '', retryDescription: false }); added++;
     }
     $('photo-file').value = '';
     renderQueue();
@@ -372,11 +520,9 @@
     event.preventDefault();
     const pending = readyUploads();
     if (!pending.length) { if (!state.uploading) $('photo-file').click(); return; }
-    if (state.uploading || state.preparing || state.photoBusy) return;
+    if (state.uploading || state.preparing || state.describing || state.photoBusy) return;
     state.uploading = true; setPhotoBusy(true);
     let saved = 0; let attempted = 0;
-    const caption = $('upload-caption').value.trim() || defaultCaption;
-    const alt = $('upload-alt').value.trim() || caption;
     try {
       // Let an earlier gallery read finish before writes; selecting/preparing never waits for it.
       if (state.photoRequest) await state.photoRequest;
@@ -385,6 +531,8 @@
         state.uploadProgress = `Uploading ${attempted} of ${pending.length}…`;
         message('upload-status', state.uploadProgress); renderQueue();
         const form = new FormData();
+        const caption = item.caption.trim() || defaultCaption;
+        const alt = item.alt.trim() || caption;
         form.append('image', item.file); form.append('caption', caption); form.append('alt', alt);
         // One stable ID per queued image makes an uncertain network retry safe.
         form.append('upload_id', item.id);
@@ -407,7 +555,6 @@
       const summary = `${saved} photo${saved === 1 ? '' : 's'} uploaded.${remaining ? ` ${remaining} remain queued. Review any errors, then retry; completed photos won’t be sent again.` : state.queue.length ? ' Remove or replace the photos that could not be prepared.' : ' Your slideshow is up to date.'}`;
       message('upload-status', summary, remaining || state.queue.length ? 'error' : 'success');
       toast(summary, saved === 0 && state.queue.length > 0);
-      if (!state.queue.length) { $('upload-caption').value = ''; $('upload-alt').value = ''; }
     }
   }
 
@@ -616,9 +763,10 @@
       const session = await api('/api/admin/session');
       if (!session.owner || !session.csrfToken) { showAccess('Owner access only.', 'Please sign in with the owner account for Bubble Lane Auto Spa. If you used another account, sign out first.', true); return; }
       state.session = session; state.csrf = session.csrfToken;
+      descriptionSettings();
       $('access-state').hidden = true; $('dashboard').hidden = false;
       switchTab(location.hash.slice(1));
-      await Promise.allSettled([loadPhotos(), loadBookings(), setupAlerts()]);
+      await Promise.allSettled([loadPhotos(), loadBookings(), setupAlerts(), writeDescriptions()]);
     } catch (error) {
       if (error.status !== 401) showAccess('Couldn’t open your dashboard.', error.message, error.status === 403 ? true : false, error.status !== 403);
     }
@@ -644,9 +792,25 @@
   $('booking-list').addEventListener('change', (event) => { if (event.target.matches('[data-booking-status]')) updateBooking(event.target); });
   $('photo-file').addEventListener('change', (event) => queueFiles(event.target.files));
   $('clear-upload').addEventListener('click', () => clearUpload());
+  $('retry-descriptions').addEventListener('click', () => {
+    if (state.uploading || state.preparing || state.describing || state.photoBusy || !state.session?.descriptions?.configured) return;
+    for (const item of state.queue) {
+      if (item.file && item.descriptionStatus === 'failed') {
+        item.descriptionStatus = 'pending'; item.descriptionError = ''; item.retryDescription = true;
+      }
+    }
+    writeDescriptions();
+  });
   $('empty-upload-button').addEventListener('click', () => $('photo-file').click());
   $('upload-form').addEventListener('submit', uploadPhotos);
   $('choose-more-photos').addEventListener('click', () => $('photo-file').click());
+  $('auto-descriptions').addEventListener('change', () => {
+    state.autoDescriptions = $('auto-descriptions').checked;
+    renderQueue();
+    if (state.autoDescriptions) writeDescriptions();
+    else if (state.describing) message('upload-status', 'Finishing the current description. The remaining photos will use the standard caption.');
+    else readyMessage();
+  });
   for (const name of ['dragenter', 'dragover']) $('drop-zone').addEventListener(name, (event) => { event.preventDefault(); if (!state.photoBusy) $('drop-zone').classList.add('drag-active'); });
   for (const name of ['dragleave', 'drop']) $('drop-zone').addEventListener(name, (event) => { event.preventDefault(); $('drop-zone').classList.remove('drag-active'); });
   $('drop-zone').addEventListener('drop', (event) => queueFiles(event.dataTransfer?.files));
