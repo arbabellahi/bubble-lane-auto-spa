@@ -5,6 +5,7 @@
   var image = gallery.querySelector('#showcase-photo');
   var stage = gallery.querySelector('#showcase-photo-stage');
   var caption = gallery.querySelector('#showcase-caption');
+  var description = gallery.querySelector('#showcase-description');
   var controls = gallery.querySelector('#showcase-controls');
   var previous = gallery.querySelector('#showcase-previous');
   var next = gallery.querySelector('#showcase-next');
@@ -28,8 +29,8 @@
     if (!photo || typeof photo !== 'object' || typeof photo.url !== 'string') return null;
     var url = fullURL(photo.url);
     if (!url) return null;
-    var text = typeof photo.caption === 'string' ? photo.caption.trim().slice(0, 160) : '';
-    var alt = typeof photo.alt === 'string' ? photo.alt.trim().slice(0, 180) : '';
+    var text = typeof photo.caption === 'string' ? photo.caption.trim() : '';
+    var alt = typeof photo.alt === 'string' ? photo.alt.trim() : '';
     return {
       id: typeof photo.id === 'string' ? photo.id : String(index), url: url,
       caption: text || 'Detailed at Bubble Lane Auto Spa.',
@@ -46,16 +47,25 @@
     if (counter) counter.textContent = (activeIndex + 1) + ' / ' + photos.length;
   }
   function clearError() { if (errorNote) { errorNote.hidden = true; errorNote.textContent = ''; } }
+  function comparableText(value) { return value.trim().replace(/\s+/g, ' ').toLowerCase(); }
   function commitPhoto(photo, index, speak) {
     activeIndex = targetIndex = index;
     image.src = photo.url;
-    image.alt = photo.alt;
+    // The full text is in figcaption; keep the image alternative concise.
+    image.alt = photo.alt.length <= 180 ? photo.alt : photo.caption.length <= 180 ? photo.caption : 'Customer vehicle at Bubble Lane Auto Spa';
     image.width = photo.width;
     image.height = photo.height;
     caption.textContent = photo.caption;
+    // The owner's description was previously only exposed as image alt text.
+    // Keep it visible beneath the caption without repeating an identical fallback.
+    if (description) {
+      var detail = comparableText(photo.alt) === comparableText(photo.caption) ? '' : photo.alt;
+      description.textContent = detail;
+      description.hidden = !detail;
+    }
     stage.setAttribute('aria-busy', 'false');
     clearError(); updateControls();
-    if (speak && announcement) announcement.textContent = 'Photo ' + (index + 1) + ' of ' + photos.length + '. ' + photo.caption;
+    if (speak && announcement) announcement.textContent = 'Photo ' + (index + 1) + ' of ' + photos.length + '. ' + photo.caption + (description && !description.hidden ? '. ' + description.textContent : '');
   }
   function loadPhoto(photo) {
     if (image.complete && image.naturalWidth > 0 && image.src === photo.url) return Promise.resolve();

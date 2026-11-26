@@ -13,6 +13,7 @@
   };
   const statusLabels = { new: 'New request', contacted: 'Contacted', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
   const defaultCaption = 'Detailed at Bubble Lane Auto Spa';
+  const photoTextLimit = 1000;
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const supportsPush = () => window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -149,7 +150,7 @@
     state.photoBusy = busy;
     const locked = busy || state.photoRefreshing;
     $('photo-list').setAttribute('aria-busy', String(locked));
-    for (const control of $('photo-list').querySelectorAll('button,input')) control.disabled = locked || control.dataset.locked === 'true';
+    for (const control of $('photo-list').querySelectorAll('button,input,textarea')) control.disabled = locked || control.dataset.locked === 'true';
     $('refresh-photos').disabled = locked;
     updateUploadControls();
   }
@@ -170,10 +171,15 @@
     const fragment = document.createDocumentFragment();
     const label = node('label', '', labelText);
     label.htmlFor = id;
-    const input = node('input');
+    const input = node('textarea');
     input.id = id; input.name = name; input.maxLength = limit; input.value = value || ''; input.autocomplete = 'off';
+    input.rows = 3;
     fragment.append(label, input);
     return fragment;
+  }
+  function visibleDescription(caption, description) {
+    const normalize = (text) => String(text || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    return normalize(description) === normalize(caption || defaultCaption) ? '' : String(description || '').trim();
   }
   function renderPhotos() {
     const container = $('photo-list');
@@ -206,13 +212,16 @@
       if (lastVisible) visible.title = 'Keep at least one photo visible. Upload or show another photo first.';
       top.append(visible);
       body.append(top, node('h4', 'photo-title', photo.caption || defaultCaption));
+      const description = visibleDescription(photo.caption, photo.alt);
+      if (description) body.append(node('p', 'photo-description', description));
       const details = node('details', 'photo-edit');
       details.open = state.photoExpanded.has(id);
       details.append(node('summary', '', 'Edit caption & description'));
       const form = node('form');
       form.dataset.photoEdit = id;
       const draft = state.photoDrafts.get(id) || photo;
-      form.append(editInput('Caption', draft.caption, 160, 'caption', 'caption-' + index), editInput('Image description', draft.alt, 180, 'alt', 'alt-' + index));
+      form.append(node('p', 'photo-text-help', 'Both fields appear below the photo on your website. Up to 1,000 characters each.'));
+      form.append(editInput('Website caption', draft.caption, photoTextLimit, 'caption', 'caption-' + index), editInput('Description under photo', draft.alt, photoTextLimit, 'alt', 'alt-' + index));
       const save = node('button', 'button button-secondary', 'Save photo details');
       save.type = 'submit'; save.disabled = state.photoBusy || state.photoRefreshing;
       form.append(save); details.append(form);
@@ -303,26 +312,33 @@
       if (item.file) {
         const caption = node('p', 'queue-caption', item.caption || defaultCaption);
         caption.id = 'queue-caption-preview-' + item.id;
+        const description = node('p', 'queue-description', visibleDescription(item.caption, item.alt));
+        description.id = 'queue-description-preview-' + item.id;
+        description.hidden = !description.textContent;
         const descriptionLabel = item.descriptionStatus === 'writing' ? 'Writing the description…'
           : item.descriptionStatus === 'done' ? 'Description filled in automatically'
           : item.descriptionStatus === 'failed' ? item.descriptionError || 'Couldn’t write a description. You can still upload with the standard caption.'
           : descriptionsEnabled() ? 'Waiting for its description…' : 'Standard caption. Editing is optional.';
         const descriptionStatus = node('p', 'queue-description-status' + (item.descriptionStatus === 'failed' ? ' is-error' : ''), descriptionLabel);
-        body.append(caption, descriptionStatus);
+        body.append(caption, description, descriptionStatus);
         const details = node('details', 'queue-edit');
         details.open = item.detailsOpen;
         details.append(node('summary', '', 'Edit caption & description'));
-        for (const [field, labelText, limit] of [['caption', 'Caption', 160], ['alt', 'Image description', 180]]) {
+        details.append(node('p', 'photo-text-help', 'Both fields appear below the photo on your website. Up to 1,000 characters each.'));
+        for (const [field, labelText, limit] of [['caption', 'Website caption', photoTextLimit], ['alt', 'Description under photo', photoTextLimit]]) {
           const id = 'queue-' + field + '-' + item.id;
           const label = node('label', '', labelText); label.htmlFor = id;
           const input = node('textarea');
           input.id = id; input.name = field; input.rows = 2; input.maxLength = limit;
           input.value = item[field]; input.disabled = state.uploading;
-          input.placeholder = field === 'caption' ? defaultCaption : 'Describe what is visible in this photo';
+          input.placeholder = field === 'caption' ? defaultCaption : 'Add the service or details you want customers to see';
           input.addEventListener('input', () => {
             item[field] = input.value;
             item[field + 'Edited'] = true;
             if (field === 'caption') $('queue-caption-preview-' + item.id).textContent = item.caption || defaultCaption;
+            const preview = $('queue-description-preview-' + item.id);
+            preview.textContent = visibleDescription(item.caption, item.alt);
+            preview.hidden = !preview.textContent;
           });
           details.append(label, input);
         }

@@ -2,6 +2,7 @@ import { ApiError, json, readJSON, readLimited, requireOwner, sha256, textField,
 
 export const MAX_PHOTOS = 30;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+export const MAX_PHOTO_TEXT = 1000;
 type Photo = {
   id: string; object_key: string | null; asset_path: string | null; caption: string; alt: string;
   width: number; height: number; content_type: string; position: number; published: number; created_at: string;
@@ -15,6 +16,11 @@ const INITIAL: Photo[] = [
     caption: "Rear interior after detailing", alt: "A customer's rear interior after detailing at Bubble Lane Auto Spa",
     width: 1152, height: 1536, content_type: "image/jpeg", position: 1, published: 1, created_at: "2026-11-19T00:00:00Z" },
 ];
+function photoTextField(data: Record<string, unknown>, key: string, required = false) {
+  // Multipart textareas use CRLF on the wire; count and store each line break once.
+  const value = typeof data[key] === "string" ? data[key].replace(/\r\n?/g, "\n") : data[key];
+  return textField({ [key]: value }, key, MAX_PHOTO_TEXT, required ? 1 : 0);
+}
 function photoJSON(row: Photo, admin = false) {
   return { id: row.id, url: row.asset_path || "/media/" + row.id,
     caption: row.caption, alt: row.alt, width: row.width, height: row.height, position: row.position,
@@ -116,8 +122,8 @@ export async function uploadPhoto(request: Request, env: Env) {
     throw new ApiError(400, "Choose a photo smaller than 8 MB.");
   }
   const fields = { caption: form.get("caption"), alt: form.get("alt") };
-  const caption = textField(fields, "caption", 160, 1);
-  const alt = textField(fields, "alt", 180) || caption;
+  const caption = photoTextField(fields, "caption", true);
+  const alt = photoTextField(fields, "alt") || caption;
   const image = new Uint8Array(await file.arrayBuffer());
   const info = imageInfo(image);
   const suppliedId = form.get("upload_id");
@@ -165,8 +171,8 @@ export async function updatePhoto(request: Request, id: string, env: Env) {
     return json({ success: true });
   }
   const data = await readJSON(request);
-  const caption = "caption" in data ? textField(data, "caption", 160, 1) : row.caption;
-  const alt = "alt" in data ? textField(data, "alt", 180, 1) : row.alt;
+  const caption = "caption" in data ? photoTextField(data, "caption", true) : row.caption;
+  const alt = "alt" in data ? photoTextField(data, "alt") || caption : row.alt;
   if ("published" in data && typeof data.published !== "boolean") throw new ApiError(400, "Choose whether to show this photo.");
   const published = "published" in data ? Number(data.published) : row.published;
   const result = await env.DB.prepare(

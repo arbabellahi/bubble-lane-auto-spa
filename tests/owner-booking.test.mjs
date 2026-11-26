@@ -342,3 +342,103 @@ test('distinct upload queue IDs save both selected photos', async t => {
     assert.deepEqual(Buffer.from(f.objects.get(row.object_key)), index === 0 ? queueImage : secondQueueImage);
   }
 });
+
+function captionPhotoForm(caption, alt) {
+  const form = new FormData();
+  form.set('image', new Blob([queueImage], { type: 'image/jpeg' }), 'caption-regression.jpg');
+  form.set('caption', caption);
+  if (alt !== undefined) form.set('alt', alt);
+  return form;
+}
+
+async function publicCaptionPhoto(f, id) {
+  const response = await handleRequest(request('/api/hero-photos'), f.env, f.ctx);
+  assert.equal(response.status, 200);
+  return (await response.json()).photos.find(photo => photo.id === id);
+}
+
+test('long multiline photo captions and descriptions survive upload, edit and public catalog reads', async t => {
+  const f = fixture(t);
+  const csrf = await ownerSession(f);
+  const caption = ('Customer truck — Diamond detail\nFull caption with owner-entered line breaks. ').repeat(20).slice(0, 999) + '.';
+  const alt = ('Exterior and interior service\nAll details should stay visible beneath this photo. ').repeat(20).slice(0, 999) + '.';
+  assert.equal(caption.length, 1000);
+  assert.equal(alt.length, 1000);
+  const upload = await handleRequest(request('/api/admin/photos', {
+    method: 'POST', owner: true, csrf, body: captionPhotoForm(caption, alt),
+  }), f.env, f.ctx);
+  assert.equal(upload.status, 201);
+  const { photo } = await upload.json();
+  assert.equal(photo.caption, caption);
+  assert.equal(photo.alt, alt);
+  const published = await publicCaptionPhoto(f, photo.id);
+  assert.equal(published.caption, caption);
+  assert.equal(published.alt, alt);
+
+  const edited = {
+    caption: ('Updated customer caption\nStill complete after saving from the photo editor. ').repeat(16).slice(0, 989) + '.',
+    alt: ('Updated service description\nIncludes the final sentence beyond the old short limit. ').repeat(14).slice(0, 979) + '.',
+  };
+  const update = await handleRequest(request('/api/admin/photos/' + photo.id, {
+    method: 'PATCH', owner: true, csrf,
+    data: { caption: edited.caption.replaceAll('\n', '\r\n'), alt: edited.alt.replaceAll('\n', '\r\n') },
+  }), f.env, f.ctx);
+  assert.equal(update.status, 200);
+  const editedPublic = await publicCaptionPhoto(f, photo.id);
+  assert.equal(editedPublic.caption, edited.caption);
+  assert.equal(editedPublic.alt, edited.alt);
+  assert.equal(f.objects.size, 1, 'Editing text must not replace or duplicate the photo.');
+  assert.deepEqual(Buffer.from([...f.objects.values()][0]), queueImage);
+});
+
+test('long manual photo captions upload when the optional description is blank or omitted', async t => {
+  const f = fixture(t);
+  const csrf = await ownerSession(f);
+  const caption = ('Full customer caption\nA long caption should not fail because its description is empty. ').repeat(8).trim();
+  assert.ok(caption.length > 180 && caption.length <= 1000);
+  for (const alt of ['', undefined]) {
+    const upload = await handleRequest(request('/api/admin/photos', {
+      method: 'POST', owner: true, csrf, body: captionPhotoForm(caption, alt),
+    }), f.env, f.ctx);
+    assert.equal(upload.status, 201);
+    const { photo } = await upload.json();
+    assert.equal(photo.caption, caption);
+    assert.equal(photo.alt, caption);
+    const published = await publicCaptionPhoto(f, photo.id);
+    assert.equal(published.caption, caption);
+    assert.equal(published.alt, caption);
+    const editedCaption = 'Updated\n' + caption;
+    const update = await handleRequest(request('/api/admin/photos/' + photo.id, {
+      method: 'PATCH', owner: true, csrf, data: { caption: editedCaption, alt: '' },
+    }), f.env, f.ctx);
+    assert.equal(update.status, 200);
+    const editedPublic = await publicCaptionPhoto(f, photo.id);
+    assert.equal(editedPublic.caption, editedCaption);
+    assert.equal(editedPublic.alt, editedCaption);
+  }
+});
+
+test('overlong photo captions and descriptions are rejected without creating or changing photos', async t => {
+  const f = fixture(t);
+  const csrf = await ownerSession(f);
+  const existing = await uploadQueuePhoto(f, csrf, '66666666-6666-4666-8666-666666666666');
+  assert.equal(existing.status, 201);
+  const { photo } = await existing.json();
+  const before = { ...f.sqlite.prepare('SELECT * FROM photos WHERE id = ?').get(photo.id) };
+  const originalCount = f.sqlite.prepare('SELECT COUNT(*) AS n FROM photos').get().n;
+  const tooLong = 'x'.repeat(1001);
+  for (const data of [{ caption: tooLong, alt: 'Short description' }, { caption: 'Short caption', alt: tooLong }]) {
+    const upload = await handleRequest(request('/api/admin/photos', {
+      method: 'POST', owner: true, csrf, body: captionPhotoForm(data.caption, data.alt),
+    }), f.env, f.ctx);
+    assert.equal(upload.status, 400);
+    const update = await handleRequest(request('/api/admin/photos/' + photo.id, {
+      method: 'PATCH', owner: true, csrf, data,
+    }), f.env, f.ctx);
+    assert.equal(update.status, 400);
+    assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM photos').get().n, originalCount);
+    assert.deepEqual({ ...f.sqlite.prepare('SELECT * FROM photos WHERE id = ?').get(photo.id) }, before);
+    assert.equal(f.objects.size, 1);
+    assert.deepEqual(Buffer.from(f.objects.get(before.object_key)), queueImage);
+  }
+});

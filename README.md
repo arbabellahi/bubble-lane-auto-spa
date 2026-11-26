@@ -67,6 +67,12 @@ The owner-only, CSRF-protected `/api/admin/photos/describe` endpoint sends a ree
 
 Requests have a 30-second provider deadline and bounded image/output sizes. Only validated caption/alt text is returned. A seven-day text cache and expiring per-image lock avoid duplicate generation on matching retries; fresh calls are limited to 60 per hour and 120 per day for the owner. Provider errors are sanitized. API account access and billing must be active; a configured secret alone does not verify a live model response. All automated caption tests use mocked external calls. Provision credentials through the supported secure OpenAI setup flow, then native Sites runtime secrets; never embed them in client code or tracked files.
 
+## Complete photo captions
+
+The owner-managed hero displays both the website caption and the owner's description beneath each photo. The existing `alt` storage field continues to hold that description, so previously saved service details appear immediately without rewriting catalog data. Identical caption/description text appears only once. The separate image alternative stays concise when the visible description is long.
+
+Both manual fields accept up to 1,000 characters through upload and editing. Multiline editors, public captions and owner previews preserve line breaks and wrap long words. Uploads normalize multipart CRLF line endings before length validation. Automatic generated captions retain their independent 160/180-character bounds. This change needs no database migration and does not alter photos, prices, booking, hours or animations.
+
 ## Source and hosting
 
 - `site/` retains the existing public HTML, CSS, images and JavaScript.
