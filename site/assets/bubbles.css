@@ -28,6 +28,11 @@
   pointer-events: none;
 }
 
+/* Keep the sparse opening bubbles visible against the deeper blue backdrop. */
+.owner-showcase > .bubble-field {
+  opacity: .78;
+}
+
 .lane-bubble {
   position: absolute;
   left: var(--bubble-x);
@@ -55,7 +60,7 @@
     inset -2px -3px 6px rgb(185 204 255 / 16%),
     inset 0 0 1px 1px rgb(228 255 255 / 35%),
     0 3px 9px rgb(0 67 142 / 6%);
-  animation: lane-bubble-float var(--bubble-duration, 24s) ease-in-out infinite;
+  animation: lane-bubble-float var(--bubble-duration, 15s) linear infinite;
   animation-delay: var(--bubble-delay, 0s);
   animation-play-state: paused;
 }
@@ -88,17 +93,23 @@
 
 .motion-paused .bubble-field .lane-bubble__sphere {
   animation-play-state: paused !important;
+  opacity: 1 !important;
 }
 
 @keyframes lane-bubble-float {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(.96);
   }
-  45% {
-    transform: translate3d(var(--bubble-sway, 5px), var(--bubble-rise, -26px), 0) scale(.98);
+  14%, 84% {
+    opacity: 1;
   }
-  75% {
-    transform: translate3d(calc(var(--bubble-sway, 5px) * -.35), calc(var(--bubble-rise, -26px) * .3), 0) scale(1.01);
+  50% {
+    transform: translate3d(var(--bubble-sway, 5px), calc(var(--bubble-rise, -110px) * .5), 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--bubble-sway, 5px) * -.35), var(--bubble-rise, -110px), 0) scale(1.025);
   }
 }
 
@@ -115,5 +126,6 @@
   .bubble-field .lane-bubble__sphere {
     animation: none !important;
     transform: none;
+    opacity: 1;
   }
 }
