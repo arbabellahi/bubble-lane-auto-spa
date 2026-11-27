@@ -2,7 +2,7 @@
   'use strict';
   var hero = document.querySelector('.cinematic-hero');
   var orbits = hero && hero.querySelector('.hero-orbits');
-  if (!hero || !orbits) return;
+  if (!hero) return;
 
   // Each bubble keeps its scroll-position wrapper. Only its glass surface floats.
   function surface(bubble, index, lift, sway, duration) {
@@ -15,6 +15,7 @@
     bubble.append(shell);
   }
 
+  if (orbits) {
   ['four', 'five', 'six', 'seven'].forEach(function (name) {
     var bubble = document.createElement('span');
     bubble.className = 'hero-bubble hero-bubble-' + name;
@@ -23,6 +24,7 @@
   orbits.querySelectorAll('.hero-bubble').forEach(function (bubble, index) {
     surface(bubble, index, [90, 64, 78, 104, 76, 58, 86][index], [34, -27, 20, -35, 24, -20, 30][index], [14, 11, 13, 16, 12, 10, 15][index]);
   });
+  }
   hero.classList.add('motion-region');
   var regions = [hero];
 

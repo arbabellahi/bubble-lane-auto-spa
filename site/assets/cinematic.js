@@ -32,7 +32,7 @@
   }
   function setMode() {
     enabled = desktop.matches && motionAllowed() && !slow;
-    hero.classList.toggle('is-cinematic', enabled);
+    hero.classList.toggle('is-cinematic', enabled && !hero.classList.contains('planet-experience'));
     tour.classList.toggle('is-cinematic', enabled);
     tour.style.setProperty('--tour-top', sceneTop()+'px');
     var hint = tour.querySelector('.tour-scroll-hint');

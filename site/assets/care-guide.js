@@ -87,7 +87,7 @@
       element.setAttribute('aria-label', names[area] + ': ' + statusText(status) + (selected ? '. Care details shown.' : '. Show care details.'));
       var symbol = element.querySelector('.care-symbol'), label = element.querySelector('.care-state');
       if (symbol) symbol.textContent = status === 'added' || status === 'optional' ? '+' : status === 'included' ? '\u2713' : status === 'consult' ? '?' : '\u2013';
-      if (label) label.textContent = { added: 'Extra', included: 'Included', consult: 'Ask us', optional: 'Optional', excluded: 'Not included' }[status];
+      if (label) label.textContent = { added: 'Added', included: 'Included', consult: 'Ask us', optional: currentData.category === 'full' ? 'Add-on $4.99' : 'Ask us', excluded: 'Not included' }[status];
     });
   }
   function paintPanel() {
