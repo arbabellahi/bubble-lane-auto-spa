@@ -27,7 +27,8 @@
     root.querySelector('#monthly-value-note').textContent = 'At 4 visits, save ' + money(plan.single * 4 - quote.regularAmount) + ' versus paying per wash' + (selectedPlan === 'Basic Monthly' || selectedPlan === 'Ultimate Monthly' ? '.' : ' (sedan).');
     var request = root.querySelector('#monthly-request');
     request.dataset.request = selectedPlan;
-    request.textContent = 'Choose ' + plan.title;
+    request.textContent = 'Request this pass';
+    request.setAttribute('aria-label', 'Request ' + plan.title + ' pass');
   }
   function updateOffer() {
     var quote = booking.getQuote(offerService.value, '0', 'BUBBLE10');

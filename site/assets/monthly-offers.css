@@ -49,6 +49,7 @@
 .monthly-card .monthly-price-note{font-size:14px;line-height:1.7;margin-bottom:20px}.monthly-price-note strong{display:block;color:#173d53;font-size:16px}
 .monthly-card .monthly-request{background:#086fc8;border-color:#086fc8;color:#f0fffd;min-height:50px;font-size:16px;font-weight:700;width:100%}
 .monthly-card .monthly-request:hover{background:#07599f;border-color:#07599f}
+.monthly-card .monthly-start-note{font-size:14px;line-height:1.6;margin:10px 0 14px;color:#315b6a;text-align:center}
 .monthly-card .value-fine-print{font-size:12px;line-height:1.6;color:#456b77;margin:14px 0 0}
 .offer-topline{display:flex;align-items:center;justify-content:space-between;gap:15px}.offer-topline .value-kicker{color:#c2eff7}
 .offer-badge{flex-shrink:0;background:var(--lime);color:#15323a;border-radius:30px;padding:8px 14px;font-size:19px;font-weight:900;line-height:1.2}
@@ -87,3 +88,18 @@
 @media(max-width:600px){.review-invitation{display:block;padding:25px}.review-invitation .review-actions{margin-top:20px;min-width:0}}
 @media(max-width:480px){.monthly-offers{scroll-margin-top:90px}.monthly-card,.offer-card{padding:23px 20px}.offer-actions{align-items:stretch;flex-direction:column;gap:10px}.offer-actions .button,.offer-copy{width:100%}.offer-price-row{gap:12px 20px}.offer-price-row strong{font-size:35px}.offer-badge{font-size:18px;padding:8px 12px}.offer-topline{gap:10px}.offer-topline .value-kicker{font-size:10px}.monthly-heading h2{font-size:36px}.monthly-card h3,.offer-card h3{font-size:29px}.membership-badge{padding:7px 9px;font-size:10px}.monthly-plan-options button{padding:10px 8px}.monthly-plan-options b{font-size:20px}.membership-price{column-gap:12px}.membership-price>p{font-size:13px}.membership-price>small{font-size:11px}.monthly-plan-options button>span{font-size:13px}.membership-selection{min-height:0}.promotion-art{padding:22px}.review-invitation h3{font-size:26px}}
 @media(prefers-reduced-motion:reduce){.monthly-plan-options button{transition:none}}
+
+/* Short, attributed customer excerpts beside the service decision. */
+.customer-proof{max-width:1400px;margin:36px auto 0;border-top:1px solid #8bbfc8;padding-top:28px;color:#153d53}
+.customer-proof-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:17px}
+.customer-proof-heading h3{color:#f1ffff;font-size:clamp(22px,2.2vw,28px);line-height:1.25;margin:0;font-weight:800}
+.customer-proof-heading .text-link{font-size:14px;color:#d8ff91;padding:10px 0;min-height:44px}
+.customer-proof-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.customer-proof-grid figure{margin:0;min-width:0;border:1px solid #8fc5c9;border-radius:12px;padding:22px;background:#d4efed}
+.customer-proof-stars{font-size:18px;letter-spacing:3px;line-height:1.5;color:#075f9e;margin-bottom:10px}
+.customer-proof-grid blockquote{font-size:18px;line-height:1.5;font-weight:600;margin:0 0 17px;color:#12384e}
+.customer-proof-grid figcaption{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline;font-size:14px;line-height:1.5;color:#365c6b}
+.customer-proof-grid figcaption strong{color:#12384e}
+.customer-proof .customer-proof-source{font-size:14px;line-height:1.6;color:#ddf6f5;margin:13px 0 0}
+.review-invitation .review-read-link{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:7px;font-size:14px;font-weight:700;color:#075f9e;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:600px){.customer-proof-grid{grid-template-columns:1fr;gap:12px}.customer-proof-heading{gap:4px}.customer-proof-grid figure{padding:20px}.customer-proof-heading h3{color:#f1ffff;font-size:24px}}
