@@ -29,16 +29,17 @@
 <link rel="stylesheet" href="assets/final-experience.css">
 <link rel="stylesheet" href="assets/bubbles.css">
 <link rel="stylesheet" href="assets/booking.css">
-<link rel="stylesheet" href="assets/gallery-additions.css?v=review-clarity-1">
+<link rel="stylesheet" href="assets/gallery-additions.css?v=engine-care-2">
 <link rel="stylesheet" href="assets/owner-showcase.css?v=full-captions-1">
 <link rel="stylesheet" href="assets/monthly-offers.css?v=review-clarity-1">
 <link rel="stylesheet" href="assets/teal-refresh.css?v=1">
 <link rel="stylesheet" href="assets/luxury-motion.css?v=1">
 <link rel="stylesheet" href="assets/plan-notice.css?v=1">
+<link rel="stylesheet" href="assets/care-guide.css?v=1">
 <link rel="preload" href="assets/fonts/roboto-black-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
-<script src="assets/site.js" defer></script>
+<script src="assets/care-guide.js?v=1" defer></script>
+<script src="assets/site.js?v=care-guide-1" defer></script>
 <script src="assets/request-flow.js?v=membership-offers-2" defer></script>
-<script src="assets/hero-3d.js" defer></script>
 <script src="assets/bubbles.js" defer></script>
 <script src="assets/gallery-additions.js" defer></script>
 <script src="assets/owner-showcase.js?v=full-captions-1" defer></script>
@@ -97,16 +98,68 @@
 <button type="button" id="choose-package" class="button button-wide" data-request="Gold">Request a booking <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></span></button>
 <p class="menu-contact">Prefer to talk? <a href="tel:+12243236938">(224) 323-6938</a></p>
 </div>
-<details class="studio-disclosure" open><summary>Explore the blue car <i aria-hidden="true">+</i></summary><div class="studio">
-<div class="studio-top"><span class="eyebrow">THE BLUE ROOM</span><span class="studio-status"><i aria-hidden="true"></i> MAKE IT SHINE</span></div>
-<div class="studio-modes" role="group" aria-label="Car experience"><button type="button" data-studio="shine" class="active" aria-pressed="true">The shine</button><button type="button" data-studio="rinse" aria-pressed="false">Rinse the foam</button><button type="button" data-studio="spin" aria-pressed="false">Spin in 3D</button></div>
-<div class="studio-scene" id="studio-scene">
-<div class="studio-view active" data-studio-view="shine"><img src="assets/blue-coupe-hero.webp" width="1672" height="941" alt="Illustrated electric-blue coupe in a dark studio with cyan lights" loading="lazy" decoding="async"><span class="shine-sweep" aria-hidden="true"></span><div class="studio-caption"><span id="service-visual-label">INSIDE &amp; OUT</span><strong id="service-visual-title">That fresh-car feeling.</strong></div></div>
-<div class="studio-view rinse-view" data-studio-view="rinse" hidden><img src="assets/blue-coupe-hero.webp" width="1672" height="941" alt="Blue coupe illustration beneath the interactive foam layer" loading="lazy" decoding="async"><canvas id="rinse-canvas" aria-label="Drag across the car to rinse away the foam illustration" role="img"></canvas><div class="rinse-hint" id="rinse-hint"><span aria-hidden="true">↔</span> Drag to rinse. Reveal the blue.</div><div class="rinse-controls"><span id="rinse-progress" role="status">Ready to rinse</span><button type="button" id="rinse-all">Rinse all</button><button type="button" id="reset-rinse">Start again <span aria-hidden="true">↺</span></button></div></div>
-<div class="studio-view spin-view" data-studio-view="spin" hidden><div class="studio-grid" aria-hidden="true"></div><canvas id="hero-canvas" role="img" aria-label="Interactive blue sports coupe illustration. Drag horizontally to rotate, or use the rotation buttons."></canvas><div class="rotate-hint">DRAG TO EXPLORE · 360°</div><div class="rotate-controls" role="group" aria-label="Rotate the 3D car"><button type="button" data-rotate="-0.45" aria-label="Rotate car left">←</button><button type="button" id="reset-car">Reset view</button><button type="button" data-rotate="0.45" aria-label="Rotate car right">→</button></div></div>
+<div class="studio-disclosure package-guide-disclosure">
+<section class="studio package-guide" aria-labelledby="care-guide-title">
+  <div class="care-guide-header">
+    <p class="eyebrow">YOUR PACKAGE, VISUALIZED</p>
+    <h3 id="care-guide-title">See what gets the care.</h3>
+    <div class="care-package-options" id="care-package-options" role="group" aria-label="Compare care on the car">
+      <button type="button" data-guide-package="silver" aria-pressed="false">Silver</button>
+      <button type="button" data-guide-package="gold" aria-pressed="true">Gold</button>
+      <button type="button" data-guide-package="diamond" aria-pressed="false">Diamond</button>
+    </div>
+    <div class="care-guide-overview" aria-live="polite" aria-atomic="true">
+      <span id="service-visual-label">Gold · inside &amp; out</span>
+      <p id="service-visual-title">Silver care, plus deeper interior cleaning and rubber-mat care.</p>
+    </div>
+    <div class="care-legend" aria-label="Car highlight colors"><span><i class="care-swatch" aria-hidden="true"></i><span id="care-base-legend">Included care</span></span><span data-care-added-legend><i class="care-swatch care-swatch-extra" aria-hidden="true"></i><span id="care-added-legend">Extra with Gold</span></span></div>
+  </div>
+  <div class="care-visual" role="group" aria-label="Explore the car's care areas">
+    <img class="care-car-image" src="assets/blue-coupe-hero.webp" width="1672" height="941" alt="Blue coupe with selectable exterior, wheel and cabin care markers" loading="lazy" decoding="async">
+    <svg class="care-regions" viewBox="0 0 1672 941" aria-hidden="true" focusable="false">
+      <g class="care-region is-included" data-region="exterior">
+        <path class="care-zone" d="M482 509 C496 456 514 407 572 384 C636 368 716 373 818 389 L1125 383 Q1183 376 1215 397 L1116 442 C1052 462 1045 477 989 496 L625 531 Q533 537 482 509Z"/>
+        <path class="care-zone" d="M1284 409 L1400 383 Q1418 378 1426 385 L1418 493 Q1406 544 1286 594 L1272 549Z"/>
+        <path class="care-leader" d="M744 435 L606 399 L552 395"/>
+      </g>
+      <g class="care-region is-included" data-region="wheels">
+        <ellipse class="care-zone" cx="1185" cy="556" rx="78" ry="132" transform="rotate(6 1185 556)"/>
+        <ellipse class="care-zone" cx="1580" cy="501" rx="40" ry="97" transform="rotate(5 1580 501)"/>
+        <path class="care-leader" d="M1180 688 L1143 767 L1087 781"/>
+      </g>
+      <g class="care-region is-included is-added" data-region="interior">
+        <path class="care-zone" d="M842 373 Q889 319 981 283 Q1087 266 1229 281 L1213 375 Q1038 352 842 373Z"/>
+        <path class="care-leader" d="M1011 325 L1003 216"/>
+      </g>
+      <g class="care-region is-included is-added care-cabin-region" data-region="mats">
+        <path class="care-zone" d="M1294 466 L1389 446 L1390 494 L1288 540Z"/>
+        <path class="care-leader" d="M1346 502 L1423 636 L1438 753"/>
+      </g>
+      <g class="care-region care-cabin-region" data-region="seats">
+        <path class="care-zone" d="M1281 307 Q1298 298 1318 305 L1347 348 L1372 363 L1358 385 L1291 369 L1268 327Z"/>
+        <path class="care-leader" d="M1311 337 L1388 262 L1388 216"/>
+      </g>
+    </svg>
+    <button type="button" class="care-pin is-included" data-care-pin="exterior" aria-label="Exterior care" aria-pressed="false" aria-controls="care-focus-panel" style="--pin-x:33%;--pin-y:42%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Z"/></svg></button>
+    <button type="button" class="care-pin is-included" data-care-pin="wheels" aria-label="Wheel care" aria-pressed="false" aria-controls="care-focus-panel" style="--pin-x:65%;--pin-y:83%"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/></svg></button>
+    <button type="button" class="care-pin is-included is-added" data-care-pin="interior" aria-label="Interior care" aria-pressed="false" aria-controls="care-focus-panel" style="--pin-x:60%;--pin-y:23%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17V9l4-5h8l4 5v8ZM4 10h16M8 4l1 6m7-6-1 6M8 14h8"/></svg></button>
+    <button type="button" class="care-pin is-included is-added" data-care-pin="mats" aria-label="Floor-mat care" aria-pressed="false" aria-controls="care-focus-panel" style="--pin-x:86%;--pin-y:80%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h11l2 16H4L6 7m3 1h6M8 12h8m-9 4h10"/></svg></button>
+    <button type="button" class="care-pin" data-care-pin="seats" aria-label="Seat care" aria-pressed="false" aria-controls="care-focus-panel" style="--pin-x:83%;--pin-y:23%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h5v9h5a3 3 0 0 1 3 3v2H7V4Zm-3 8v8h15"/></svg></button>
+  </div>
+  <div class="care-map" role="group" aria-label="Explore selected package care areas">
+    <button type="button" data-care="exterior" class="is-included" aria-pressed="false" aria-controls="care-focus-panel"><span class="care-symbol" aria-hidden="true">✓</span><span>Exterior</span><small class="care-state">Included</small></button>
+    <button type="button" data-care="wheels" class="is-included" aria-pressed="false" aria-controls="care-focus-panel"><span class="care-symbol" aria-hidden="true">✓</span><span>Wheels</span><small class="care-state">Included</small></button>
+    <button type="button" data-care="interior" class="is-included is-added" aria-pressed="false" aria-controls="care-focus-panel"><span class="care-symbol" aria-hidden="true">+</span><span>Interior</span><small class="care-state">Extra</small></button>
+    <button type="button" data-care="mats" class="is-included is-added" aria-pressed="false" aria-controls="care-focus-panel"><span class="care-symbol" aria-hidden="true">+</span><span>Mats</span><small class="care-state">Extra</small></button>
+    <button type="button" data-care="seats" aria-pressed="false" aria-controls="care-focus-panel"><span class="care-symbol" aria-hidden="true">–</span><span>Seats</span><small class="care-state">Not included</small></button>
+  </div>
+  <div class="care-focus-panel" id="care-focus-panel" role="status" aria-live="polite" aria-atomic="true">
+    <div class="care-focus-heading"><strong id="care-focus-title">Explore the care</strong><span id="care-focus-status">GOLD</span></div>
+    <p id="care-focus-detail">Tap a care area or a marker on the car to see what’s included.</p>
+  </div>
+  <p class="care-guide-footnote">Cabin markers point to care inside the car. Illustration for guidance.</p>
+</section>
 </div>
-<div class="care-map" aria-label="Selected package care areas"><span data-care="exterior">Exterior</span><span data-care="wheels">Wheels</span><span data-care="interior">Interior</span><span data-care="mats">Mats</span><span data-care="seats">Seats</span></div><p class="studio-note">Rinse, rotate, explore. Choose a mode above.</p>
-</div></details>
 </div>
 <details class="package-comparison service-notes" id="package-comparison">
 <summary><span><small>A CLEARER WAY TO CHOOSE</small>Compare Silver, Gold &amp; Diamond</span><span aria-hidden="true">+</span></summary>
@@ -176,17 +229,12 @@
 </section>
 <section class="results section-pad" id="results" aria-labelledby="results-heading"><div class="section-heading"><div><p class="eyebrow"><span class="section-number">02 /</span> STRAIGHT FROM OUR SHOP</p><h2 id="results-heading">Our work.<br><em>Up close.</em></h2></div><div class="results-intro"><h3 class="results-subheading" id="customer-results-heading">Real customer results.</h3><div class="view-toggle" role="group" aria-label="Choose interior photo set"><button class="active" type="button" data-view="front" aria-pressed="true">Front interior</button><button type="button" data-view="rear" aria-pressed="false">Rear interior</button></div></div></div>
 <div class="comparison" role="group" aria-labelledby="customer-results-heading" aria-live="polite"><figure><figcaption><span>BEFORE</span><small data-photo-area>Front interior</small></figcaption><a id="before-photo-link" href="assets/front-before.jpg" data-lightbox aria-label="Open original front interior before photo"><img id="before-photo" src="assets/front-before.jpg" alt="Driver seat and footwell before cleaning, with dirt and debris visible" width="1152" height="1536" loading="lazy" decoding="async"></a></figure><figure><figcaption class="after-caption"><span>AFTER</span><small data-photo-area>Front interior</small><span aria-hidden="true">✦</span></figcaption><a id="after-photo-link" href="assets/front-after.jpg" data-lightbox aria-label="Open original front interior after photo"><img id="after-photo" src="assets/front-after.jpg" alt="Driver area after cleaning, with vacuumed carpet and original seat" width="1536" height="1152" loading="lazy" decoding="async"></a></figure></div><p class="gallery-note">Original photos, different camera angles. Tap to see the full image.</p>
-<div class="gallery-additions" aria-labelledby="illustrations-heading">
-<h3 id="illustrations-heading">Detailing illustrations.</h3>
+<div class="gallery-additions" aria-labelledby="engine-care-heading">
+<h3 id="engine-care-heading">Engine-bay care.</h3>
 <div class="comparison illustration-gallery">
 <figure>
-<figcaption><span>BMW REAR-FLOOR DETAILING EXAMPLE</span></figcaption>
-<a href="assets/detailing-example-original.png" data-lightbox data-gallery-label="BMW detailing illustration, full image" data-caption="BMW rear-floor detailing illustration." aria-label="Enlarge the BMW detailing illustration" aria-describedby="bmw-illustration-caption"><img src="assets/detailing-example.webp" srcset="assets/detailing-example-600.webp 600w, assets/detailing-example.webp 1122w" sizes="(max-width:640px) 90vw, 44vw" width="1122" height="1402" loading="lazy" decoding="async" alt="Bubble Lane BMW rear-footwell detailing illustration showing before and after views"></a>
-<p class="illustration-caption" id="bmw-illustration-caption">BMW rear-floor detailing illustration.</p>
-</figure>
-<figure>
 <figcaption><span>ENGINE BAY CLEANING</span></figcaption>
-<a href="assets/engine-bay-cleaning-original.png" data-lightbox data-gallery-label="Engine-bay cleaning promotional illustration, full image" data-caption="Engine-bay cleaning illustration. Ask about adding it to your visit." aria-label="Enlarge the engine-bay cleaning promotional image" aria-describedby="engine-illustration-caption"><img src="assets/engine-bay-cleaning.webp" srcset="assets/engine-bay-cleaning-600.webp 600w, assets/engine-bay-cleaning.webp 1122w" sizes="(max-width:640px) 90vw, 44vw" width="1122" height="1402" loading="lazy" decoding="async" alt="Bubble Lane engine bay cleaning promotional artwork, with foam on the open engine bay of a blue BMW; service options confirmed before work"></a>
+<a href="assets/engine-bay-cleaning-original.png" data-lightbox data-gallery-label="Engine-bay cleaning promotional illustration, full image" data-caption="Engine-bay cleaning illustration. Ask about adding it to your visit." aria-label="Enlarge the engine-bay cleaning promotional image" aria-describedby="engine-illustration-caption"><img src="assets/engine-bay-cleaning.webp" srcset="assets/engine-bay-cleaning-600.webp 600w, assets/engine-bay-cleaning.webp 1122w" sizes="(max-width:700px) 90vw, 660px" width="1122" height="1402" loading="lazy" decoding="async" alt="Bubble Lane engine bay cleaning promotional artwork, with foam on the open engine bay of a blue BMW; service options confirmed before work"></a>
 <p class="illustration-caption" id="engine-illustration-caption">Engine-bay cleaning illustration. Ask about adding it to your visit.</p>
 </figure>
 </div>
@@ -339,6 +387,6 @@
   <p class="booking-call">Prefer to call? <a href="tel:+12243236938">(224) 323-6938</a></p>
 </dialog>
 <dialog id="photo-dialog" class="photo-dialog" aria-label="Original customer interior photograph"><button class="dialog-close" type="button" data-close-dialog aria-label="Close photo">×</button><img id="photo-dialog-image" alt="" decoding="async"><p id="illustration-lightbox-caption" class="illustration-lightbox-caption" hidden></p></dialog>
-<noscript><style>.studio-modes,.category-tabs,.package-options,.view-toggle,.menu-toggle,.motion-toggle{display:none}.main-nav{display:flex;position:static}</style></noscript>
+<noscript><style>.care-package-options,.category-tabs,.package-options,.view-toggle,.menu-toggle,.motion-toggle{display:none}.main-nav{display:flex;position:static}</style></noscript>
 </body>
 </html>

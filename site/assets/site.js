@@ -52,7 +52,6 @@
   };
   var categoryOptions = { full: ['silver','gold','diamond'], express: ['basic','ultimate'], detail: ['detail','hand'] };
   var categoryDefaults = { full: 'gold', express: 'ultimate', detail: 'detail' };
-  var categoryNames = { full: 'INSIDE & OUT', express: 'EXPRESS WASH', detail: 'PERSONALIZED CARE' };
   var currentCategory = 'full', currentPackage = 'gold';
   var vehicleSize = q('#vehicle-size');
   function money(cents) { return '$' + (cents / 100).toFixed(2); }
@@ -90,8 +89,7 @@
     q('#vehicle-select').hidden = data.category !== 'full';
     q('#package-scope').textContent = data.category === 'full' ? 'Maintenance clean. Non-member size pricing.' : data.category === 'express' ? 'Exterior only. For interiors, choose Inside & out.' : 'By arrangement. Final price and time confirmed by our team.';
     var choose = q('#choose-package'); choose.dataset.request = data.name; choose.replaceChildren(); var arrow = document.createElement('span'); arrow.innerHTML = '<svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg>'; arrow.setAttribute('aria-hidden','true'); choose.append(currentPackage === 'hand' ? 'Request a hand wash quote' : 'Request a booking', arrow);
-    q('#service-visual-label').textContent = categoryNames[data.category]; q('#service-visual-title').textContent = data.visual;
-    qa('[data-care]').forEach(function (item) { var active = data.care.includes(item.dataset.care); item.classList.toggle('active', active); item.setAttribute('aria-label', item.textContent + (active ? ': included' : data.category === 'detail' ? ': ask about scope' : ': not included')); });
+    if (window.BubbleLaneCareGuide) window.BubbleLaneCareGuide.update(currentPackage, data);
   }
   function selectCategory(button, focus) {
     currentCategory = button.dataset.category; currentPackage = categoryDefaults[currentCategory];
@@ -102,6 +100,13 @@
   categoryTabs.forEach(function (button, index) {
     button.addEventListener('click', function () { selectCategory(button, false); });
     button.addEventListener('keydown', function (e) { var next; if (e.key === 'ArrowRight') next = (index + 1) % categoryTabs.length; if (e.key === 'ArrowLeft') next = (index + categoryTabs.length - 1) % categoryTabs.length; if (e.key === 'Home') next = 0; if (e.key === 'End') next = categoryTabs.length - 1; if (next !== undefined) { e.preventDefault(); selectCategory(categoryTabs[next], true); } });
+  });
+  qa('[data-guide-package]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var key = button.dataset.guidePackage;
+      if (!packages[key] || packages[key].category !== currentCategory) return;
+      currentPackage = key; renderPackage(false);
+    });
   });
   if (vehicleSize) vehicleSize.addEventListener('change', function () { renderPackage(true); });
   if (q('#package-options')) renderPackage(true);
@@ -121,85 +126,6 @@
   qa('[data-open-comparison]').forEach(function (link) {
     link.addEventListener('click', function () { var comparison = q('#package-comparison'); if (comparison) comparison.open = true; });
   });
-
-  // A same-composition image overlay supplies the wash demonstration. No customer photos are changed.
-  var studioMode = 'shine', rinseCanvas = q('#rinse-canvas'), rinseContext = rinseCanvas ? rinseCanvas.getContext('2d') : null;
-  var rinseSample = document.createElement('canvas'), rinseSampleContext = rinseSample.getContext('2d', { willReadFrequently: true });
-  var foamImage = new Image(), foamReady = false, rinseInitialized = false, rinsing = false, lastPoint = null, rinseStart = null, rinseMoves = 0, rinseFraction = 0;
-  var rinseCssWidth = 0, rinseCssHeight = 0, lastRinseSample = 0;
-  foamImage.onload = function () { foamReady = true; if (studioMode === 'rinse') resetRinse(); };
-  function fitFoam() {
-    if (!rinseCanvas || !rinseContext || !foamReady) return false;
-    var rect = rinseCanvas.getBoundingClientRect(); if (!rect.width || !rect.height) return false;
-    rinseCssWidth = rect.width; rinseCssHeight = rect.height;
-    var ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-    rinseCanvas.width = Math.round(rect.width * ratio); rinseCanvas.height = Math.round(rect.height * ratio);
-    var scale = Math.max(rinseCanvas.width / foamImage.width, rinseCanvas.height / foamImage.height);
-    var dw = foamImage.width * scale, dh = foamImage.height * scale;
-    // Match the CSS object-fit / object-position used by the clean base photograph.
-    var pos = window.innerWidth <= 640 ? .59 : window.innerWidth <= 900 ? .5 : .6;
-    rinseContext.globalCompositeOperation = 'source-over'; rinseContext.clearRect(0,0,rinseCanvas.width,rinseCanvas.height);
-    rinseContext.drawImage(foamImage, (rinseCanvas.width - dw) * pos, (rinseCanvas.height - dh) * .5, dw, dh);
-    return true;
-  }
-  function resetRinse() {
-    if (!fitFoam()) return;
-    rinseInitialized = true; rinsing = false; lastPoint = null; rinseFraction = 0; rinseMoves = 0; lastRinseSample = 0;
-    if (q('#rinse-hint')) q('#rinse-hint').style.opacity = '1';
-    if (q('#rinse-progress')) q('#rinse-progress').textContent = foamReady ? 'Ready to rinse' : 'Preparing the foam…';
-  }
-  function rinsePoint(event) { var r = rinseCanvas.getBoundingClientRect(); return { x: (event.clientX-r.left) / r.width * rinseCanvas.width, y: (event.clientY-r.top) / r.height * rinseCanvas.height }; }
-  function measureRinse() {
-    if (!rinseContext || !rinseSampleContext || !rinseCanvas.width || !rinseCanvas.height) return;
-    // Sample a small copy instead of reading every full-resolution canvas pixel during a swipe.
-    var sampleWidth = 96, sampleHeight = Math.max(1, Math.round(sampleWidth * rinseCanvas.height / rinseCanvas.width));
-    if (rinseSample.width !== sampleWidth || rinseSample.height !== sampleHeight) { rinseSample.width = sampleWidth; rinseSample.height = sampleHeight; }
-    rinseSampleContext.clearRect(0, 0, sampleWidth, sampleHeight);
-    rinseSampleContext.drawImage(rinseCanvas, 0, 0, sampleWidth, sampleHeight);
-    var pixels = rinseSampleContext.getImageData(0,0,sampleWidth,sampleHeight).data, total = 0, cleared = 0;
-    for (var i=3;i<pixels.length;i+=4) { total++; if (pixels[i] < 90) cleared++; }
-    rinseFraction = cleared / total;
-    q('#rinse-progress').textContent = rinseFraction > .9 ? 'Fresh blue. Fresh start.' : Math.round(rinseFraction * 100) + '% rinsed';
-    if (rinseFraction > .96) rinseContext.clearRect(0,0,rinseCanvas.width,rinseCanvas.height);
-  }
-  function paintRinse(event) {
-    if (!rinseContext || !foamReady) return;
-    var p = rinsePoint(event), radius = rinseCanvas.width * .065;
-    rinseContext.globalCompositeOperation = 'destination-out'; rinseContext.lineCap = 'round'; rinseContext.lineJoin = 'round'; rinseContext.lineWidth = radius*2;
-    rinseContext.beginPath(); if (lastPoint) { rinseContext.moveTo(lastPoint.x,lastPoint.y); rinseContext.lineTo(p.x,p.y); } else { rinseContext.moveTo(p.x,p.y); rinseContext.lineTo(p.x+.1,p.y+.1); } rinseContext.stroke(); lastPoint = p;
-    q('#rinse-hint').style.opacity='0'; rinseMoves++;
-    if (rinseMoves % 8 === 0 && event.timeStamp - lastRinseSample >= 100) { lastRinseSample = event.timeStamp; measureRinse(); }
-  }
-  if (rinseCanvas && rinseContext) {
-    rinseCanvas.addEventListener('pointerdown', function (e) { if (e.button !== 0 && e.pointerType === 'mouse') return; rinsing = true; lastPoint = null; rinseStart = { x:e.clientX, y:e.clientY, type:e.pointerType, decided:e.pointerType!=='touch' }; rinseCanvas.setPointerCapture(e.pointerId); if (e.pointerType !== 'touch') paintRinse(e); });
-    rinseCanvas.addEventListener('pointermove', function (e) { if (!rinsing) return; if (rinseStart && !rinseStart.decided) { var dx=Math.abs(e.clientX-rinseStart.x),dy=Math.abs(e.clientY-rinseStart.y); if (dx<8 && dy<8) return; if (dy>dx) { rinsing=false; return; } rinseStart.decided=true; } paintRinse(e); });
-    function endRinse(e) { if (rinsing) measureRinse(); rinsing = false; lastPoint=null; rinseStart=null; if (e && rinseCanvas.hasPointerCapture(e.pointerId)) rinseCanvas.releasePointerCapture(e.pointerId); }
-    rinseCanvas.addEventListener('pointerup',endRinse); rinseCanvas.addEventListener('pointercancel',endRinse);
-    q('#reset-rinse').addEventListener('click',resetRinse);
-    q('#rinse-all').addEventListener('click',function(){rinseContext.clearRect(0,0,rinseCanvas.width,rinseCanvas.height);rinseFraction=1;q('#rinse-progress').textContent='Fresh blue. Fresh start.';q('#rinse-hint').style.opacity='0';});
-    if (window.ResizeObserver) new ResizeObserver(function (entries) {
-      var rect = entries[0].contentRect;
-      if (studioMode==='rinse' && foamReady && rect.width && rect.height && (Math.abs(rect.width-rinseCssWidth) > .5 || Math.abs(rect.height-rinseCssHeight) > .5)) resetRinse();
-    }).observe(rinseCanvas);
-  }
-  function setStudio(mode) {
-    studioMode=mode;
-    qa('[data-studio]').forEach(function(b){var active=b.dataset.studio===mode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
-    qa('[data-studio-view]').forEach(function(v){var active=v.dataset.studioView===mode;v.hidden=!active;v.classList.toggle('active',active);});
-    if (mode==='rinse') { if (!foamImage.src) foamImage.src='assets/blue-coupe-foam.webp'; if (foamReady && !rinseInitialized) requestAnimationFrame(resetRinse); }
-    if (mode==='spin') { var c=q('#hero-canvas'); if (window.BubbleLaneHero && c) { var api=window.BubbleLaneHero.mount(c); if(api) requestAnimationFrame(api.render); } }
-    var note=q('.studio-note'); if(note) note.textContent=mode==='spin'?'Illustrative 3D coupe. Drag or use the arrows to explore.':mode==='rinse'?'A little wash-day fun. Swipe sideways on mobile, or choose Rinse all.':'Rinse, rotate, explore. Choose a mode above.';
-  }
-  qa('[data-studio]').forEach(function(button){button.addEventListener('click',function(){setStudio(button.dataset.studio);});});
-  qa('[data-rotate]').forEach(function(button){button.addEventListener('click',function(){var c=q('#hero-canvas');if(c)c.dispatchEvent(new CustomEvent('bubblelane:rotate',{detail:{delta:Number(button.dataset.rotate)}}));});});
-  if(q('#reset-car'))q('#reset-car').addEventListener('click',function(){var c=q('#hero-canvas');if(c)c.dispatchEvent(new CustomEvent('bubblelane:reset'));});
-  setStudio('shine');
-  var studioDisclosure=q('.studio-disclosure'), smallStudio=window.matchMedia('(max-width:900px)');
-  if (studioDisclosure && window.IntersectionObserver) new IntersectionObserver(function (entries) {
-    studioDisclosure.classList.toggle('is-offscreen', !entries[0].isIntersecting);
-  }).observe(studioDisclosure);
-  function syncStudioDisclosure(){if(studioDisclosure)studioDisclosure.open=!smallStudio.matches;}
-  syncStudioDisclosure(); smallStudio.addEventListener('change',syncStudioDisclosure);
 
   var views={front:{area:'Front interior',before:'assets/front-before.jpg',after:'assets/front-after.jpg',beforeAlt:'Driver seat and footwell before cleaning, with dirt and debris visible',afterAlt:'Driver area after cleaning, with vacuumed carpet and original seat',beforeSize:[1152,1536],afterSize:[1536,1152]},rear:{area:'Rear interior',before:'assets/rear-before.jpg',after:'assets/rear-after.jpg',beforeAlt:'Rear seat and rear footwell before cleaning, with dirt and debris visible',afterAlt:'Rear footwell after cleaning, photographed from a different angle between the seats',beforeSize:[1152,1536],afterSize:[1152,1536]}};
   qa('[data-view]').forEach(function(button){button.addEventListener('click',function(){var data=views[button.dataset.view];if(!data)return;['before','after'].forEach(function(type){var img=q('#'+type+'-photo'),link=q('#'+type+'-photo-link');img.src=data[type];img.alt=data[type+'Alt'];img.width=data[type+'Size'][0];img.height=data[type+'Size'][1];link.href=data[type];link.setAttribute('aria-label','Open original '+data.area.toLowerCase()+' '+type+' photo');});qa('[data-photo-area]').forEach(function(el){el.textContent=data.area;});qa('[data-view]').forEach(function(el){var active=el===button;el.classList.toggle('active',active);el.setAttribute('aria-pressed',String(active));});});});
