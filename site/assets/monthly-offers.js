@@ -3,40 +3,58 @@
   var root = document.querySelector('#monthly');
   var booking = window.BubbleLaneBooking;
   if (!root || !booking) return;
-  var monthlyService = root.querySelector('#monthly-service');
-  var monthlyVisits = root.querySelector('#monthly-visits');
   var offerService = root.querySelector('#offer-service');
+  var planButtons = Array.from(root.querySelectorAll('[data-monthly-plan]'));
+  var selectedPlan = 'Basic Monthly';
+  var plans = {
+    'Basic Monthly': { title: 'Basic Exterior', single: 999, benefits: 'Presoak, soft-cloth wash and power air dry. Up to one exterior wash per day.' },
+    'Ultimate Monthly': { title: 'Ultimate Exterior', single: 1999, benefits: 'Basic care plus underbody, triple foam, wheels, hand pre-scrub, towel dry and tire shine. Up to one exterior wash per day.' },
+    'Silver Monthly': { title: 'Silver Inside & Out', single: 3499, benefits: '4 visits per billing month. Ultimate wash, maintenance vacuum, inside glass, dash, towel dry and door jambs. Sedan pricing.' },
+    'Gold Monthly': { title: 'Gold Inside & Out', single: 4999, benefits: '4 visits per billing month. Silver care plus deep vacuum, air blow-out, vents, console, cup holders, panels and rubber-mat wash. Sedan pricing.' },
+    'Diamond Monthly': { title: 'Diamond Inside & Out', single: 6999, benefits: '4 visits per billing month. Gold care plus leather or vinyl seat wipe-down and protectant on compatible surfaces. Sedan pricing.' }
+  };
   function money(cents) { return '$' + (cents / 100).toFixed(2); }
-  function updateRoutine() {
-    var quote = booking.getQuote(monthlyService.value, '0');
-    var visits = Number(monthlyVisits.value);
-    if (quote.amount === null || ![2, 4, 6, 8].includes(visits)) return;
-    var total = money(quote.amount * visits);
-    root.querySelector('#monthly-regular-total').textContent = total;
-    root.querySelector('#monthly-regular-note').textContent = visits + ' ' + quote.service + ' visits at ' + money(quote.amount) + ' each' + (quote.kind === 'full' ? ' (sedan).' : '.');
-    root.querySelector('#monthly-request').setAttribute('data-plan-interest', quote.service + ' · about ' + visits + ' visits per month; regular pay-per-visit comparison ' + total + (quote.kind === 'full' ? ' for a sedan.' : '.'));
+  function updatePlan() {
+    var quote = booking.getQuote(selectedPlan, '0', 'BUBBLE20');
+    var plan = plans[selectedPlan];
+    if (!plan || quote.amount === null) return;
+    planButtons.forEach(function (button) { button.setAttribute('aria-pressed', String(button.dataset.monthlyPlan === selectedPlan)); });
+    root.querySelector('#monthly-selected-name').textContent = plan.title;
+    root.querySelector('#monthly-benefits').textContent = plan.benefits;
+    root.querySelector('#monthly-first-price').textContent = money(quote.amount);
+    root.querySelector('#monthly-renewal-price').textContent = quote.renewalDisplay;
+    root.querySelector('#monthly-saving').textContent = 'Save ' + money(quote.discount) + ' on your first month.';
+    root.querySelector('#monthly-value-note').textContent = 'At 4 visits, save ' + money(plan.single * 4 - quote.regularAmount) + ' versus paying per wash' + (selectedPlan === 'Basic Monthly' || selectedPlan === 'Ultimate Monthly' ? '.' : ' (sedan).');
+    var request = root.querySelector('#monthly-request');
+    request.dataset.request = selectedPlan;
+    request.textContent = 'Choose ' + plan.title;
   }
   function updateOffer() {
-    var quote = booking.getQuote(offerService.value, '0', 'BUBBLE20');
-    root.querySelector('#offer-regular-price').textContent = money(quote.regularAmount);
-    root.querySelector('#offer-price').textContent = money(quote.amount);
-    root.querySelector('#offer-savings').textContent = 'Save ' + money(quote.discount);
+    var quote = booking.getQuote(offerService.value, '0', 'BUBBLE10');
+    var starting = quote.kind === 'detail';
+    root.querySelector('#offer-regular-price').textContent = (starting ? 'From ' : '') + money(quote.regularAmount);
+    root.querySelector('#offer-price').textContent = (starting ? 'From ' : '') + money(quote.amount);
+    root.querySelector('#offer-savings').textContent = 'Save ' + money(quote.discount) + (starting ? ' on base price' : '');
+    root.querySelector('#offer-vehicle-note').textContent = starting ? 'Starting-price example. Your final detailing scope and price are agreed before work.' : quote.kind === 'express' ? 'Exterior wash. No full-service vehicle-size supplement.' : 'Sedan example. The booking form adjusts for your vehicle size.';
     root.querySelector('#use-first-visit-offer').setAttribute('data-request', quote.service);
   }
-  monthlyService.addEventListener('change', updateRoutine);
-  monthlyVisits.addEventListener('change', updateRoutine);
+  planButtons.forEach(function (button) { button.addEventListener('click', function () { selectedPlan = button.dataset.monthlyPlan; updatePlan(); }); });
   offerService.addEventListener('change', updateOffer);
-  root.querySelector('#copy-offer-code').addEventListener('click', async function () {
-    var status = root.querySelector('#offer-copy-status');
-    try {
-      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('Clipboard unavailable');
-      await navigator.clipboard.writeText('BUBBLE20');
-      status.textContent = 'BUBBLE20 copied. Mention it before your first visit.';
-    } catch (_) {
-      status.textContent = 'Your code is BUBBLE20. Use the offer button or show this code at the spa.';
-    }
-  });
-  updateRoutine();
+  function attachCopy(buttonId, statusId, code, label) {
+    root.querySelector(buttonId).addEventListener('click', async function () {
+      var status = root.querySelector(statusId);
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(code);
+        status.textContent = code + ' copied. ' + label;
+      } catch (_) {
+        status.textContent = 'Your code is ' + code + '. Show this code at the spa or use the offer button.';
+      }
+    });
+  }
+  attachCopy('#copy-offer-code', '#offer-copy-status', 'BUBBLE10', 'Use it on your first wash or detail.');
+  attachCopy('#copy-monthly-code', '#monthly-copy-status', 'BUBBLE20', 'Use it when you activate your first membership.');
+  updatePlan();
   updateOffer();
 
   // A finite highlight along the card edge; all content stays stationary.

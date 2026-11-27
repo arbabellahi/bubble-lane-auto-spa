@@ -4,7 +4,10 @@
     'Basic Express': { price: 999, kind: 'express' }, 'Ultimate Express': { price: 1999, kind: 'express' },
     'Silver': { price: 3499, kind: 'full' }, 'Gold': { price: 4999, kind: 'full' }, 'Diamond': { price: 6999, kind: 'full' },
     'Full Detail': { price: 24999, kind: 'detail' }, 'Hand Wash': { price: null, kind: 'quote' },
-    'Monthly passes': { price: null, kind: 'quote' }, 'Dealer / fleet care': { price: null, kind: 'quote' }, 'Not sure yet': { price: null, kind: 'quote' }
+    'Basic Monthly': { price: 1999, kind: 'monthly', category: 'exterior' }, 'Ultimate Monthly': { price: 3499, kind: 'monthly', category: 'exterior' },
+    'Silver Monthly': { price: 8999, kind: 'monthly', category: 'inside-out' }, 'Gold Monthly': { price: 12999, kind: 'monthly', category: 'inside-out' }, 'Diamond Monthly': { price: 17999, kind: 'monthly', category: 'inside-out' },
+    'Window Tint': { price: null, kind: 'inquiry' }, 'Ceramic Coating': { price: null, kind: 'inquiry' }, 'Paint Protection Film': { price: null, kind: 'inquiry' }, 'Remote Starter': { price: null, kind: 'inquiry' }, 'Engine Wash': { price: null, kind: 'inquiry' },
+    'Monthly passes': { price: null, kind: 'inquiry' }, 'Dealer / fleet care': { price: null, kind: 'inquiry' }, 'Not sure yet': { price: null, kind: 'help' }
   };
   var sizes = { '0': { label: 'Sedan', supplement: 0 }, '499': { label: 'SUV / crossover', supplement: 499 }, '999': { label: '3-row / pickup / van', supplement: 999 } };
   var windows = { flexible: 'Flexible', morning: '10am–12pm', afternoon: '12pm–3pm', late: '3pm–6pm' };
@@ -13,34 +16,56 @@
   function money(cents) { return '$' + (cents / 100).toFixed(2); }
   function serviceName(value) { return owns(services, value) ? value : 'Not sure yet'; }
   function vehicleSize(value) { return owns(sizes, String(value)) ? sizes[String(value)] : sizes['0']; }
+  function couponsForService(service) {
+    var kind = services[serviceName(service)].kind;
+    return kind === 'monthly' ? ['BUBBLE20'] : ['full', 'express', 'detail'].includes(kind) ? ['BUBBLE10'] : [];
+  }
   function getQuote(service, size, coupon) {
     var name = serviceName(service), data = services[name], vehicle = vehicleSize(size);
     var regularAmount = data.price === null ? null : data.price + (data.kind === 'full' ? vehicle.supplement : 0);
     var code = clean(coupon).toUpperCase();
-    var couponError = code && code !== 'BUBBLE20' ? 'That offer code is not available.' : code && data.kind !== 'full' ? 'BUBBLE20 applies to a first Silver, Gold or Diamond visit.' : '';
-    var discount = code === 'BUBBLE20' && !couponError ? Math.round(regularAmount * 20 / 100) : 0;
+    var eligibleCoupons = couponsForService(name), eligibleCoupon = eligibleCoupons[0] || '';
+    var couponError = code && !['BUBBLE20', 'BUBBLE10'].includes(code) ? 'Choose one available offer code. Offers cannot be combined.' :
+      code && !eligibleCoupons.includes(code) ? code === 'BUBBLE20' ? 'BUBBLE20 applies only to the first month of a monthly membership.' : 'BUBBLE10 applies only to a first single-visit wash or Full Detail.' : '';
+    var percent = code === 'BUBBLE20' ? 20 : code === 'BUBBLE10' ? 10 : 0;
+    var discount = code && !couponError ? Math.round(regularAmount * percent / 100) : 0;
     var amount = regularAmount === null ? null : regularAmount - discount;
-    var display = amount === null ? 'Ask for a quote' : (data.kind === 'detail' ? 'From ' : '') + money(amount);
-    var qualifier, summary, scope;
+    var isStartingPrice = data.kind === 'detail' || data.category === 'inside-out' && vehicle.supplement !== 0;
+    var sizeQualification = data.category === 'inside-out' && vehicle.supplement !== 0 ? 'Sedan starting rate shown. Your vehicle’s monthly rate is confirmed at signup.' : '';
+    var display = amount === null ? data.kind === 'quote' ? 'Ask for a quote' : name === 'Monthly passes' ? 'Choose a monthly plan' : name === 'Dealer / fleet care' ? 'Business care inquiry' : data.kind === 'inquiry' ? 'Service details at the spa' : 'We’ll help you choose' : (isStartingPrice ? 'From ' : '') + money(amount);
+    var qualifier, summary, scope, renewalDisplay = '', planAllowance = '', planTerms = '', period = data.kind === 'monthly' ? 'month' : 'visit';
     if (data.kind === 'full') {
       qualifier = vehicle.label + ' · non-member price'; summary = 'Estimated menu total: ' + money(amount) + ' per visit (non-member)';
-      scope = 'Maintenance cleaning. Extraction, stains and heavy soil quoted separately.';
+      scope = 'Maintenance cleaning. Additional care is priced and approved before work begins.';
     } else if (data.kind === 'express') {
       qualifier = 'Exterior wash · per visit'; summary = 'Menu price: ' + money(amount) + ' per visit';
       scope = 'Exterior service. Inside & out care is a separate package.';
     } else if (data.kind === 'detail') {
       qualifier = 'Starting price · by appointment'; summary = 'Full Detail starting price: from ' + money(amount);
       scope = 'Final price and scope depend on your vehicle and condition.';
+    } else if (data.kind === 'monthly') {
+      display += discount ? ' first month' : '/month';
+      qualifier = (data.category === 'inside-out' ? 'Inside & out · ' + (isStartingPrice ? 'starting sedan rate' : 'sedan rate') : 'Exterior wash membership') + (discount ? ' · first-month offer' : '');
+      renewalDisplay = discount ? 'Then ' + (isStartingPrice ? 'from ' : '') + money(regularAmount) + '/month' : '';
+      summary = discount ? name + ': ' + display + ' with BUBBLE20; then ' + (isStartingPrice ? 'from ' : '') + money(regularAmount) + '/month.' : name + ': ' + display + '.';
+      planAllowance = data.category === 'inside-out' ? '4 inside & out visits per billing month · max 1 per day · no rollover' : 'Unlimited exterior washes · max 1 per day';
+      planTerms = planAllowance + '. One vehicle. Renews monthly after activation until canceled.';
+      scope = planTerms + ' ' + (sizeQualification ? sizeQualification + ' ' : '') + 'Eligibility, activation and payment are confirmed at the spa. This request does not activate a membership.';
+    } else if (data.kind === 'quote') {
+      qualifier = 'Hand wash · tailored to your vehicle'; summary = 'Hand Wash: ask for a quote';
+      scope = 'Our team confirms the hand wash scope and price before work begins.';
     } else {
-      qualifier = 'Personalized for your needs'; summary = 'Price: to be quoted by our team';
-      scope = name === 'Monthly passes' ? 'Our team will explain the options, prices and plan terms.' : 'Our team confirms the service, scope and price.';
+      qualifier = name === 'Monthly passes' ? 'Select a priced monthly plan' : name === 'Dealer / fleet care' ? 'For your business vehicles' : data.kind === 'inquiry' ? 'By appointment' : 'Service guidance';
+      summary = display;
+      scope = name === 'Monthly passes' ? 'Choose Basic, Ultimate, Silver, Gold or Diamond Monthly to see the plan price and included visits.' : name === 'Dealer / fleet care' ? 'Tell us about your vehicles and care needs. Our team will help arrange business service.' : data.kind === 'inquiry' ? 'Tell us about your vehicle. Our team confirms service details, pricing and appointment availability at the spa.' : 'Our team will help you choose a service from the menu.';
     }
-    if (discount) {
-      qualifier = vehicle.label + ' · first-visit offer estimate';
-      summary = 'First-visit estimate: ' + money(amount) + ' with BUBBLE20. Regular ' + money(regularAmount) + '; save ' + money(discount) + '.';
-      scope = 'First-visit eligibility confirmed at the spa. Add-ons and extra care are separate.';
+    if (discount && data.kind !== 'monthly') {
+      var offerVisit = 'First wash or detail';
+      qualifier = (isStartingPrice ? 'Starting price' : vehicle.label) + ' · ' + offerVisit.toLowerCase() + ' offer';
+      summary = offerVisit + ' estimate: ' + display + ' with ' + code + '. Regular ' + (isStartingPrice ? 'from ' : '') + money(regularAmount) + '; save ' + money(discount) + '.';
+      scope = 'Offer eligibility is confirmed at the spa. ' + (data.kind === 'detail' ? 'Final detail pricing depends on your vehicle and condition. ' : '') + 'Add-ons and extra care are separate. One offer per visit.';
     }
-    return { service: name, kind: data.kind, amount: amount, regularAmount: regularAmount, discount: discount, coupon: discount ? code : '', couponError: couponError, display: display, qualifier: qualifier, summary: summary, scope: scope, sizeLabel: vehicle.label, supplement: data.kind === 'full' ? vehicle.supplement : 0 };
+    return { service: name, kind: data.kind, amount: amount, regularAmount: regularAmount, discount: discount, coupon: discount ? code : '', couponError: couponError, eligibleCoupon: eligibleCoupon, eligibleCoupons: eligibleCoupons, display: display, qualifier: qualifier, summary: summary, scope: scope, renewalDisplay: renewalDisplay, period: period, isStartingPrice: isStartingPrice, sizeQualification: sizeQualification, planAllowance: planAllowance, planTerms: planTerms, sizeLabel: vehicle.label, supplement: data.kind === 'full' ? vehicle.supplement : 0 };
   }
   function chicagoDay(now) {
     var parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now || new Date()), values = {};
@@ -122,16 +147,17 @@
   var backButton = document.querySelector('#booking-back'), nextButton = document.querySelector('#booking-next'), actions = dialog.querySelector('.booking-actions'), finalHelp = document.querySelector('#booking-send-help');
   var status = document.querySelector('#form-status'), successPanel = document.querySelector('#booking-success'), newRequestButton = document.querySelector('#booking-new-request');
   var opener = null, savedOverflow = '', currentStep = 0, submissionState = 'idle', requestReference = '', requestSignature = '', acceptedData = null;
-  var monthlyInterest = '', removedCoupon = false;
+  var monthlyInterest = '', removedCoupon = '';
   if (!steps.length) return;
   form.noValidate = true;
   function fieldValue(name) { var field = form.elements.namedItem(name); return field && typeof field.value === 'string' ? clean(field.value) : ''; }
   function collect() {
     var service = serviceName(serviceSelect.value), notes = fieldValue('notes');
     if (service === 'Monthly passes' && monthlyInterest) notes = 'Monthly plan interest: ' + monthlyInterest + (notes ? '\n' + notes : '');
-    return { service: service, size: sizeSelect ? sizeSelect.value : '0', vehicle: fieldValue('vehicle'), date: fieldValue('preferred_date'), window: fieldValue('preferred_time'), name: fieldValue('name'), phone: fieldValue('phone'), email: fieldValue('email'), notes: notes, honey: fieldValue('_honey'), coupon: couponInput && couponInput.checked && services[service].kind === 'full' ? 'BUBBLE20' : '' };
+    return { service: service, size: sizeSelect ? sizeSelect.value : '0', vehicle: fieldValue('vehicle'), date: fieldValue('preferred_date'), window: fieldValue('preferred_time'), name: fieldValue('name'), phone: fieldValue('phone'), email: fieldValue('email'), notes: notes, honey: fieldValue('_honey'), coupon: couponInput ? clean(couponInput.value).toUpperCase() : '' };
   }
   function write(selector, value) { var node = dialog.querySelector(selector); if (node) node.textContent = value; }
+  function writeOptional(selector, value) { var node = dialog.querySelector(selector); if (node) { node.textContent = value; node.hidden = !value; } }
   function feedback(message, error) {
     if (!status) return;
     status.setAttribute('role', error ? 'alert' : 'status');
@@ -144,24 +170,36 @@
     submissionState = 'idle'; feedback('', false);
   }
   function updateEstimate() {
-    var eligible = services[serviceName(serviceSelect.value)].kind === 'full';
-    if (!eligible && couponInput && couponInput.checked) { couponInput.checked = false; removedCoupon = true; }
-    if (couponRow) couponRow.hidden = !eligible;
-    var quote = getQuote(serviceSelect.value, sizeSelect ? sizeSelect.value : '0', couponInput && couponInput.checked ? 'BUBBLE20' : '');
+    var eligibleCoupons = couponsForService(serviceSelect.value), isMonthly = eligibleCoupons.includes('BUBBLE20');
+    if (couponInput) {
+      var selectedCoupon = clean(couponInput.value).toUpperCase();
+      if (selectedCoupon && !eligibleCoupons.includes(selectedCoupon)) { couponInput.value = ''; removedCoupon = selectedCoupon; }
+      Array.from(couponInput.options || []).forEach(function (option) {
+        var unavailable = !!option.value && !eligibleCoupons.includes(option.value);
+        option.hidden = unavailable; option.disabled = unavailable;
+      });
+    }
+    if (couponRow) couponRow.hidden = !eligibleCoupons.length;
+    write('#request-coupon-label', isMonthly ? 'New-member offer' : 'First wash or detail offer');
+    write('#request-coupon-help', isMonthly ? 'BUBBLE20 takes 20% off your first month. The regular monthly rate applies afterward. Eligibility and activation are confirmed at the spa.' : 'BUBBLE10 takes 10% off your first Express, Silver, Gold or Diamond wash, or Full Detail. Excludes hand washes, add-ons and other offers. Eligibility is confirmed at the spa.');
+    var quote = getQuote(serviceSelect.value, sizeSelect ? sizeSelect.value : '0', couponInput ? couponInput.value : '');
     write('#request-estimate-price', quote.display); write('#request-estimate-label', quote.qualifier); write('#request-estimate-scope', quote.scope);
-    var offer = dialog.querySelector('#request-offer-summary');
-    if (offer) { offer.textContent = quote.discount ? 'BUBBLE20 · regular ' + money(quote.regularAmount) + ' · save ' + money(quote.discount) : removedCoupon && !eligible ? 'BUBBLE20 does not apply to this service. The regular estimate is shown.' : ''; offer.hidden = !offer.textContent; }
+    var offerSummary = quote.discount ? quote.coupon + (isMonthly ? ' · 20% off your first month' : ' · 10% off your first wash or detail') : removedCoupon ? removedCoupon + ' was removed after the service changed. ' + (quote.amount === null ? '' : 'The regular price is shown. ') + (eligibleCoupons.length ? 'Select an eligible offer above if you qualify.' : '') : '';
+    writeOptional('#request-offer-summary', quote.couponError || offerSummary);
+    writeOptional('#request-renewal-summary', quote.renewalDisplay);
     var plan = dialog.querySelector('#request-monthly-summary');
     if (plan) { plan.textContent = monthlyInterest; plan.hidden = serviceSelect.value !== 'Monthly passes' || !monthlyInterest; }
     var estimate = dialog.querySelector('#request-estimate'); if (estimate) estimate.classList.toggle('is-quote', quote.amount === null);
-    if (sizeSelect) Array.from(sizeSelect.options).forEach(function (option) { var size = vehicleSize(option.value); option.textContent = size.label + (quote.kind === 'full' ? size.supplement ? ' · +' + money(size.supplement) : ' · base price' : ''); });
+    if (sizeSelect) Array.from(sizeSelect.options).forEach(function (option) { var size = vehicleSize(option.value); option.textContent = size.label + (quote.kind === 'full' ? size.supplement ? ' · +' + money(size.supplement) : ' · base price' : services[quote.service].category === 'inside-out' ? size.supplement ? ' · rate at signup' : ' · listed rate' : ''); });
     updateReview();
   }
   function updateReview() {
     var data = collect(), quote = getQuote(data.service, data.size, data.coupon), validDate = !validatePreferredDate(data.date, chicagoDay());
     write('#booking-review-service', quote.service); write('#booking-review-vehicle', (data.vehicle ? data.vehicle + ' · ' : '') + quote.sizeLabel);
     write('#booking-review-time', (validDate ? readableDate(data.date) : 'Choose a valid date') + ' · ' + timeWindow(data.window));
-    write('#booking-review-price', quote.display); write('#booking-review-qualifier', quote.discount ? 'BUBBLE20 · save ' + money(quote.discount) + ' · eligibility confirmed at check-in' : quote.kind === 'full' ? 'Non-member estimate · extra care quoted separately' : quote.qualifier);
+    var qualifier = quote.kind === 'monthly' ? (quote.discount ? 'BUBBLE20 · first-month offer. ' : '') + quote.planTerms + ' ' + (quote.sizeQualification ? quote.sizeQualification + ' ' : '') + 'Activation and payment at the spa.' : quote.discount ? quote.coupon + ' · 10% off your first wash or detail · eligibility confirmed at the spa' : quote.kind === 'full' ? 'Non-member estimate · additional care priced separately' : quote.qualifier;
+    write('#booking-review-price', quote.display); write('#booking-review-qualifier', qualifier);
+    writeOptional('#booking-review-renewal', quote.renewalDisplay);
   }
   function updateSubmitButton() {
     if (!nextButton) return;
@@ -199,8 +237,10 @@
     write('#booking-success-service', quote.service + ' · ' + quote.display);
     write('#booking-success-vehicle', acceptedData.vehicle + ' · ' + quote.sizeLabel);
     write('#booking-success-time', readableDate(acceptedData.date) + ' · ' + timeWindow(acceptedData.window) + ' (Chicago time)');
-    var successOffer = dialog.querySelector('#booking-success-offer');
-    if (successOffer) { successOffer.textContent = quote.discount ? 'BUBBLE20 included in your request. Save ' + money(quote.discount) + ' from the regular ' + money(quote.regularAmount) + '. Staff confirms first-visit eligibility at check-in.' : ''; successOffer.hidden = !quote.discount; }
+    var successOffer = quote.discount ? quote.coupon + ' included in your request: ' + (quote.kind === 'monthly' ? '20% off your first membership month.' : '10% off your first wash or detail. Staff confirms first-visit eligibility at the spa.') : '';
+    if (quote.kind === 'monthly') successOffer += (successOffer ? ' ' : '') + quote.planTerms + ' ' + (quote.sizeQualification ? quote.sizeQualification + ' ' : '') + 'Your membership is not activated yet. Eligibility, activation and payment are confirmed at the spa.';
+    writeOptional('#booking-success-offer', successOffer);
+    writeOptional('#booking-success-renewal', quote.renewalDisplay);
     if (focus && dialog.open) { var heading = dialog.querySelector('#booking-success-heading'); if (heading) heading.focus({ preventScroll: true }); dialog.scrollTop = 0; }
   }
   function refreshDateMinimum() { if (dateInput) dateInput.min = chicagoDay(); }
@@ -226,9 +266,13 @@
       var requested = clean(trigger.getAttribute('data-request'));
       if (!owns(services, requested)) { var currentTitle = document.querySelector('#package-title'); requested = currentTitle && owns(services, currentTitle.textContent.trim()) ? currentTitle.textContent.trim() : 'Not sure yet'; }
       serviceSelect.value = requested;
-      if (couponInput && trigger.getAttribute('data-coupon') === 'BUBBLE20') couponInput.checked = true;
+      removedCoupon = '';
+      var requestedCoupon = clean(trigger.getAttribute('data-coupon')).toUpperCase();
+      if (couponInput && requestedCoupon) {
+        if (couponsForService(requested).includes(requestedCoupon)) couponInput.value = requestedCoupon;
+        else { couponInput.value = ''; removedCoupon = requestedCoupon; }
+      }
       monthlyInterest = requested === 'Monthly passes' ? clean(trigger.getAttribute('data-plan-interest')) : '';
-      removedCoupon = false;
       if (services[requested].kind === 'full' && sizeSelect) { var menuSize = document.querySelector('#vehicle-size'); var inheritedSize = trigger.getAttribute('data-request-size') || (menuSize ? menuSize.value : sizeSelect.value); sizeSelect.value = owns(sizes, inheritedSize) ? inheritedSize : '0'; }
       clearFeedback(); Array.from(form.querySelectorAll('input, select, textarea')).forEach(function (field) { field.setCustomValidity(''); });
       refreshDateMinimum(); updateEstimate(); showStep(0, false);
@@ -248,7 +292,7 @@
   if (backButton) backButton.addEventListener('click', function () { if (submissionState === 'pending' || submissionState === 'accepted') return; clearFeedback(); showStep(currentStep - 1, true); });
   serviceSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); });
   if (sizeSelect) sizeSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); });
-  if (couponInput) couponInput.addEventListener('change', function () { removedCoupon = false; clearFeedback(); updateEstimate(); });
+  if (couponInput) couponInput.addEventListener('change', function () { removedCoupon = ''; clearFeedback(); updateEstimate(); });
   form.addEventListener('input', function (event) { if (event.target && typeof event.target.setCustomValidity === 'function') event.target.setCustomValidity(''); clearFeedback(); if (currentStep === steps.length - 1) updateReview(); });
   if (dateInput) dateInput.addEventListener('change', function () { dateInput.setCustomValidity(validatePreferredDate(dateInput.value, chicagoDay())); updateReview(); });
   if (timeSelect) timeSelect.addEventListener('change', updateReview);
@@ -275,7 +319,7 @@
   if (newRequestButton) newRequestButton.addEventListener('click', function () {
     if (submissionState !== 'accepted') return;
     submissionState = 'idle'; acceptedData = null; requestReference = ''; requestSignature = '';
-    form.reset(); monthlyInterest = ''; removedCoupon = false; setPending(false); clearFeedback(); refreshDateMinimum(); updateEstimate(); showStep(0, true);
+    form.reset(); monthlyInterest = ''; removedCoupon = ''; setPending(false); clearFeedback(); refreshDateMinimum(); updateEstimate(); showStep(0, true);
   });
   refreshDateMinimum(); updateEstimate(); showStep(0, false);
 }());

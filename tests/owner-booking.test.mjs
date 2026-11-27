@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { checkCSRF, csrfToken, requireOwner, sameOrigin } from '../server/security.ts';
 import { validateBooking } from '../server/bookings.ts';
 import { imageInfo } from '../server/photos.ts';
@@ -23,6 +24,11 @@ const rawHook = registerHooks({
 });
 const { handleRequest } = await import('../server/app.ts');
 rawHook.deregister();
+
+// Exercise the production browser calculator alongside server validation without a DOM or network.
+const bookingClient = { exports: {} };
+runInNewContext(readFileSync(new URL('../site/assets/request-flow.js', import.meta.url), 'utf8'), { module: bookingClient });
+const { getQuote } = bookingClient.exports;
 
 const ORIGIN = 'https://bubblelaneautospa.com';
 const migrationRoot = new URL('../drizzle/', import.meta.url);
@@ -110,6 +116,37 @@ function booking(overrides = {}) {
   };
 }
 
+const dollars = cents => '$' + (cents / 100).toFixed(2);
+// Fixed cent values cover all eligible services and vehicle sizes; totals are not derived from application helpers.
+const singleVisitOfferCases = [
+  ['Basic Express', '0', 999, 100, 899],
+  ['Basic Express', '499', 999, 100, 899],
+  ['Basic Express', '999', 999, 100, 899],
+  ['Ultimate Express', '0', 1999, 200, 1799],
+  ['Ultimate Express', '499', 1999, 200, 1799],
+  ['Ultimate Express', '999', 1999, 200, 1799],
+  ['Silver', '0', 3499, 350, 3149],
+  ['Silver', '499', 3998, 400, 3598],
+  ['Silver', '999', 4498, 450, 4048],
+  ['Gold', '0', 4999, 500, 4499],
+  ['Gold', '499', 5498, 550, 4948],
+  ['Gold', '999', 5998, 600, 5398],
+  ['Diamond', '0', 6999, 700, 6299],
+  ['Diamond', '499', 7498, 750, 6748],
+  ['Diamond', '999', 7998, 800, 7198],
+  ['Full Detail', '0', 24999, 2500, 22499],
+  ['Full Detail', '499', 24999, 2500, 22499],
+  ['Full Detail', '999', 24999, 2500, 22499],
+];
+const monthlyOfferCases = [
+  ['Basic Monthly', 1999, 400, 1599, 'exterior'],
+  ['Ultimate Monthly', 3499, 700, 2799, 'exterior'],
+  ['Silver Monthly', 8999, 1800, 7199, 'inside-out'],
+  ['Gold Monthly', 12999, 2600, 10399, 'inside-out'],
+  ['Diamond Monthly', 17999, 3600, 14399, 'inside-out'],
+];
+const appointmentServices = ['Window Tint', 'Ceramic Coating', 'Paint Protection Film', 'Remote Starter', 'Engine Wash'];
+
 test('verified custom-domain aliases work after dispatch normalization while foreign origins remain blocked', () => {
   for (const origin of ['https://bubblelaneautospa.com', 'https://www.bubblelaneautospa.com', 'https://bubble-lane-auto-spa.browneucalyptus8.chatgpt.site']) {
     assert.doesNotThrow(() => sameOrigin(request('/api/bookings', {method:'POST', origin})));
@@ -156,6 +193,28 @@ test('server prices preserve Gold SUV, detail starting price and express size ru
   assert.throws(() => validateBooking(booking({ service: '__proto__' }), '2026-11-25'));
 });
 
+test('Hand Wash alone needs a quote while other unpriced requests retain truthful inquiry labels', () => {
+  const labels = {
+    'Hand Wash': 'Quote needed',
+    'Monthly passes': 'Choose a monthly plan',
+    'Dealer / fleet care': 'Business care inquiry',
+    'Not sure yet': 'We’ll help you choose',
+  };
+  for (const [service, label] of Object.entries(labels)) {
+    const result = validateBooking(booking({ service }), '2026-11-25');
+    assert.equal(result.menuEstimate, label);
+    if (service !== 'Hand Wash') assert.equal(getQuote(service, '499').display, label);
+  }
+  for (const service of appointmentServices) {
+    assert.equal(validateBooking(booking({ service }), '2026-11-25').menuEstimate, 'Appointment care inquiry');
+    const quote = getQuote(service, '499');
+    assert.equal(quote.service, service);
+    assert.equal(quote.kind, 'inquiry');
+    assert.equal(quote.amount, null);
+    assert.doesNotMatch(quote.display, /quote/i);
+  }
+});
+
 test('blank coupon preserves existing booking values and shape exactly', () => {
   const expected = validateBooking(booking({ notes: 'Please call before arrival.' }), '2026-11-25');
   for (const coupon of ['', '   ']) {
@@ -166,44 +225,105 @@ test('blank coupon preserves existing booking values and shape exactly', () => {
   assert.equal(Object.hasOwn(expected, 'coupon'), false);
 });
 
-test('BUBBLE20 uses authoritative package prices and size supplements with cent rounding', () => {
-  const cases = [
-    ['Silver', '0', '$34.99', '$7.00', '$27.99'],
-    ['Silver', '499', '$39.98', '$8.00', '$31.98'],
-    ['Silver', '999', '$44.98', '$9.00', '$35.98'],
-    ['Gold', '0', '$49.99', '$10.00', '$39.99'],
-    ['Gold', '499', '$54.98', '$11.00', '$43.98'],
-    ['Gold', '999', '$59.98', '$12.00', '$47.98'],
-    ['Diamond', '0', '$69.99', '$14.00', '$55.99'],
-    ['Diamond', '499', '$74.98', '$15.00', '$59.98'],
-    ['Diamond', '999', '$79.98', '$16.00', '$63.98'],
-  ];
-  for (const [service, size, regular, discount, final] of cases) {
-    const result = validateBooking(booking({ service, size, coupon: '  bubble20  ', notes: 'Clean the mats.',
+test('BUBBLE10 browser and server prices agree for first wash or detail visits with cent rounding', () => {
+  for (const [service, size, regular, discount, final] of singleVisitOfferCases) {
+    const startingPrice = service === 'Full Detail';
+    const result = validateBooking(booking({ service, size, coupon: '  bubble10  ', notes: 'Clean the mats.',
       price: 1, discount: 999999, menu_estimate: '$0.01' }), '2026-11-25');
-    assert.equal(result.menuEstimate, `${final} with BUBBLE20 (regular ${regular}; save ${discount})`);
-    assert.ok(result.notes.startsWith('Clean the mats.\n\nBUBBLE20 first-visit 20% offer'));
-    assert.ok(result.notes.includes(`regular ${regular}; discount ${discount}; estimated total ${final}`));
+    assert.equal(result.menuEstimate, `${startingPrice ? 'From ' : ''}${dollars(final)} with BUBBLE10 (regular ${startingPrice ? 'from ' : ''}${dollars(regular)}; save ${dollars(discount)})`);
+    assert.ok(result.notes.startsWith('Clean the mats.\n\nBUBBLE10 first-visit wash or detail 10% offer'));
+    assert.ok(result.notes.includes(`regular ${startingPrice ? 'from ' : ''}${dollars(regular)}; discount ${dollars(discount)}; estimated total ${startingPrice ? 'from ' : ''}${dollars(final)}`));
     assert.match(result.notes, /excludes add-ons/);
     assert.match(result.notes, /Staff confirms first-visit eligibility at check-in at the spa/);
+    assert.match(result.notes, /Offers cannot be combined/);
+    assert.match(result.notes, /Google reviews and photos are optional and are never required for a discount/);
+    assert.doesNotMatch(result.notes, /return-visit|BUBBLE15/);
+    if (startingPrice) assert.match(result.notes, /starting price; staff confirms final detail scope and price/);
+    assert.equal(validateBooking(booking({ service, size }), '2026-11-25').menuEstimate, `${startingPrice ? 'From ' : ''}${dollars(regular)}`);
+    const quote = getQuote(service, size, ' bubble10 ');
+    assert.equal(quote.regularAmount, regular);
+    assert.equal(quote.discount, discount);
+    assert.equal(quote.amount, final);
+    assert.equal(quote.coupon, 'BUBBLE10');
+    assert.equal(quote.couponError, '');
+    assert.equal(quote.isStartingPrice, startingPrice);
+    assert.equal(getQuote(service, size).amount, regular);
+  }
+});
+
+test('BUBBLE20 covers all five first months and qualifies larger Inside & Out rates without adding daily size fees', () => {
+  for (const [service, regular, discount, final, plan] of monthlyOfferCases) {
+    for (const size of ['0', '499', '999']) {
+      const largerMonthly = plan === 'inside-out' && size !== '0';
+      const ordinary = validateBooking(booking({ service, size, notes: 'Please explain my plan.' }), '2026-11-25');
+      assert.equal(ordinary.menuEstimate, `${largerMonthly ? 'From ' : ''}${dollars(regular)}/month`);
+      assert.ok(ordinary.notes.startsWith('Please explain my plan.\n\nMembership plan: ' + service));
+      assert.deepEqual(validateBooking(booking({ service, size, notes: 'Please explain my plan.', coupon: ' ' }), '2026-11-25'), ordinary);
+      const result = validateBooking(booking({ service, size, coupon: '  bubble20  ', notes: 'Please explain my plan.',
+        price: 1, discount: 999999, menu_estimate: '$0.01', monthly_rate: 1 }), '2026-11-25');
+      assert.equal(result.menuEstimate, `${largerMonthly ? 'From ' : ''}${dollars(final)} first month with BUBBLE20; then ${largerMonthly ? 'from ' : ''}${dollars(regular)}/month`);
+      assert.ok(result.notes.startsWith('Please explain my plan.\n\nBUBBLE20 new-member first-month 20% offer'));
+      assert.ok(result.notes.includes(`first-month savings ${dollars(discount)}${largerMonthly ? ' on the sedan base rate' : ''}; first-month estimate ${largerMonthly ? 'from ' : ''}${dollars(final)}`));
+      assert.ok(result.notes.includes(`After the first month, the regular ${largerMonthly ? 'sedan base ' : ''}rate is ${dollars(regular)}/month`));
+      assert.match(result.notes, /Staff confirms new-member eligibility and plan details at the spa/);
+      assert.match(result.notes, /Membership activation and payment take place at the spa/);
+      assert.match(result.notes, /request only; it does not enroll members or start automatic billing/);
+      assert.match(result.notes, /One vehicle per membership/);
+      assert.match(result.notes, /Once activated at the spa, the membership auto-renews monthly until canceled/);
+      assert.match(result.notes, /Google reviews and photos are optional and are never required for a discount/);
+      const allowance = plan === 'exterior' ? /Exterior unlimited washes, maximum one wash per day/ : /Inside & Out, 4 visits per billing month, maximum one visit per day; unused visits do not roll over/;
+      assert.match(result.notes, allowance);
+      assert.match(ordinary.notes, allowance);
+      if (largerMonthly) {
+        assert.match(result.notes, /larger-vehicle monthly rate and any first-month offer total are confirmed at spa sign-up before activation/);
+        assert.match(ordinary.notes, /no single-visit size supplement has been added/);
+      }
+      const quote = getQuote(service, size, ' bubble20 ');
+      assert.equal(quote.regularAmount, regular);
+      assert.equal(quote.discount, discount);
+      assert.equal(quote.amount, final);
+      assert.equal(quote.supplement, 0);
+      assert.equal(quote.period, 'month');
+      assert.equal(quote.coupon, 'BUBBLE20');
+      assert.equal(quote.couponError, '');
+      assert.equal(quote.isStartingPrice, largerMonthly);
+      assert.equal(getQuote(service, size).display, `${largerMonthly ? 'From ' : ''}${dollars(regular)}/month`);
+    }
   }
 });
 
 test('unknown or ineligible coupons fail clearly before any booking is saved', async t => {
   const f = fixture(t);
-  for (const coupon of ['FREE100', 'BUBBLE20\nFREE100', 20, null, {}]) {
+  for (const coupon of ['FREE100', 'BUBBLE15', 'BUBBLE20\nFREE100', 'BUBBLE10 BUBBLE20', ['BUBBLE10', 'BUBBLE20'], 20, null, {}]) {
     assert.throws(() => validateBooking(booking({ coupon }), '2026-11-25'), error => error.status === 400 && /coupon/i.test(error.message));
   }
-  for (const service of ['Basic Express', 'Ultimate Express', 'Full Detail', 'Hand Wash', 'Monthly passes', 'Dealer / fleet care', 'Not sure yet']) {
-    const response = await handleRequest(request('/api/bookings', { method: 'POST', data: booking({ service, coupon: 'BUBBLE20' }) }), f.env, f.ctx);
+  for (const service of [...new Set(singleVisitOfferCases.map(item => item[0])), ...monthlyOfferCases.map(item => item[0])]) {
+    const response = await handleRequest(request('/api/bookings', { method: 'POST', data: booking({ service, coupon: 'BUBBLE15' }) }), f.env, f.ctx);
     assert.equal(response.status, 400);
-    assert.match((await response.json()).error, /only to first-visit Silver, Gold or Diamond/);
+    assert.match((await response.json()).error, /not recognized/);
+    assert.ok(getQuote(service, '0', 'BUBBLE15').couponError);
+    assert.equal(getQuote(service, '0', 'BUBBLE15').discount, 0);
+  }
+  const invalidCases = [
+    ['BUBBLE20', ['Basic Express', 'Ultimate Express', 'Silver', 'Gold', 'Diamond', 'Full Detail', 'Hand Wash', 'Monthly passes', 'Dealer / fleet care', 'Not sure yet', ...appointmentServices], /only to the first month/, /BUBBLE10/],
+    ['BUBBLE10', [...monthlyOfferCases.map(item => item[0]), 'Hand Wash', 'Monthly passes', 'Dealer / fleet care', 'Not sure yet', ...appointmentServices], /only to single-visit/, /BUBBLE20/],
+  ];
+  for (const [coupon, services, restriction, guidance] of invalidCases) {
+    for (const service of services) {
+      const response = await handleRequest(request('/api/bookings', { method: 'POST', data: booking({ service, coupon }) }), f.env, f.ctx);
+      assert.equal(response.status, 400);
+      const error = (await response.json()).error;
+      assert.match(error, restriction);
+      assert.match(error, guidance);
+      assert.ok(getQuote(service, '499', coupon).couponError);
+      assert.equal(getQuote(service, '499', coupon).discount, 0);
+    }
   }
   assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 0);
   assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM rate_limits').get().n, 0);
 });
 
-test('coupon estimate and eligibility notes reach durable inbox and notification once', async t => {
+test('BUBBLE10 first-visit estimate and eligibility notes reach durable inbox and notification once', async t => {
   const f = fixture(t);
   let notifications = 0;
   let notified;
@@ -214,25 +334,121 @@ test('coupon estimate and eligibility notes reach durable inbox and notification
     notified = JSON.parse(options.body); notifications++;
     return Response.json({ success: 'true', message: 'The form was submitted successfully.' });
   });
-  const data = booking({ coupon: 'bubble20', notes: 'First visit with my SUV.' });
+  const data = booking({ coupon: 'bubble10', notes: 'First visit with my SUV.' });
   const submit = payload => handleRequest(request('/api/bookings', { method: 'POST', data: payload }), f.env, f.ctx);
   assert.equal((await submit(data)).status, 201);
   await f.drain();
   const saved = f.sqlite.prepare('SELECT menu_estimate, notes FROM bookings').get();
-  assert.equal(saved.menu_estimate, '$43.98 with BUBBLE20 (regular $54.98; save $11.00)');
-  assert.match(saved.notes, /^First visit with my SUV\.\n\nBUBBLE20/);
+  assert.equal(saved.menu_estimate, '$49.48 with BUBBLE10 (regular $54.98; save $5.50)');
+  assert.match(saved.notes, /^First visit with my SUV\.\n\nBUBBLE10/);
   assert.match(saved.notes, /first-visit eligibility at check-in/);
+  assert.match(saved.notes, /Google reviews and photos are optional and are never required for a discount/);
+  assert.doesNotMatch(saved.notes, /return-visit/);
   assert.equal(notified.menu_estimate, saved.menu_estimate);
   assert.equal(notified.notes, saved.notes);
   await ownerSession(f);
   const inbox = await (await handleRequest(request('/api/admin/bookings', { owner: true }), f.env, f.ctx)).json();
   assert.equal(inbox.bookings[0].menuEstimate, saved.menu_estimate);
   assert.equal(inbox.bookings[0].notes, saved.notes);
-  assert.equal((await submit({ ...data, coupon: ' BUBBLE20 ' })).status, 200);
+  assert.equal((await submit({ ...data, coupon: ' BUBBLE10 ' })).status, 200);
   assert.equal((await submit({ ...data, coupon: '' })).status, 409);
   await f.drain();
   assert.equal(notifications, 1);
   assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
+});
+
+test('discounted Full Detail keeps starting-price and scope qualifications in saved booking and notification', async t => {
+  const f = fixture(t);
+  let notified;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://formsubmit.co/ajax/info@bubblelaneautospa.com');
+    notified = JSON.parse(options.body);
+    assert.ok(f.sqlite.prepare('SELECT id FROM bookings WHERE id = ?').get(notified.request_reference));
+    return Response.json({ success: 'true', message: 'The form was submitted successfully.' });
+  });
+  const data = booking({ service: 'Full Detail', size: '999', coupon: 'BUBBLE10' });
+  const submit = payload => handleRequest(request('/api/bookings', { method: 'POST', data: payload }), f.env, f.ctx);
+  assert.equal((await submit(data)).status, 201);
+  await f.drain();
+  const saved = f.sqlite.prepare('SELECT service, menu_estimate, notes FROM bookings').get();
+  assert.equal(saved.service, 'Full Detail');
+  assert.equal(saved.menu_estimate, 'From $224.99 with BUBBLE10 (regular from $249.99; save $25.00)');
+  assert.match(saved.notes, /Full Detail is a starting price; staff confirms final detail scope and price before work begins/);
+  assert.match(saved.notes, /Google reviews and photos are optional and are never required for a discount/);
+  assert.equal(notified.menu_estimate, saved.menu_estimate);
+  assert.equal(notified.notes, saved.notes);
+  assert.equal((await submit({ ...data, coupon: ' bubble10 ' })).status, 200);
+  assert.equal((await submit({ ...data, coupon: '' })).status, 409);
+  await ownerSession(f);
+  const inbox = await (await handleRequest(request('/api/admin/bookings', { owner: true }), f.env, f.ctx)).json();
+  assert.equal(inbox.bookings[0].menuEstimate, saved.menu_estimate);
+  assert.equal(inbox.bookings[0].notes, saved.notes);
+});
+
+test('each monthly plan and first-month offer persist through inbox, notification and safe retries', async t => {
+  const f = fixture(t);
+  const notifications = new Map();
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://formsubmit.co/ajax/info@bubblelaneautospa.com');
+    const payload = JSON.parse(options.body);
+    const saved = f.sqlite.prepare('SELECT service, menu_estimate, notes FROM bookings WHERE id = ?').get(payload.request_reference);
+    assert.ok(saved, 'The selected plan must be saved before notification.');
+    assert.equal(payload.service, saved.service);
+    assert.equal(payload.menu_estimate, saved.menu_estimate);
+    assert.equal(payload.notes, saved.notes);
+    assert.match(payload.appointment_status, /Request only/);
+    assert.doesNotMatch(payload.appointment_status, /quote/i);
+    assert.equal(notifications.has(payload.request_reference), false);
+    notifications.set(payload.request_reference, payload);
+    return Response.json({ success: 'true', message: 'The form was submitted successfully.' });
+  });
+  const submit = payload => handleRequest(request('/api/bookings', { method: 'POST', data: payload }), f.env, f.ctx);
+  const expected = new Map();
+  for (const [index, [service, regular, , firstMonth, plan]] of monthlyOfferCases.entries()) {
+    for (const discounted of [false, true]) {
+      const id = `BL-MONTHLY-${index}-${discounted ? 'OFFER' : 'REGULAR'}`;
+      const data = booking({ request_reference: id, service, size: '999', coupon: discounted ? ' bubble20 ' : '', notes: 'Plan request from a pickup owner.' });
+      const largerMonthly = plan === 'inside-out';
+      const menuEstimate = discounted
+        ? `${largerMonthly ? 'From ' : ''}${dollars(firstMonth)} first month with BUBBLE20; then ${largerMonthly ? 'from ' : ''}${dollars(regular)}/month`
+        : `${largerMonthly ? 'From ' : ''}${dollars(regular)}/month`;
+      const responses = await Promise.all([submit(data), submit({ ...data, coupon: discounted ? 'BUBBLE20' : '   ' })]);
+      for (const response of responses) assert.ok([200, 201].includes(response.status));
+      await f.drain();
+      const saved = f.sqlite.prepare('SELECT service, menu_estimate, notes, vehicle_size FROM bookings WHERE id = ?').get(id);
+      assert.equal(saved.service, service);
+      assert.equal(saved.menu_estimate, menuEstimate);
+      assert.equal(saved.vehicle_size, '3-row / pickup / van');
+      if (discounted) {
+        assert.match(saved.notes, /new-member eligibility/);
+      }
+      assert.match(saved.notes, /activation and payment take place at the spa/);
+      assert.match(saved.notes, /does not enroll members or start automatic billing/);
+      assert.match(saved.notes, /auto-renews monthly until canceled/);
+      if (largerMonthly) {
+        assert.match(saved.notes, /Inside & Out, 4 visits per billing month/);
+        assert.match(saved.notes, /larger-vehicle monthly rate.*before activation/);
+      } else assert.match(saved.notes, /Exterior unlimited washes, maximum one wash per day/);
+      assert.equal((await submit(data)).status, 200);
+      const otherPlan = monthlyOfferCases[(index + 1) % monthlyOfferCases.length][0];
+      assert.equal((await submit({ ...data, service: otherPlan })).status, 409);
+      assert.equal((await submit({ ...data, coupon: discounted ? '' : 'BUBBLE20' })).status, 409);
+      expected.set(id, { service, menuEstimate, notes: saved.notes });
+    }
+  }
+  await f.drain();
+  await ownerSession(f);
+  const inbox = await (await handleRequest(request('/api/admin/bookings', { owner: true }), f.env, f.ctx)).json();
+  assert.equal(inbox.bookings.length, 10);
+  for (const saved of inbox.bookings) {
+    const wanted = expected.get(saved.id);
+    assert.ok(wanted);
+    assert.equal(saved.service, wanted.service);
+    assert.equal(saved.menuEstimate, wanted.menuEstimate);
+    assert.equal(saved.notes, wanted.notes);
+  }
+  assert.equal(notifications.size, 10);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 10);
 });
 
 test('Tuesday, past, invalid-calendar and excessive-future dates are rejected', () => {

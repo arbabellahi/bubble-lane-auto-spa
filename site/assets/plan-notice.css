@@ -1,0 +1,121 @@
+/* A small offer marker in the desktop gutter. The phone entry stays in the hero. */
+.plan-side-note { display: none; }
+
+@media (min-width: 1280px) {
+  .plan-side-note[data-plan-notice-visible="true"] {
+    display: block;
+    position: fixed;
+    right: 6px;
+    top: clamp(132px, 40vh, 400px);
+    z-index: 20;
+    width: 48px;
+    margin: 0;
+  }
+
+  .plan-side-note > a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 48px;
+    min-height: 190px;
+    padding: 11px 2px;
+    border: 1px solid #90dce4;
+    border-radius: 13px;
+    background: linear-gradient(155deg, #116d94, #08477e 62%, #073762);
+    color: #e7fffa;
+    box-shadow: inset 1px 1px 0 #d2fffa5c, -3px 5px 12px #052d5a24;
+    text-align: center;
+    text-decoration: none;
+    transition: background-color 180ms ease, border-color 180ms ease;
+  }
+
+  .plan-side-note > a:hover {
+    background: #086289;
+    border-color: #d2fa45;
+  }
+
+  .plan-side-note > a:focus-visible {
+    outline: 3px solid #c6f219;
+    outline-offset: 2px;
+  }
+
+  .plan-side-note strong {
+    display: block;
+    color: #d7fa4a;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.05em;
+  }
+
+  .plan-side-note strong::after {
+    content: "OFF";
+    display: block;
+    margin-top: 3px;
+    font-size: 9px;
+    line-height: 1.2;
+    letter-spacing: .13em;
+  }
+
+  .plan-note-label {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .plan-note-bubble {
+    width: 13px;
+    height: 13px;
+    flex: 0 0 13px;
+    border: 1px solid #dcfffc;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 24%, #fff 0 8%, #adfff2a6 18%, #69ccdc25 38%, #9bf8ed52 75%);
+    box-shadow: inset -2px -2px 3px #65bff680;
+    pointer-events: none;
+  }
+
+  .plan-note-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    color: #d7fa4a;
+    pointer-events: none;
+  }
+
+  .plan-note-arrow svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+
+  .plan-side-note.plan-note-intro > a {
+    animation: plan-note-arrival 650ms cubic-bezier(.2,.7,.2,1) both;
+  }
+}
+
+@keyframes plan-note-arrival {
+  from { transform: translate3d(12px, 0, 0); opacity: .5; }
+  to { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+
+.motion-paused .plan-side-note > a,
+.page-hidden .plan-side-note > a {
+  animation: none !important;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-side-note > a { animation: none !important; transition: none; }
+}

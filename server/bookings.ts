@@ -1,12 +1,18 @@
 import { ApiError, json, privateHash, readJSON, sameOrigin, sha256, textField, type Env } from "./security.ts";
 import { isPushConfigured, sendOwnerPush, type OwnerPushSubscription } from "./push.ts";
 
-const SERVICES: Record<string, { price: number | null; kind: string }> = {
+const SERVICES: Record<string, { price: number | null; kind: string; plan?: "exterior" | "inside-out" }> = {
   "Basic Express": {price:999,kind:"express"}, "Ultimate Express": {price:1999,kind:"express"},
   Silver:{price:3499,kind:"full"}, Gold:{price:4999,kind:"full"}, Diamond:{price:6999,kind:"full"},
   "Full Detail":{price:24999,kind:"detail"}, "Hand Wash":{price:null,kind:"quote"},
-  "Monthly passes":{price:null,kind:"quote"}, "Dealer / fleet care":{price:null,kind:"quote"},
-  "Not sure yet":{price:null,kind:"quote"},
+  "Basic Monthly":{price:1999,kind:"monthly",plan:"exterior"}, "Ultimate Monthly":{price:3499,kind:"monthly",plan:"exterior"},
+  "Silver Monthly":{price:8999,kind:"monthly",plan:"inside-out"}, "Gold Monthly":{price:12999,kind:"monthly",plan:"inside-out"},
+  "Diamond Monthly":{price:17999,kind:"monthly",plan:"inside-out"},
+  "Monthly passes":{price:null,kind:"inquiry"}, "Dealer / fleet care":{price:null,kind:"inquiry"},
+  "Window Tint":{price:null,kind:"inquiry"}, "Ceramic Coating":{price:null,kind:"inquiry"},
+  "Paint Protection Film":{price:null,kind:"inquiry"}, "Remote Starter":{price:null,kind:"inquiry"},
+  "Engine Wash":{price:null,kind:"inquiry"},
+  "Not sure yet":{price:null,kind:"help"},
 };
 const SIZES: Record<string, string> = {"0":"Sedan","499":"SUV / crossover","999":"3-row / pickup / van"};
 const WINDOWS: Record<string, string> = {flexible:"Flexible",morning:"10am–12pm",afternoon:"12pm–3pm",late:"3pm–6pm"};
@@ -44,22 +50,60 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
   }
   const definition = SERVICES[service];
   const price = definition.price === null ? null : definition.price + (definition.kind === "full" ? Number(size) : 0);
-  let menuEstimate = price === null ? "Quote needed" : (definition.kind === "detail" ? "From " : "") + money(price);
+  const largerMonthly = definition.plan === "inside-out" && size !== "0";
+  const startingPrice = definition.kind === "detail" || largerMonthly;
+  let menuEstimate = price === null
+    ? definition.kind === "quote" ? "Quote needed" : service === "Monthly passes" ? "Choose a monthly plan" :
+      service === "Dealer / fleet care" ? "Business care inquiry" : definition.kind === "help" ? "We’ll help you choose" : "Appointment care inquiry"
+    : (startingPrice ? "From " : "") + money(price) + (definition.kind === "monthly" ? "/month" : "");
   let notes = textField(data, "notes", 2000);
   if (data.coupon !== undefined && typeof data.coupon !== "string") throw new ApiError(400, "Enter a valid coupon code.");
   const coupon = textField(data, "coupon", 40).toUpperCase();
   if (coupon) {
-    if (coupon !== "BUBBLE20") throw new ApiError(400, "That coupon code is not recognized. Check the code or remove it to continue.");
-    if (definition.kind !== "full" || price === null) {
-      throw new ApiError(400, "BUBBLE20 applies only to first-visit Silver, Gold or Diamond packages. Choose one of those packages or remove the code.");
+    if (!["BUBBLE20", "BUBBLE10"].includes(coupon)) {
+      throw new ApiError(400, "That coupon code is not recognized. Choose one offer: BUBBLE20 for your first membership month or BUBBLE10 for your first wash or detail visit. Offers cannot be combined.");
     }
-    // Calculate from the authoritative regular price, including its size supplement.
-    const discount = Math.round(price * 20 / 100), discountedPrice = price - discount;
-    menuEstimate = money(discountedPrice) + " with BUBBLE20 (regular " + money(price) + "; save " + money(discount) + ")";
-    const offerNote = "BUBBLE20 first-visit 20% offer — regular " + money(price) +
-      "; discount " + money(discount) + "; estimated total " + money(discountedPrice) +
-      ". Includes the vehicle-size supplement; excludes add-ons. Staff confirms first-visit eligibility at check-in at the spa.";
+    if (coupon === "BUBBLE20" && (definition.kind !== "monthly" || price === null)) {
+      throw new ApiError(400, "BUBBLE20 applies only to the first month of a Basic, Ultimate, Silver, Gold or Diamond monthly plan. For an eligible first wash or detail visit, use BUBBLE10; otherwise remove the code.");
+    }
+    if (coupon !== "BUBBLE20" && (price === null || !["express", "full", "detail"].includes(definition.kind))) {
+      throw new ApiError(400, coupon + " applies only to single-visit Basic Express, Ultimate Express, Silver, Gold, Diamond or Full Detail. For a new monthly membership, use BUBBLE20; otherwise remove the code.");
+    }
+    // Calculate from server prices. Only single-visit full-service washes have size supplements.
+    const regularPrice = price!;
+    const discount = Math.round(regularPrice * (coupon === "BUBBLE20" ? 20 : 10) / 100);
+    const discountedPrice = regularPrice - discount;
+    let offerNote: string;
+    if (coupon === "BUBBLE20") {
+      menuEstimate = (largerMonthly ? "From " : "") + money(discountedPrice) + " first month with BUBBLE20; then " +
+        (largerMonthly ? "from " : "") + money(regularPrice) + "/month";
+      offerNote = "BUBBLE20 new-member first-month 20% offer — regular " + (largerMonthly ? "sedan base " : "") +
+        "monthly rate " + money(regularPrice) + "; first-month savings " + money(discount) +
+        (largerMonthly ? " on the sedan base rate" : "") + "; first-month estimate " +
+        (largerMonthly ? "from " : "") + money(discountedPrice) + ". After the first month, the regular " +
+        (largerMonthly ? "sedan base " : "") + "rate is " + money(regularPrice) +
+        "/month. Staff confirms new-member eligibility and plan details at the spa. Excludes add-ons and single-visit services.";
+    } else {
+      const prefix = startingPrice ? "from " : "";
+      menuEstimate = (startingPrice ? "From " : "") + money(discountedPrice) + " with " + coupon +
+        " (regular " + prefix + money(regularPrice) + "; save " + money(discount) + ")";
+      offerNote = "BUBBLE10 first-visit wash or detail 10% offer — regular " + prefix + money(regularPrice) + "; discount " + money(discount) +
+        "; estimated total " + prefix + money(discountedPrice) +
+        ". Includes the applicable full-service vehicle-size supplement; excludes add-ons, Hand Wash, other appointment care, monthly plans and dealer / fleet care. " +
+        "Staff confirms first-visit eligibility at check-in at the spa." +
+        (definition.kind === "detail" ? " Full Detail is a starting price; staff confirms final detail scope and price before work begins." : "");
+    }
+    offerNote += " Offers cannot be combined. Google reviews and photos are optional and are never required for a discount.";
     notes = notes ? notes + "\n\n" + offerNote : offerNote;
+  }
+  if (definition.kind === "monthly") {
+    const planNote = "Membership plan: " + service + " — " + (definition.plan === "exterior"
+      ? "Exterior unlimited washes, maximum one wash per day."
+      : "Inside & Out, 4 visits per billing month, maximum one visit per day; unused visits do not roll over. Printed rates are for sedans.") +
+      (largerMonthly ? " The larger-vehicle monthly rate and any first-month offer total are confirmed at spa sign-up before activation; no single-visit size supplement has been added." : "") +
+      " One vehicle per membership. Once activated at the spa, the membership auto-renews monthly until canceled. " +
+      "Membership activation and payment take place at the spa. This website submits a request only; it does not enroll members or start automatic billing.";
+    notes = notes ? notes + "\n\n" + planNote : planNote;
   }
   return {id,name,phone,email,service,vehicle,vehicleSize:SIZES[size],preferredDate:date,
     preferredTime:WINDOWS[window] + " (Chicago time)",menuEstimate,notes};
@@ -119,7 +163,7 @@ async function sendEmailBackup(booking: Booking) {
       service:booking.service, vehicle:booking.vehicle, vehicle_size:booking.vehicleSize,
       preferred_date:booking.preferredDate || "Flexible", preferred_time:booking.preferredTime,
       menu_estimate:booking.menuEstimate, notes:booking.notes || "None",
-      appointment_status:"Request only — time and final quote require confirmation by Bubble Lane.",
+      appointment_status:"Request only — Bubble Lane confirms your visit and service details.",
       owner_dashboard:"https://bubblelaneautospa.com/admin/#bookings",
     };
     const response = await fetch("https://formsubmit.co/ajax/info@bubblelaneautospa.com", {
