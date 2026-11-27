@@ -12,18 +12,18 @@
   function onScroll() { if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScroll); }
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
-  var motionButton = q('.motion-toggle');
+  var motionButtons = qa('.motion-toggle');
   function updateMotion() {
     document.body.classList.toggle('motion-paused', motionPaused);
     document.documentElement.classList.toggle('motion-paused', motionPaused);
-    if (motionButton) {
+    motionButtons.forEach(function (motionButton) {
       motionButton.setAttribute('aria-pressed', String(motionPaused));
       motionButton.setAttribute('aria-label', motionPaused ? 'Resume decorative motion' : 'Pause decorative motion');
       q('.motion-label', motionButton).textContent = motionPaused ? 'Motion paused' : 'Pause motion';
       motionButton.firstElementChild.textContent = motionPaused ? '>' : 'II';
-    }
+    });
   }
-  if (motionButton) motionButton.addEventListener('click', function () { motionPaused = !motionPaused; updateMotion(); });
+  motionButtons.forEach(function (motionButton) { motionButton.addEventListener('click', function () { motionPaused = !motionPaused; updateMotion(); }); });
   reduced.addEventListener('change', function () { motionPaused = reduced.matches; updateMotion(); updateScroll(); });
   function syncPageVisibility() {
     document.documentElement.classList.toggle('page-hidden', document.hidden);
