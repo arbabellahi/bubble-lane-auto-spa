@@ -205,6 +205,14 @@ input::placeholder{color:#8794a7;opacity:1}
 .info-card .text-button{margin-top:9px}
 .info-card .button{margin-top:18px}
 .info-card .installed-note{font-size:11px;color:#288367;margin-top:16px}
+.registration-counts{margin:16px 0}
+.registration-counts>div{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:9px 0;border-bottom:1px solid var(--line)}
+.registration-counts>div[hidden]{display:none}
+.registration-counts dt{font-size:14px;color:#304d69}
+.registration-counts dd{margin:0;font-size:17px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.alert-connections .registration-note{font-size:13px;line-height:1.7;color:#526c87}
+.alert-connections #apple-registration-note{padding:12px;background:#f0f7ff;border-radius:8px;color:#284e73}
+.alert-connections .text-button{min-height:44px}
 .alert-footnote{font-size:11px;line-height:1.7;color:#7c8ca0;padding:0 5px}
 .install-guide{background:#f0f7ff;border:1px solid #d5e6f6;border-radius:10px;padding:20px;margin-top:21px}
 .install-guide h4{font-size:14px;margin-bottom:13px}

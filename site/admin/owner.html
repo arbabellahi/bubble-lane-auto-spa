@@ -143,6 +143,20 @@
           </section>
           <div class="alert-support">
             <section class="info-card"><span class="eyebrow">THE INBOX IS YOUR RECORD</span><h3>One place for every request.</h3><p>Bookings stay in your private inbox even when your phone is offline or an email lands in spam.</p><button class="text-button" data-go-tab="bookings" type="button">Open booking inbox</button></section>
+            <section class="info-card alert-connections" aria-labelledby="registrations-title">
+              <span class="eyebrow">SAVED ALERT CONNECTIONS</span><h3 id="registrations-title">Registered browsers</h3>
+              <p id="registration-summary" role="status" aria-live="polite">Checking saved connections…</p>
+              <dl class="registration-counts">
+                <div><dt>Apple / Safari</dt><dd id="registrations-apple">—</dd></div>
+                <div><dt>Google / Chromium</dt><dd id="registrations-google">—</dd></div>
+                <div id="registrations-mozilla-row" hidden><dt>Mozilla / Firefox</dt><dd id="registrations-mozilla">—</dd></div>
+                <div id="registrations-microsoft-row" hidden><dt>Microsoft / Windows</dt><dd id="registrations-microsoft">—</dd></div>
+                <div id="registrations-unavailable-row" hidden><dt>Needs attention</dt><dd id="registrations-unavailable">—</dd></div>
+              </dl>
+              <p id="apple-registration-note" class="registration-note" hidden>No Apple / Safari registration is saved. For iPhone alerts, add the owner app to your iPhone’s Home Screen, open it and enable alerts there.</p>
+              <p class="registration-note">These are provider families, not specific phone models. A saved connection or provider acceptance does not confirm an alert appeared on your device.</p>
+              <button id="refresh-registrations" class="text-button" type="button">Refresh connections</button>
+            </section>
             <section class="info-card"><span class="eyebrow">KEEP IT CLOSE</span><h3>Make it feel like an app.</h3><p id="install-copy">Add this owner dashboard to your Home Screen for quick access to your bookings and photos.</p><button id="install-app" class="button button-secondary button-small" type="button" hidden>Add owner app</button><p id="installed-note" class="installed-note" hidden><span aria-hidden="true">✓</span> Opened from your Home Screen</p></section>
             <p class="alert-footnote">Alerts are enabled per device. Your phone’s notification and Focus settings can affect when they appear.</p>
           </div>

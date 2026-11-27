@@ -196,7 +196,7 @@ export async function createBooking(request: Request, env: Env, ctx: {waitUntil(
 }
 type NotificationFailureReason = "unconfigured" | "invalid-subscription" | "invalid-message" | "encryption-error" |
   "subscription-expired" | "push-service-rejected" | "network-error" | "timeout" | "invalid-response" |
-  "http-rejected" | "activation-required" | "provider-rejected" | "processing-error";
+  "http-rejected" | "rate-limited" | "activation-required" | "provider-rejected" | "processing-error";
 function notificationFailure(channel: "email" | "push", reason: NotificationFailureReason, status: number | null) {
   // Fixed codes only: never log provider bodies, endpoints, keys or customer data.
   console.warn("Owner notification failed", JSON.stringify({channel, reason, status}));
@@ -222,6 +222,13 @@ async function sendEmailBackup(booking: Booking) {
       // no-redirect policy: every non-2xx response below, including 3xx, fails.
       body:JSON.stringify(payload), signal:controller.signal, redirect:"manual",
     });
+    if (response.status === 429) {
+      // A rate limit can arrive as HTML rather than JSON. Persist the fixed
+      // reason without storing the provider body or scheduling another send.
+      try { await response.body?.cancel(); } catch { /* Status determines this outcome. */ }
+      notificationFailure("email", "rate-limited", 429);
+      return "rate_limited";
+    }
     let data: {success?:boolean|string;message?:string};
     try { data = await response.json() as typeof data; }
     catch {
@@ -236,7 +243,7 @@ async function sendEmailBackup(booking: Booking) {
     if (response.ok && (data.success === true || data.success === "true") &&
         !activationRequired) return "accepted";
     notificationFailure("email", !response.ok ? "http-rejected" : activationRequired ? "activation-required" : "provider-rejected", response.status);
-    return "failed";
+    return response.ok && activationRequired ? "activation_required" : "failed";
   } catch {
     notificationFailure("email", controller.signal.aborted ? "timeout" : "network-error", null);
     return "failed";
@@ -287,9 +294,12 @@ export async function listBookings(env: Env) {
     service:row.service,vehicle:row.vehicle,vehicleSize:row.vehicle_size,preferredDate:row.preferred_date,
     preferredTime:row.preferred_time,menuEstimate:row.menu_estimate,notes:row.notes,
     notificationStatus:
-      (row.email_status === "accepted" ? "Email accepted" : row.email_status === "failed" ? "Email needs attention" : "Email pending") +
-      " · " + (row.push_status === "accepted" ? "Phone alert accepted" : row.push_status === "failed" ? "Phone alert needs attention" :
-        row.push_status === "not_enabled" ? "Phone alerts not enabled" : "Phone alert pending"),
+      (row.email_status === "accepted" ? "Email provider accepted — inbox receipt not confirmed" :
+        row.email_status === "rate_limited" ? "Email rate-limited by provider (429) — request is saved" :
+        row.email_status === "activation_required" ? "Email activation required — check your business inbox and spam folder" :
+        row.email_status === "failed" ? "Email needs attention" : "Email pending") +
+      " · " + (row.push_status === "accepted" ? "Push provider accepted — device receipt not confirmed" : row.push_status === "failed" ? "Push alert needs attention" :
+        row.push_status === "not_enabled" ? "Push alerts not enabled" : "Push alert pending"),
   })),counts:{new:counts?.count || 0}});
 }
 export async function updateBooking(request: Request, id: string, env: Env) {

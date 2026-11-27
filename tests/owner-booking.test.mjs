@@ -195,6 +195,53 @@ test('owner bootstrap requires configured identity, then pins the stable Sites u
   assert.equal((await requireOwner(request('/admin/', { owner: true, email: 'changed-email@example.com' }), f.env)).id, 'owner-stable-id');
 });
 
+test('saved push-provider counts are owner-only, exclude other owners and never expose subscription credentials', async t => {
+  const f = fixture(t);
+  const csrf = await ownerSession(f);
+  const vapid = await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  f.env.VAPID_PUBLIC_KEY = Buffer.from(await crypto.subtle.exportKey('raw',vapid.publicKey)).toString('base64url');
+  f.env.VAPID_PRIVATE_KEY = (await crypto.subtle.exportKey('jwk',vapid.privateKey)).d;
+  const receiver = createECDH('prime256v1'); receiver.generateKeys();
+  const keys = {p256dh:receiver.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')};
+  const subscription = (host, suffix) => ({endpoint:'https://' + host + '/PRIVATE_ENDPOINT_' + suffix,expirationTime:null,keys});
+  const save = (id, owner, value) => f.sqlite.prepare('INSERT INTO push_subscriptions (id,owner_id,subscription,created_at) VALUES (?,?,?,?)')
+    .run(id,owner,JSON.stringify(value),new Date().toISOString());
+  save('apple-1','owner-stable-id',subscription('web.push.apple.com','APPLE1'));
+  save('google-1','owner-stable-id',subscription('fcm.googleapis.com','GOOGLE1'));
+  save('google-2','owner-stable-id',subscription('fcm.googleapis.com','GOOGLE2'));
+  save('mozilla-1','owner-stable-id',subscription('updates.push.services.mozilla.com','MOZILLA1'));
+  save('microsoft-1','owner-stable-id',subscription('wns2.notify.windows.com','MICROSOFT1'));
+  save('broken-1','owner-stable-id',{endpoint:'PRIVATE_INVALID_ENDPOINT'});
+  save('foreign-apple','another-owner',subscription('web.push.apple.com','FOREIGN'));
+  const expected = {total:6,apple:1,google:2,mozilla:1,microsoft:1,unavailable:1};
+  function assertPrivateCounts(value, counts) {
+    assert.deepEqual(value.registrations,counts);
+    const serialized = JSON.stringify(value);
+    for (const secret of ['PRIVATE_',keys.p256dh,keys.auth,f.env.VAPID_PRIVATE_KEY]) assert.equal(serialized.includes(secret),false);
+    assert.doesNotMatch(serialized,/"(?:endpoint|subscription|keys|owner_id)"/);
+  }
+  const session = await handleRequest(request('/api/admin/session',{owner:true}),f.env,f.ctx);
+  assert.equal(session.status,200);
+  const data = await session.json();
+  assertPrivateCounts(data.notifications,expected);
+  assert.equal(data.notifications.publicKey,f.env.VAPID_PUBLIC_KEY,'The existing public VAPID key is still required for registration.');
+  for (const options of [{},{owner:true,id:'another-owner'}]) {
+    const denied = await handleRequest(request('/api/admin/session',options),f.env,f.ctx);
+    assert.ok([401,403].includes(denied.status));
+    assert.equal('notifications' in await denied.json(),false);
+  }
+  const apple = subscription('web.push.apple.com','APPLE2');
+  const deniedWrite = await handleRequest(request('/api/admin/push/subscribe',{owner:true,method:'POST',data:{subscription:apple}}),f.env,f.ctx);
+  assert.equal(deniedWrite.status,403);
+  const added = await handleRequest(request('/api/admin/push/subscribe',{owner:true,csrf,method:'POST',data:{subscription:apple}}),f.env,f.ctx);
+  assert.equal(added.status,200);
+  assertPrivateCounts(await added.json(),{...expected,total:7,apple:2});
+  const removed = await handleRequest(request('/api/admin/push/unsubscribe',{owner:true,csrf,method:'POST',data:{endpoint:apple.endpoint}}),f.env,f.ctx);
+  assert.equal(removed.status,200);
+  assertPrivateCounts(await removed.json(),expected);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS count FROM push_subscriptions WHERE owner_id = ?').get('another-owner').count,1);
+});
+
 test('owner mutations enforce identity-bound CSRF and reject cross-origin requests', async t => {
   const f = fixture(t);
   const csrf = await ownerSession(f);
@@ -507,6 +554,11 @@ test('concurrent duplicate submissions save once and notify once; changed retrie
   assert.equal((await submit(booking({ service: 'Diamond' }))).status, 409);
   assert.equal(notifications, 1);
   assert.equal(f.sqlite.prepare('SELECT email_status FROM bookings').get().email_status, 'accepted');
+  f.sqlite.prepare("UPDATE bookings SET push_status = 'accepted'").run();
+  const inbox = await handleRequest(request('/api/admin/bookings', {owner:true}), f.env, f.ctx);
+  const label = (await inbox.json()).bookings[0].notificationStatus;
+  assert.match(label, /Email provider accepted — inbox receipt not confirmed/);
+  assert.match(label, /Push provider accepted — device receipt not confirmed/);
   assert.equal((await handleRequest(request('/api/bookings', { method: 'POST', data: booking(), origin: 'https://evil.example' }), f.env, f.ctx)).status, 403);
 });
 
@@ -527,12 +579,15 @@ test('email diagnostics expose only a fixed reason and HTTP status, never provid
   const cases = [
     ['http-rejected', 307, () => Response.json({success:true,message:'PRIVATE_PROVIDER_BODY'}, {status:307,headers:{Location:'https://private.example/redirect-target'}})],
     ['http-rejected', 403, () => Response.json({success:false,message:'PRIVATE_PROVIDER_BODY'}, {status:403})],
-    ['activation-required', 200, () => Response.json({success:false,message:'Activate PRIVATE_PROVIDER_BODY'})],
+    ['rate-limited', 429, () => new Response('<html>PRIVATE_PROVIDER_BODY</html>', {status:429}), 'rate_limited'],
+    ['rate-limited', 429, () => Response.json({success:true,message:'PRIVATE_PROVIDER_BODY'}, {status:429}), 'rate_limited'],
+    ['activation-required', 200, () => Response.json({success:false,message:'Activate PRIVATE_PROVIDER_BODY'}), 'activation_required'],
+    ['activation-required', 200, () => Response.json({success:true,message:'Verify PRIVATE_PROVIDER_BODY'}), 'activation_required'],
     ['provider-rejected', 200, () => Response.json({success:false,message:'PRIVATE_PROVIDER_BODY'})],
     ['invalid-response', 200, () => new Response('PRIVATE_PROVIDER_BODY', {status:200})],
     ['network-error', null, () => {throw new Error('PRIVATE_ENDPOINT_AND_TOKEN');}],
   ];
-  for (const [reason, status, response] of cases) {
+  for (const [reason, status, response, savedStatus = 'failed'] of cases) {
     await t.test(reason, async t => {
       const f = fixture(t), logs = [];
       t.mock.method(console, 'warn', (...args) => logs.push(args));
@@ -540,9 +595,14 @@ test('email diagnostics expose only a fixed reason and HTTP status, never provid
       const result = await handleRequest(request('/api/bookings', {method:'POST',data:booking({name:'PRIVATE_CUSTOMER_NAME',notes:'PRIVATE_CUSTOMER_NOTES'})}), f.env, f.ctx);
       assert.equal(result.status, 201);
       await f.drain();
-      assert.equal(f.sqlite.prepare('SELECT email_status FROM bookings').get().email_status, 'failed');
+      assert.equal(f.sqlite.prepare('SELECT email_status FROM bookings').get().email_status, savedStatus);
       assert.deepEqual(logs, [['Owner notification failed',JSON.stringify({channel:'email',reason,status})]]);
       assert.doesNotMatch(JSON.stringify(logs), /PRIVATE_|BL-|formsubmit|https/);
+      const inbox = await handleRequest(request('/api/admin/bookings',{owner:true}), f.env, f.ctx);
+      const label = (await inbox.json()).bookings[0].notificationStatus;
+      if (savedStatus === 'rate_limited') assert.match(label,/Email rate-limited by provider \(429\) — request is saved/);
+      if (savedStatus === 'activation_required') assert.match(label,/Email activation required — check your business inbox and spam folder/);
+      assert.doesNotMatch(label,/PRIVATE_/);
     });
   }
 });

@@ -50,6 +50,24 @@ async function assets(request: Request, env: Env, pathname?: string) {
   }
   return new Response(response.body, {status:response.status,statusText:response.statusText,headers});
 }
+async function ownerPushRegistrations(env: Env, ownerId: string) {
+  const rows = (await env.DB.prepare("SELECT subscription FROM push_subscriptions WHERE owner_id = ?")
+    .bind(ownerId).all<{subscription:string}>()).results;
+  const counts = {total:rows.length,apple:0,google:0,mozilla:0,microsoft:0,unavailable:0};
+  for (const row of rows) {
+    try {
+      const subscription = normalizePushSubscription(JSON.parse(row.subscription));
+      const host = new URL(subscription.endpoint).hostname;
+      if (host.endsWith(".push.apple.com")) counts.apple++;
+      else if (host === "fcm.googleapis.com") counts.google++;
+      else if (host === "updates.push.services.mozilla.com") counts.mozilla++;
+      else if (host.endsWith(".notify.windows.com")) counts.microsoft++;
+    } catch { counts.unavailable++; }
+  }
+  // Provider families do not identify a phone model or prove delivery. Return
+  // only counts to the authenticated owner, never endpoints or subscription keys.
+  return counts;
+}
 export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(promise:Promise<unknown>):void}) {
   const url = new URL(request.url), path = url.pathname;
   if (["GET","HEAD"].includes(request.method) && (url.hostname === "www.bubblelaneautospa.com" || url.hostname === "bubblelaneautospa.com" && url.protocol !== "https:")) {
@@ -79,7 +97,8 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
       if (!["GET","HEAD"].includes(request.method)) await checkCSRF(request, owner.id, env);
       if (path === "/api/admin/session" && request.method === "GET") return json({
         owner:true, displayName:owner.displayName, csrfToken:await csrfToken(owner.id, env),
-        notifications:{configured:isPushConfigured(env),publicKey:env.VAPID_PUBLIC_KEY || ""},
+        notifications:{configured:isPushConfigured(env),publicKey:env.VAPID_PUBLIC_KEY || "",
+          registrations:await ownerPushRegistrations(env,owner.id)},
         descriptions:{configured:isPhotoDescriptionConfigured(env)},
         limits:{maxPhotos:MAX_PHOTOS,maxUploadBytes:MAX_IMAGE_BYTES},
       });
@@ -110,13 +129,13 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
           "INSERT INTO push_subscriptions (id, owner_id, subscription, created_at) VALUES (?, ?, ?, ?) " +
           "ON CONFLICT(id) DO UPDATE SET subscription = excluded.subscription WHERE owner_id = excluded.owner_id")
           .bind(id,owner.id,JSON.stringify(subscription),new Date().toISOString()).run();
-        return json({success:true});
+        return json({success:true,registrations:await ownerPushRegistrations(env,owner.id)});
       }
       if (path === "/api/admin/push/unsubscribe" && request.method === "POST") {
         const data = await readJSON(request);
         if (typeof data.endpoint !== "string" || data.endpoint.length > 4096) throw new ApiError(400, "Reload the notification settings.");
         await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ? AND owner_id = ?").bind(await sha256(data.endpoint),owner.id).run();
-        return json({success:true});
+        return json({success:true,registrations:await ownerPushRegistrations(env,owner.id)});
       }
       if (path === "/api/admin/push/test" && request.method === "POST") {
         await rateLimit(env,"push-test:" + owner.id,2,60);
@@ -124,7 +143,8 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
         if (!result.devices) throw new ApiError(400, "Enable alerts on this device first.");
         if (!result.accepted) throw new ApiError(502, "The test alert was not accepted. Disable and re-enable alerts on your device, then try again.");
         return json({success:true,sent:result.accepted,failed:result.failed,
-          message:"Test sent. Check your device notifications."});
+          registrations:await ownerPushRegistrations(env,owner.id),
+          message:"Push provider accepted the test. Check the intended device; receipt is not yet confirmed."});
       }
       throw new ApiError(404, "This owner action was not found.");
     }

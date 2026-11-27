@@ -20,11 +20,11 @@ const lerp=(a,b,p)=>a+(b-a)*p;
 // the globe's turn rate so a wheel tick or fast swipe cannot skip visibly ahead.
 const FOLLOW_TIME=.3,MAX_TURN_RATE=2.4;
 const chapters={
-  road:{at:.03,kicker:'BUBBLE LANE · ADDISON, IL',heading:'Life gets messy.',description:'Car wash, staffed interior cleaning and detailing in Addison.',price:'Washes from $9.99',action:'See prices',section:'#services',request:'Not sure yet'},
-  wash:{at:.265,kicker:'THROUGH THE TUNNEL',heading:'Bring on the bubbles.',description:'An exterior wash. You stay in the car.',price:'From $9.99',action:'See wash prices',section:'#services',package:'basic',request:'Basic Express'},
-  interior:{at:.53,kicker:'INSIDE & OUT',heading:'We vacuum. You relax.',description:'Cabin care, done by our team.',price:'From $34.99',action:'See inside & out',section:'#services',package:'silver',request:'Silver'},
-  detail:{at:.745,kicker:'HAND WASH & DETAIL',heading:'Care in every corner.',description:'Full detail by appointment. Hand wash by quote.',price:'Full detail from $249.99',action:'See detailing',section:'#services',package:'detail',request:'Full Detail'},
-  finish:{at:.96,kicker:'FRESH AGAIN',heading:'Keep that clean feeling.',description:'20% off your first membership month.',price:'Monthly from $19.99',action:'See monthly passes',section:'#monthly',request:'Basic Monthly',coupon:'BUBBLE20'}
+  road:{at:.03,heading:'Life gets messy.',description:'Car wash, staffed interior cleaning and detailing in Addison.',price:'Washes from $9.99',request:'Not sure yet'},
+  wash:{at:.265,heading:'Bring on the bubbles.',description:'An exterior wash. You stay in the car.',price:'From $9.99',request:'Basic Express'},
+  interior:{at:.53,heading:'We vacuum. You relax.',description:'Cabin care, done by our team.',price:'From $34.99',request:'Silver'},
+  detail:{at:.745,heading:'Care in every corner.',description:'Full detail by appointment. Hand wash by quote.',price:'Full detail from $249.99',request:'Full Detail'},
+  finish:{at:.96,heading:'Keep that clean feeling.',description:'20% off your first membership month.',price:'Monthly from $19.99',request:'Basic Monthly',coupon:'BUBBLE20'}
 };
 const stepButtons=Array.from(root.querySelectorAll('[data-journey-step]'));
 const action=root.querySelector('#planet-stop-action'),book=root.querySelector('#journey-book');
@@ -69,9 +69,9 @@ function paintState(){
  if(painted.phase!==phase){
    painted.phase=phase;const chapter=chapters[phase];
    root.dataset.mode=phase;
-   setText('#journey-kicker',chapter.kicker);setText('#showcase-heading',chapter.heading);setText('#planet-stop-description',chapter.description);setText('#planet-stop-price',chapter.price);
+   // The service/location line and price shortcut stay fixed while the story changes.
+   setText('#showcase-heading',chapter.heading);setText('#planet-stop-description',chapter.description);setText('#planet-stop-price',chapter.price);
    setText('#journey-step-label',{road:'On the road',wash:'Tunnel wash',interior:'Inside & out',detail:'Hand care',finish:'Fresh again'}[phase]);
-   if(action){action.textContent=chapter.action;if(action.tagName==='A')action.setAttribute('href',chapter.section);}
    if(book){book.toggleAttribute('data-request-generic',phase==='road');book.dataset.request=chapter.request;if(chapter.coupon)book.dataset.coupon=chapter.coupon;else delete book.dataset.coupon;book.textContent=phase==='road'?'Help me choose':phase==='finish'?'Request this pass':'Request a time';}
    stepButtons.forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.journeyStep===phase));if(button.dataset.journeyStep===phase)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
  }
@@ -126,10 +126,9 @@ stepButtons.forEach(button=>button.addEventListener('click',event=>{
  syncLoop();
 }));
 if(action)action.addEventListener('click',event=>{
- event.preventDefault();const chapter=chapters[activeChapter()];
- if(chapter.package){document.dispatchEvent(new CustomEvent('bubblelane:package-chosen',{detail:{key:chapter.package}}));if(window.BubbleLanePackages)window.BubbleLanePackages.select(chapter.package);}
- const target=document.querySelector(chapter.section);if(target)target.scrollIntoView({behavior:animationsAllowed()?'smooth':'auto',block:'start'});
- const heading=chapter.package?document.querySelector('#package-title'):target&&target.querySelector('h2');if(heading){if(!heading.hasAttribute('tabindex'))heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}
+ const target=document.querySelector('#services');if(!target)return;
+ event.preventDefault();target.scrollIntoView({behavior:animationsAllowed()?'smooth':'auto',block:'start'});
+ const heading=target.querySelector('h2');if(heading){if(!heading.hasAttribute('tabindex'))heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}
 });
 function frame(now){frameID=0;if(!animationsAllowed())return;const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;elapsed+=dt;const delta=updateState(dt);draw(dt,delta);if(animationsAllowed())frameID=requestAnimationFrame(frame);}
 function buildScene(){

@@ -771,6 +771,33 @@
     finally { state.bookingBusy.delete(id); select.disabled = false; for (const control of $('booking-list').querySelectorAll('[data-booking-status]')) control.disabled = state.bookingBusy.has(control.dataset.bookingStatus); }
   }
 
+  function renderRegistrations(counts = state.session?.notifications?.registrations) {
+    const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+    const total = count(counts?.total);
+    $('registration-summary').textContent = total === null ? 'Saved connections are unavailable. Refresh to check.' :
+      total === 0 ? 'No browsers are registered for alerts yet.' : `${total} saved browser registration${total === 1 ? '' : 's'}.`;
+    for (const family of ['apple', 'google', 'mozilla', 'microsoft', 'unavailable']) {
+      const value = count(counts?.[family]);
+      $('registrations-' + family).textContent = value === null ? '—' : String(value);
+      const row = $('registrations-' + family + '-row');
+      if (row) row.hidden = value === null || value === 0;
+    }
+    $('apple-registration-note').hidden = count(counts?.apple) !== 0;
+  }
+  function saveRegistrationCounts(counts) {
+    if (state.session?.notifications && counts) state.session.notifications.registrations = counts;
+    renderRegistrations();
+  }
+  async function refreshRegistrations() {
+    $('refresh-registrations').disabled = true;
+    try {
+      const session = await api('/api/admin/session');
+      if (!session.owner || !session.csrfToken) throw new Error('Sign in again to check saved connections.');
+      state.session = session; state.csrf = session.csrfToken;
+      renderRegistrations();
+    } catch (error) { $('registration-summary').textContent = error.message; }
+    finally { $('refresh-registrations').disabled = false; }
+  }
   function pushUI(mode, description) {
     const labels = { enabled: 'Enabled on this device', ready: 'Ready to enable', install: 'Add to Home Screen first', blocked: 'Blocked in device settings', unsupported: 'Not supported here', unavailable: 'Not configured yet', checking: 'Checking device' };
     $('alert-state-badge').textContent = labels[mode] || 'Phone alerts';
@@ -804,6 +831,7 @@
     state.registration = registration; return registration;
   }
   async function setupAlerts(syncExisting = true) {
+    renderRegistrations();
     const standalone = isStandalone();
     $('installed-note').hidden = !standalone;
     $('install-copy').textContent = standalone ? 'Your owner dashboard is already running as a Home Screen app.' : isIOS ? 'On iPhone, use Safari’s Share menu, then Add to Home Screen. Open the saved app to enable phone alerts.' : 'Use your browser’s Install app or Add to Home Screen option for quick access to bookings and photos.';
@@ -817,8 +845,11 @@
       const subscription = await registration.pushManager.getSubscription();
       state.subscription = subscription;
       if (subscription && Notification.permission === 'granted') {
-        if (syncExisting) await api('/api/admin/push/subscribe', { method: 'POST', json: { subscription: subscription.toJSON() } });
-        state.subscribed = true; pushUI('enabled', 'This device is connected for new booking requests. Send a test to check your notification settings.');
+        if (syncExisting) {
+          const result = await api('/api/admin/push/subscribe', { method: 'POST', json: { subscription: subscription.toJSON() } });
+          saveRegistrationCounts(result.registrations);
+        }
+        state.subscribed = true; pushUI('enabled', 'This browser is registered for booking alerts. Send a test and check this device to confirm receipt.');
       } else { state.subscribed = false; pushUI('ready', 'Tap Enable alerts and allow notifications when your device asks. You can turn them off here at any time.'); }
     } catch (error) { state.subscribed = false; pushUI('ready', 'Tap Enable alerts to connect this device to your booking inbox.'); message('alert-status', error.message, 'error'); }
   }
@@ -835,10 +866,11 @@
       }
       const registration = await getRegistration();
       const subscription = await registration.pushManager.getSubscription() || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKey(state.session.notifications.publicKey) });
-      await api('/api/admin/push/subscribe', { method: 'POST', json: { subscription: subscription.toJSON() } });
+      const result = await api('/api/admin/push/subscribe', { method: 'POST', json: { subscription: subscription.toJSON() } });
+      saveRegistrationCounts(result.registrations);
       state.subscription = subscription; state.subscribed = true;
-      pushUI('enabled', 'This device is connected for new booking requests. Send a test to check your notification settings.');
-      message('alert-status', 'Phone alerts enabled on this device.', 'success');
+      pushUI('enabled', 'This browser is registered for booking alerts. Send a test and check this device to confirm receipt.');
+      message('alert-status', 'Alert registration saved for this browser.', 'success');
     } catch (error) { state.subscribed = false; pushUI('ready', 'The connection wasn’t confirmed. Tap Enable alerts to try again.'); message('alert-status', error.message, 'error'); }
     finally { state.alertBusy = false; $('test-alert').disabled = false; $('disable-alerts').disabled = false; if (!state.subscribed && Notification.permission !== 'denied') $('enable-alerts').disabled = false; }
   }
@@ -849,7 +881,8 @@
     try {
       const subscription = state.subscription || await (await getRegistration()).pushManager.getSubscription();
       if (subscription) {
-        await api('/api/admin/push/unsubscribe', { method: 'POST', json: { endpoint: subscription.endpoint } });
+        const result = await api('/api/admin/push/unsubscribe', { method: 'POST', json: { endpoint: subscription.endpoint } });
+        saveRegistrationCounts(result.registrations);
         await subscription.unsubscribe();
       }
       state.subscription = null; state.subscribed = false;
@@ -864,8 +897,9 @@
     message('alert-status', 'Sending a test alert…');
     try {
       const result = await api('/api/admin/push/test', { method: 'POST', json: {} });
-      if (Number(result.sent) === 0) throw new Error(result.message || 'No device accepted the test. Try turning alerts off and on again.');
-      message('alert-status', result.message || 'Test sent. Check your device notifications.', 'success');
+      saveRegistrationCounts(result.registrations);
+      if (Number(result.sent) === 0) throw new Error(result.message || 'No push provider accepted the test. Try turning alerts off and on again.');
+      message('alert-status', result.message || 'Push provider accepted the test. Check the intended device to confirm receipt.', 'success');
     } catch (error) { message('alert-status', error.message, 'error'); }
     finally { state.alertBusy = false; $('test-alert').disabled = false; $('disable-alerts').disabled = false; }
   }
@@ -961,6 +995,7 @@
     $('confirm-delete').disabled = false; $('cancel-delete').disabled = false; $('delete-dialog').querySelector('.dialog-close').disabled = false;
   });
   $('enable-alerts').addEventListener('click', enableAlerts);
+  $('refresh-registrations').addEventListener('click', refreshRegistrations);
   $('disable-alerts').addEventListener('click', disableAlerts);
   $('test-alert').addEventListener('click', testAlert);
   window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); state.installPrompt = event; if (!isStandalone()) $('install-app').hidden = false; });
