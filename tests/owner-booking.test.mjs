@@ -30,6 +30,31 @@ const bookingClient = { exports: {} };
 runInNewContext(readFileSync(new URL('../site/assets/request-flow.js', import.meta.url), 'utf8'), { module: bookingClient });
 const { getQuote } = bookingClient.exports;
 
+test('generic requests start with help, while explicit selections and service-specific links remain exact', () => {
+  const {resolveRequestSelection} = bookingClient.exports;
+  // The old generic markup must not force a Full Detail even if a stale button remains.
+  assert.equal(resolveRequestSelection('Full Detail', true, null), 'Not sure yet');
+  assert.equal(resolveRequestSelection('Gold', true, null), 'Not sure yet');
+  assert.equal(resolveRequestSelection('Not sure yet', true, {service:'Silver'}), 'Silver');
+  assert.equal(resolveRequestSelection('Not sure yet', true, {service:'Gold Monthly'}), 'Gold Monthly');
+  assert.equal(resolveRequestSelection('Full Detail', false, {service:'Silver'}), 'Full Detail');
+  assert.equal(resolveRequestSelection('Engine Wash', false, null), 'Engine Wash');
+  assert.equal(resolveRequestSelection('__proto__', false, null), 'Not sure yet');
+  assert.equal(resolveRequestSelection('', false, {service:'Gold'}), 'Not sure yet');
+});
+
+test('dealer inquiry fields travel only with dealer requests and preserve the ordinary submission contract', () => {
+  const {buildSubmission} = bookingClient.exports;
+  const dealer = buildSubmission({service:'Dealer / fleet care', size:'0', name:' Test ', vehicle:'Business fleet',
+    business_name:' Example Auto ', vehicle_volume:' 20 vehicles/month ', services_needed:' Inside & out ', schedule:' Fridays '}, 'BL-TEST-DEALER001');
+  assert.equal(dealer.business_name, 'Example Auto');
+  assert.equal(dealer.vehicle_volume, '20 vehicles/month');
+  assert.equal(dealer.services_needed, 'Inside & out');
+  assert.equal(dealer.schedule, 'Fridays');
+  const ordinary = buildSubmission({...dealer,service:'Gold'}, 'BL-TEST-GOLD0001');
+  for (const field of ['business_name','vehicle_volume','services_needed','schedule']) assert.equal(Object.hasOwn(ordinary, field), false);
+});
+
 const ORIGIN = 'https://bubblelaneautospa.com';
 const migrationRoot = new URL('../drizzle/', import.meta.url);
 const schema = readdirSync(migrationRoot).filter(name => name.endsWith('.sql')).sort()
@@ -493,6 +518,62 @@ test('a failed notification retains the booking and exposes failure to the owner
   const inbox = await handleRequest(request('/api/admin/bookings', { owner: true }), f.env, f.ctx);
   assert.equal(inbox.status, 200);
   assert.match((await inbox.json()).bookings[0].notificationStatus, /Email needs attention/);
+});
+
+test('dealer inquiry scope reaches the saved request and owner notification without a forced single vehicle', async t => {
+  const f = fixture(t);
+  let notified;
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    notified = JSON.parse(options.body);
+    return Response.json({success:true});
+  });
+  const data = booking({service:'Dealer / fleet care',vehicle:'',business_name:'Example Motors',
+    vehicle_volume:'20–30 vehicles each month',services_needed:'Interior refresh and exterior wash',schedule:'Monday mornings',notes:'Call the manager.'});
+  const response = await handleRequest(request('/api/bookings', {method:'POST',data}), f.env, f.ctx);
+  assert.equal(response.status, 201);
+  await f.drain();
+  const saved = f.sqlite.prepare('SELECT * FROM bookings').get();
+  assert.equal(saved.vehicle, 'Business fleet');
+  assert.equal(saved.vehicle_size, 'Fleet vehicles');
+  assert.match(saved.notes, /Business: Example Motors/);
+  assert.match(saved.notes, /Vehicle volume: 20–30 vehicles each month/);
+  assert.match(saved.notes, /Services needed: Interior refresh and exterior wash/);
+  assert.match(saved.notes, /Preferred schedule: Monday mornings/);
+  assert.match(saved.notes, /Customer notes: Call the manager\./);
+  assert.equal(notified.notes, saved.notes);
+  assert.equal(notified.menu_estimate, 'Business care inquiry');
+  assert.throws(() => validateBooking({...data,business_name:'x'.repeat(161)}), error => error.status === 400);
+  assert.throws(() => validateBooking({...data,services_needed:{unexpected:true}}), error => error.status === 400);
+});
+
+test('conversion counts record accepted requests once, never rejected submissions or safe retries', async t => {
+  const f = fixture(t);
+  const data = booking();
+  assert.equal((await handleRequest(request('/api/bookings', {method:'POST',data}), f.env, f.ctx)).status, 201);
+  await f.drain();
+  assert.equal((await handleRequest(request('/api/bookings', {method:'POST',data}), f.env, f.ctx)).status, 200);
+  assert.equal((await handleRequest(request('/api/bookings', {method:'POST',data:{...data,service:'Diamond'}}), f.env, f.ctx)).status, 409);
+  assert.equal((await handleRequest(request('/api/bookings', {method:'POST',data:{...data,request_reference:'BL-BAD-COUPON0001',coupon:'BUBBLE15'}}), f.env, f.ctx)).status, 400);
+  await f.drain();
+  const rows = f.sqlite.prepare('SELECT event, page, count FROM conversion_counts').all();
+  assert.equal(rows.length, 1);
+  assert.deepEqual({...rows[0]}, {event:'request_success',page:'/',count:1});
+});
+
+test('anonymous call and directions measurement stores only aggregate fields and cannot fake a saved request', async t => {
+  const f = fixture(t);
+  for (const event of ['call_click','directions_click']) {
+    const response = await handleRequest(request('/api/events', {method:'POST',data:{event,page:'/inside-out-car-wash/',name:'Never store this',phone:'Never store this'}}), f.env, f.ctx);
+    assert.equal(response.status, 202);
+  }
+  assert.equal((await handleRequest(request('/api/events', {method:'POST',data:{event:'call_click',page:'/?email=private@example.com'}}), f.env, f.ctx)).status, 202);
+  assert.equal((await handleRequest(request('/api/events', {method:'POST',data:{event:'request_success',page:'/'}}), f.env, f.ctx)).status, 400);
+  assert.equal((await handleRequest(request('/api/events', {method:'POST',origin:'https://evil.example',data:{event:'call_click',page:'/'}}), f.env, f.ctx)).status, 403);
+  const rows = f.sqlite.prepare('SELECT * FROM conversion_counts ORDER BY event, page').all();
+  assert.equal(rows.length, 3);
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['count','day','event','page']);
+  assert.equal(JSON.stringify(rows).includes('private@example.com'), false);
+  assert.equal(rows.some(row => row.event === 'request_success'), false);
 });
 
 test('real JPEG uploads work, hidden uploads stay private, last visible photo remains protected', async t => {

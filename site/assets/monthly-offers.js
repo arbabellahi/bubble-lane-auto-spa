@@ -1,8 +1,8 @@
 (function () {
   'use strict';
-  var root = document.querySelector('#monthly');
+  var root = document;
   var booking = window.BubbleLaneBooking;
-  if (!root || !booking) return;
+  if (!root.querySelector('#monthly') || !booking) return;
   var offerService = root.querySelector('#offer-service');
   var planButtons = Array.from(root.querySelectorAll('[data-monthly-plan]'));
   var selectedPlan = 'Basic Monthly';
@@ -58,64 +58,4 @@
   updatePlan();
   updateOffer();
 
-  // A finite highlight along the card edge; all content stays stationary.
-  var cards = Array.from(root.querySelectorAll('.monthly-card, .offer-card'));
-  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-  var visibleCards = new Set();
-  var enteredCards = new Set();
-  var pageActive = true;
-  function motionAllowed() {
-    return pageActive && !document.hidden && !reducedMotion.matches &&
-      !document.body.classList.contains('motion-paused') &&
-      !document.documentElement.classList.contains('motion-paused') &&
-      !document.documentElement.classList.contains('page-hidden');
-  }
-  function playSheen(card) {
-    if (!motionAllowed() || card.classList.contains('value-sheen-active')) return false;
-    card.classList.add('value-sheen-active');
-    return true;
-  }
-  function syncSheen() {
-    if (!motionAllowed()) {
-      cards.forEach(function (card) { card.classList.remove('value-sheen-active'); });
-      return;
-    }
-    visibleCards.forEach(function (card) {
-      if (!enteredCards.has(card) && playSheen(card)) enteredCards.add(card);
-    });
-  }
-  cards.forEach(function (card) {
-    card.addEventListener('pointerenter', function () {
-      if (finePointer.matches) playSheen(card);
-    });
-    card.addEventListener('focusin', function (event) {
-      if (!card.contains(event.relatedTarget)) playSheen(card);
-    });
-    card.addEventListener('animationend', function (event) {
-      if (event.animationName === 'value-edge-sheen') card.classList.remove('value-sheen-active');
-    });
-  });
-  if ('IntersectionObserver' in window) {
-    var cardObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting && entry.intersectionRatio >= .12) visibleCards.add(entry.target);
-        else {
-          visibleCards.delete(entry.target);
-          entry.target.classList.remove('value-sheen-active');
-        }
-      });
-      syncSheen();
-    }, { threshold: .12, rootMargin: '0px 0px -32px 0px' });
-    cards.forEach(function (card) { cardObserver.observe(card); });
-  }
-  if ('MutationObserver' in window) {
-    var motionObserver = new MutationObserver(syncSheen);
-    motionObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  }
-  reducedMotion.addEventListener('change', syncSheen);
-  document.addEventListener('visibilitychange', syncSheen);
-  window.addEventListener('pagehide', function () { pageActive = false; syncSheen(); });
-  window.addEventListener('pageshow', function () { pageActive = true; syncSheen(); });
 }());

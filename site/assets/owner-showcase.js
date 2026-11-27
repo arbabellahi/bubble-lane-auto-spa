@@ -35,6 +35,10 @@
     var alt = typeof photo.alt === 'string' ? photo.alt.trim() : '';
     return {
       id: typeof photo.id === 'string' ? photo.id : String(index), url: url,
+      sources: Array.isArray(photo.sources) ? photo.sources.map(function (source) {
+        return source && typeof source.url === 'string' && Number.isInteger(source.width) && source.width > 0 && source.width <= 12000 && fullURL(source.url)
+          ? {url:fullURL(source.url),width:source.width} : null;
+      }).filter(Boolean).sort(function(a,b) { return a.width-b.width; }) : [],
       caption: text || 'Detailed at Bubble Lane Auto Spa.',
       alt: alt || text || 'Customer vehicle after detailing at Bubble Lane Auto Spa',
       width: Number(photo.width) > 0 ? Math.round(Number(photo.width)) : 1536,
@@ -58,10 +62,13 @@
   }
   function comparableText(value) { return value.trim().replace(/\s+/g, ' ').toLowerCase(); }
   function setPhotoSource(target, photo) {
-    // Keep uploaded photo URLs exactly as supplied by the owner's catalogue.
-    target.sizes = image.sizes || '(max-width:800px) 90vw, 700px';
-    target.srcset = '';
-    target.src = photo.url;
+    // Select a derivative for the actual contained-photo width, not the wider frame.
+    var rect = typeof stage.getBoundingClientRect === 'function' ? stage.getBoundingClientRect() : null;
+    var shownWidth = rect && rect.width > 0 && rect.height > 0
+      ? Math.min(rect.width, rect.height * photo.width / photo.height) : 0;
+    target.sizes = shownWidth ? Math.ceil(shownWidth) + 'px' : '(max-width:800px) 92vw, 1200px';
+    target.srcset = photo.sources.map(function (source) { return source.url + ' ' + source.width + 'w'; }).join(', ');
+    target.src = photo.sources.length ? photo.sources[photo.sources.length-1].url : photo.url;
   }
   function commitPhoto(photo, index, speak) {
     activeIndex = targetIndex = index;
@@ -85,7 +92,7 @@
     if (speak && announcement) announcement.textContent = 'Photo ' + (index + 1) + ' of ' + photos.length + '. ' + photo.caption + (description && !description.hidden ? '. ' + description.textContent : '');
   }
   function loadPhoto(photo) {
-    if (image.complete && image.naturalWidth > 0 && image.src === photo.url) return Promise.resolve();
+    if (image.complete && image.naturalWidth > 0 && photos[activeIndex] === photo && gallery.dataset.galleryState === 'ready') return Promise.resolve();
     return new Promise(function (resolve, reject) {
       var preload = new Image(), settled = false;
       var timer = window.setTimeout(function () { finish(false); }, 12000);
@@ -147,6 +154,11 @@
     swipeStart = null;
   });
   stage.addEventListener('pointercancel', function () { swipeStart = null; });
+  if (typeof window.ResizeObserver === 'function') {
+    new window.ResizeObserver(function () {
+      if (!image.hidden && photos[activeIndex]) setPhotoSource(image,photos[activeIndex]);
+    }).observe(stage);
+  }
   updateControls();
 
   // Wait until the customer reaches the real-work section before loading photos.
@@ -168,7 +180,7 @@
       if (!result || !Array.isArray(result.photos)) throw new Error('Photos unavailable');
       var published = result.photos.map(normalizePhoto).filter(Boolean).sort(function (a, b) { return a.position - b.position; });
       if (!published.length) { showEmpty('empty', 'New photos from our shop are on the way.'); return; }
-      var existing = hasInteracted ? published.findIndex(function (photo) { return photo.url === image.src; }) : -1;
+      var existing = hasInteracted && photos[activeIndex] ? published.findIndex(function (photo) { return photo.id === photos[activeIndex].id; }) : -1;
       var firstIndex = existing >= 0 ? existing : 0;
       // The owner's first published photo is the cover. No bundled replacement photos.
       photos = published;

@@ -37,7 +37,8 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
   const size = textField(data, "size", 3, 1);
   const window = textField(data, "window", 12, 1);
   if (!owns(SERVICES, service) || !owns(SIZES, size) || !owns(WINDOWS, window)) throw new ApiError(400, "Choose a service, vehicle size and time window from the form.");
-  const vehicle = textField(data, "vehicle", 160, 2);
+  const isDealer = service === "Dealer / fleet care";
+  const vehicle = textField(data, "vehicle", 160, isDealer ? 0 : 2) || "Business fleet";
   const date = textField(data, "date", 10);
   if (date) {
     const parsed = new Date(date + "T12:00:00Z");
@@ -57,6 +58,18 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
       service === "Dealer / fleet care" ? "Business care inquiry" : definition.kind === "help" ? "We’ll help you choose" : "Appointment care inquiry"
     : (startingPrice ? "From " : "") + money(price) + (definition.kind === "monthly" ? "/month" : "");
   let notes = textField(data, "notes", 2000);
+  if (isDealer) {
+    const fields: Array<[string, string, number]> = [
+      ["business_name", "Business", 160], ["vehicle_volume", "Vehicle volume", 120],
+      ["services_needed", "Services needed", 500], ["schedule", "Preferred schedule", 300],
+    ];
+    const details = fields.map(([key, label, max]) => {
+      if (data[key] !== undefined && typeof data[key] !== "string") throw new ApiError(400, "Please check the " + key.replace(/_/g, " ") + " field.");
+      const value = textField(data, key, max);
+      return value ? label + ": " + value : "";
+    }).filter(Boolean).join("\n");
+    if (details) notes = "Dealer / fleet inquiry\n" + details + (notes ? "\n\nCustomer notes: " + notes : "");
+  }
   if (data.coupon !== undefined && typeof data.coupon !== "string") throw new ApiError(400, "Enter a valid coupon code.");
   const coupon = textField(data, "coupon", 40).toUpperCase();
   if (coupon) {
@@ -105,7 +118,7 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
       "Membership activation and payment take place at the spa. This website submits a request only; it does not enroll members or start automatic billing.";
     notes = notes ? notes + "\n\n" + planNote : planNote;
   }
-  return {id,name,phone,email,service,vehicle,vehicleSize:SIZES[size],preferredDate:date,
+  return {id,name,phone,email,service,vehicle,vehicleSize:isDealer ? "Fleet vehicles" : SIZES[size],preferredDate:date,
     preferredTime:WINDOWS[window] + " (Chicago time)",menuEstimate,notes};
 }
 type Booking = ReturnType<typeof validateBooking>;
@@ -122,6 +135,31 @@ export async function rateLimit(env: Env, key: string, maximum: number, seconds:
     "ON CONFLICT(key) DO UPDATE SET count = count + 1 RETURNING count")
     .bind(key + ":" + bucket, (bucket + 1) * seconds).first<{count:number}>();
   if (!row || row.count > maximum) throw new ApiError(429, "Too many requests. Please wait a little or call (224) 323-6938.");
+}
+const METRIC_PAGES = new Set([
+  "/", "/express-wash/", "/inside-out-car-wash/", "/auto-detailing/", "/memberships/",
+  "/ceramic-coating/", "/window-tint/", "/paint-protection-film/", "/remote-starters/", "/engine-wash/", "/dealers/", "/privacy/",
+]);
+function metricPage(value: unknown) {
+  // Store a known page path only. Never persist query strings or customer input.
+  const path = typeof value === "string" ? value.replace(/(?:index\.html)?\/?$/, "/") : "/";
+  return METRIC_PAGES.has(path) ? path : "/";
+}
+async function incrementMetric(env: Env, event: string, page: string) {
+  await env.DB.prepare(
+    "INSERT INTO conversion_counts (day, event, page, count) VALUES (?, ?, ?, 1) " +
+    "ON CONFLICT(day, event, page) DO UPDATE SET count = count + 1")
+    .bind(chicagoDay(), event, page).run();
+}
+export async function recordPublicEvent(request: Request, env: Env) {
+  sameOrigin(request);
+  const data = await readJSON(request);
+  if (data.event !== "call_click" && data.event !== "directions_click") throw new ApiError(400, "This event is not supported.");
+  const client = request.headers.get("CF-Connecting-IP");
+  await rateLimit(env, "events:" + await privateHash(client || "shared-network", env), 120, 60);
+  await incrementMetric(env, data.event, metricPage(data.page));
+  // These are intent counts, never proof that a phone call or visit happened.
+  return json({success:true}, 202);
 }
 export async function createBooking(request: Request, env: Env, ctx: {waitUntil(promise: Promise<unknown>):void}) {
   sameOrigin(request);
@@ -143,6 +181,10 @@ export async function createBooking(request: Request, env: Env, ctx: {waitUntil(
     const concurrent = await env.DB.prepare("SELECT fingerprint FROM bookings WHERE id = ?").bind(booking.id).first<{fingerprint:string}>();
     if (concurrent?.fingerprint !== fingerprint) throw new ApiError(409, "This reference already belongs to another request. Reload the form.");
   } else {
+    // Only a newly persisted request counts. Safe retries and rejected forms do not.
+    ctx.waitUntil(incrementMetric(env, "request_success", "/").catch(() => {
+      console.error("Request measurement could not finish.");
+    }));
     ctx.waitUntil(notifyBooking(booking, env).catch(() => {
       // The durable booking remains visible even if an external notification fails.
       console.error("Booking notification task could not finish.");

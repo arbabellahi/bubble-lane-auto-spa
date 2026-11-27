@@ -17,9 +17,9 @@ const ease=n=>{const p=clamp(n);return p*p*(3-2*p);};
 const between=(p,a,b)=>ease((p-a)/(b-a));
 const lerp=(a,b,p)=>a+(b-a)*p;
 const chapters={
-  road:{at:.03,kicker:'BUBBLE LANE · ADDISON, IL',heading:'Life gets messy.',description:'Scroll. Let’s get your car clean.',price:'Washes from $9.99',action:'See all prices',section:'#services',request:'Basic Express'},
+  road:{at:.03,kicker:'BUBBLE LANE · ADDISON, IL',heading:'Life gets messy.',description:'Car wash, staffed interior cleaning and detailing in Addison.',price:'Washes from $9.99',action:'See prices',section:'#services',request:'Not sure yet'},
   wash:{at:.265,kicker:'THROUGH THE TUNNEL',heading:'Bring on the bubbles.',description:'An exterior wash. You stay in the car.',price:'From $9.99',action:'See wash prices',section:'#services',package:'basic',request:'Basic Express'},
-  interior:{at:.53,kicker:'INSIDE & OUT',heading:'We vacuum. You relax.',description:'Cabin care, done by our team.',price:'From $34.99',action:'See inside & out prices',section:'#services',package:'silver',request:'Silver'},
+  interior:{at:.53,kicker:'INSIDE & OUT',heading:'We vacuum. You relax.',description:'Cabin care, done by our team.',price:'From $34.99',action:'See inside & out',section:'#services',package:'silver',request:'Silver'},
   detail:{at:.745,kicker:'HAND WASH & DETAIL',heading:'Care in every corner.',description:'Full detail by appointment. Hand wash by quote.',price:'Full detail from $249.99',action:'See detailing',section:'#services',package:'detail',request:'Full Detail'},
   finish:{at:.96,kicker:'FRESH AGAIN',heading:'Keep that clean feeling.',description:'20% off your first membership month.',price:'Monthly from $19.99',action:'See monthly passes',section:'#monthly',request:'Basic Monthly',coupon:'BUBBLE20'}
 };
@@ -28,7 +28,7 @@ const action=root.querySelector('#planet-stop-action'),book=root.querySelector('
 const fallbackWorld=root.querySelector('#planet-fallback-world');
 const sticky=root.querySelector('.journey-stage')||stageHost;
 const reduceQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
-const smallScreen=window.matchMedia('(max-width:760px)').matches;
+const smallScreen=window.matchMedia('(max-width:760px), (max-height:500px)').matches;
 let reduce=reduceQuery.matches,targetProgress=0,drive=-1.15,clean=0,elapsed=0;
 let renderer=null,THREE,loadStarted=false,inView=false,pageActive=true,frameID=0,last=0;
 let renderScene=()=>{},resizeScene=()=>{};
@@ -66,7 +66,7 @@ function paintState(){
    setText('#journey-kicker',chapter.kicker);setText('#showcase-heading',chapter.heading);setText('#planet-stop-description',chapter.description);setText('#planet-stop-price',chapter.price);
    setText('#journey-step-label',{road:'On the road',wash:'Tunnel wash',interior:'Inside & out',detail:'Hand care',finish:'Fresh again'}[state.phase]);
    if(action){action.textContent=chapter.action;if(action.tagName==='A')action.setAttribute('href',chapter.section);}
-   if(book){book.dataset.request=chapter.request;if(chapter.coupon)book.dataset.coupon=chapter.coupon;else delete book.dataset.coupon;book.textContent=state.phase==='finish'?'Request this pass':'Request a time';}
+   if(book){book.toggleAttribute('data-request-generic',state.phase==='road');book.dataset.request=chapter.request;if(chapter.coupon)book.dataset.coupon=chapter.coupon;else delete book.dataset.coupon;book.textContent=state.phase==='road'?'Help me choose':state.phase==='finish'?'Request this pass':'Request a time';}
    stepButtons.forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.journeyStep===state.phase));if(button.dataset.journeyStep===state.phase)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
  }
  if(painted.treatment!==state.treatment){painted.treatment=state.treatment;root.dataset.planetTreatment=state.treatment;root.dataset.planetPhase=state.treatment==='idle'?'idle':'care';root.classList.toggle('planet-fallback-washing',state.treatment==='wash');}
@@ -128,7 +128,7 @@ function buildScene(){
   const M={
     blue:std('#0a84ff',{roughness:.35,metalness:.1}),cyan:std('#25c6ff',{roughness:.28,metalness:.12}),
     navy:std('#06102e'),white:std('#f4fbff',{roughness:.35}),silver:std('#c8dce4',{metalness:.55,roughness:.32}),
-    lime:std('#c6f21a',{roughness:.5}),road:std('#183b52',{roughness:.82}),
+    lime:std('#e8f5ff',{roughness:.5}),road:std('#183b52',{roughness:.82}),
     glass:std('#a7e8ff',{transparent:true,opacity:.22,depthWrite:false,metalness:.35,roughness:.08,envMap:env}),
     skin:std('#c58c69'),rubber:std('#0b2034',{roughness:.85})
   };
@@ -200,8 +200,8 @@ function buildScene(){
   structure(3.53,.48,.13,M.silver,0,1.72,.8);
   plane(wordmark,2.32,.405,-.06,1.73,.875,shop);
   const pricePanel=(amount,caption)=>tex(256,256,(g,w,h)=>{g.fillStyle='#c6f21a';g.fillRect(0,0,w,h);g.fillStyle='#06102e';g.textAlign='center';g.font='900 90px Arial';g.fillText(amount,w/2,119,w-15);g.font='800 22px Arial';g.fillText(caption,w/2,184,w-16);});
-  plane(pricePanel('$9.99','EXPRESS WASH'),.54,.42,-1.46,1.73,.88,shop);
-  plane(pricePanel('$19.99','MONTHLY FROM'),.54,.42,1.45,1.73,.88,shop);
+  // Prices remain in the fixed chapter card for readability.
+
   structure(.035,1.2,.045,M.silver,1.06,.6,-.82);structure(.035,1.2,.045,M.silver,1.6,.6,-.82);structure(.58,.035,.045,M.silver,1.33,1.2,-.82);
   structure(.52,1.14,.02,M.glass,1.33,.6,-.815);
   structure(.04,.25,.045,M.white,1.13,.63,-.79);
@@ -235,9 +235,9 @@ function buildScene(){
     const rag=mk(box(.11,.016,.08),M.cyan,x+.12,.27,.52,garage);garageCloths.push(rag);
   });
   place(garage,ANG.detail,-.25);world.add(garage);
-  const pass=new THREE.Group();mk(box(.075,1.3,.08),M.silver,0,.6,0,pass);mk(box(1.92,1.06,.11),M.navy,0,1.34,0,pass);plane(originalSign,1.84,.78,0,1.45,.06,pass);plane(sign('MONTHLY PASSES','#c6f21a','#06102e'),1.85,.24,0,.95,.064,pass);place(pass,ANG.passes,-.11);world.add(pass);
+  const pass=new THREE.Group();mk(box(.075,1.3,.08),M.silver,0,.6,0,pass);mk(box(1.92,1.06,.11),M.navy,0,1.34,0,pass);plane(originalSign,1.84,.78,0,1.45,.06,pass);plane(sign('MONTHLY PASSES','#e8f5ff','#0a1330'),1.85,.24,0,.95,.064,pass);place(pass,ANG.passes,-.11);pass.visible=!smallScreen;world.add(pass);
   const office=new THREE.Group();mk(box(1.5,.9,.8),brickMat,-.2,.45,0,office);mk(box(1.65,.12,.95),M.silver,-.2,.94,0,office);plane(wordmark,1.4,.244,-.2,.81,.415,office);mk(box(.44,.57,.03),M.glass,-.28,.35,.415,office);plane(sign('731 ADDISON RD'),1.45,.27,0,1.16,.4,office);
-  const pin=new THREE.Group();mk(new THREE.TorusGeometry(.16,.055,10,22),M.lime,0,.24,0,pin);mk(new THREE.ConeGeometry(.09,.22,16),M.lime,0,.015,0,pin).rotation.z=Math.PI;pin.position.set(.95,.9,.15);office.add(pin);place(office,ANG.visit,-.1);world.add(office);
+  const pin=new THREE.Group();mk(new THREE.TorusGeometry(.16,.055,10,22),M.lime,0,.24,0,pin);mk(new THREE.ConeGeometry(.09,.22,16),M.lime,0,.015,0,pin).rotation.z=Math.PI;pin.position.set(.95,.9,.15);office.add(pin);place(office,ANG.visit,-.1);office.visible=!smallScreen;world.add(office);
 
   // Sparse, rounded landscaping instead of a field of sharp polygons and houses.
   const trees=[.62,1.88,3.04,4.05,5.3,5.8];

@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="/assets/bubble-lane-logo.jpeg">
   <link rel="manifest" href="/admin/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/owner-dashboard.css?v=full-captions-1">
-  <script src="/assets/owner-dashboard.js?v=full-captions-1" defer></script>
+  <script src="/assets/owner-dashboard.js?v=responsive-photos-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#owner-main">Skip to owner tools</a>
@@ -65,6 +65,7 @@
       <section id="panel-photos" class="tab-panel" role="tabpanel" aria-labelledby="tab-photos">
         <div class="panel-heading">
           <div><p class="eyebrow">SHOW YOUR REAL WORK</p><h2>Your cars. Center stage.</h2><p class="muted">Upload cars you’ve detailed, then choose what customers see in your homepage slideshow.</p></div>
+          <button id="optimize-photos" class="button button-secondary button-small" type="button" disabled>Optimize gallery</button>
           <button id="refresh-photos" class="button button-secondary button-small" type="button">Refresh</button>
         </div>
 
@@ -98,6 +99,7 @@
           </section>
         </form>
 
+        <p id="optimization-status" class="form-status" role="status" aria-live="polite"></p>
         <div class="library-heading"><div><h3 id="photo-library-heading" tabindex="-1">Your slideshow</h3><p id="photo-count" class="muted">Loading your photos…</p></div><span class="save-note"><span aria-hidden="true">✓</span> Changes save to your website</span></div>
         <p class="library-help">The first visible photo is your cover. Use the arrows to reorder; full images stay in view.</p>
         <div id="photo-error" class="notice notice-error" role="alert" hidden></div>

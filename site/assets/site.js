@@ -4,14 +4,6 @@
   var qa = function (s, root) { return Array.from((root || document).querySelectorAll(s)); };
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   var motionPaused = reduced.matches;
-  var header = q('#site-header'), scrollFrame = 0;
-  function updateScroll() {
-    scrollFrame = 0;
-    if (header) header.classList.toggle('scrolled', window.scrollY > 35);
-  }
-  function onScroll() { if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScroll); }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll, { passive: true });
   var motionButtons = qa('.motion-toggle');
   function updateMotion() {
     document.body.classList.toggle('motion-paused', motionPaused);
@@ -24,22 +16,13 @@
     });
   }
   motionButtons.forEach(function (motionButton) { motionButton.addEventListener('click', function () { motionPaused = !motionPaused; updateMotion(); }); });
-  reduced.addEventListener('change', function () { motionPaused = reduced.matches; updateMotion(); updateScroll(); });
+  reduced.addEventListener('change', function () { motionPaused = reduced.matches; updateMotion(); });
   function syncPageVisibility() {
     document.documentElement.classList.toggle('page-hidden', document.hidden);
   }
   document.addEventListener('visibilitychange', syncPageVisibility);
   syncPageVisibility();
-  updateMotion(); updateScroll();
-
-  var toggle = q('.menu-toggle'), nav = q('#main-nav');
-  function closeMenu() { if (!nav || !toggle) return; nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'Open navigation'); }
-  if (toggle && nav) {
-    toggle.addEventListener('click', function () { var open = toggle.getAttribute('aria-expanded') !== 'true'; nav.classList.toggle('open', open); toggle.setAttribute('aria-expanded', String(open)); toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation'); });
-    qa('a', nav).forEach(function (a) { a.addEventListener('click', closeMenu); });
-    document.addEventListener('click', function (e) { if (!nav.contains(e.target) && !toggle.contains(e.target)) closeMenu(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') { closeMenu(); toggle.focus(); } });
-  }
+  updateMotion();
 
   var packages = {
     silver: { name: 'Silver', price: 3499, category: 'full', number: '01', tagline: 'THE EVERYDAY REFRESH', description: 'Exterior wash, vacuum, glass and dash care.', includes: ['Ultimate exterior wash + hand-applied tire shine', 'Maintenance vacuum', 'Inside glass + dash wipe', 'Hand towel dry + door jambs'], care: ['exterior','wheels','interior'], visual: 'Your everyday refresh.' },
@@ -54,6 +37,16 @@
   var categoryDefaults = { full: 'gold', express: 'ultimate', detail: 'detail' };
   var currentCategory = 'full', currentPackage = 'gold';
   var vehicleSize = q('#vehicle-size');
+  var optionSummaries = {
+    silver: 'Ultimate wash · maintenance vacuum · glass & dash',
+    gold: 'Silver + deep vacuum, air blow-out & rubber mats',
+    diamond: 'Gold + leather/vinyl seat wipe & protectant',
+    basic: 'Exterior tunnel wash · power air dry',
+    ultimate: 'Basic + wheel care, towel dry & tire shine',
+    detail: 'By appointment · agreed scope for your vehicle',
+    hand: 'Hands-on exterior care · vehicle-specific quote'
+  };
+  function rememberPackage() { if (window.BubbleLaneSelection) window.BubbleLaneSelection.set(packages[currentPackage].name, vehicleSize ? vehicleSize.value : '0', ''); }
   function money(cents) { return '$' + (cents / 100).toFixed(2); }
   function totalFor(data) { return data.price === null ? null : data.price + (data.category === 'full' ? Number(vehicleSize.value) : 0); }
   function renderOptions() {
@@ -63,9 +56,11 @@
       var data = packages[key], button = document.createElement('button');
       button.type = 'button'; button.className = 'package-option' + (key === currentPackage ? ' selected' : ''); button.dataset.package = key;
       button.setAttribute('aria-pressed', String(key === currentPackage));
-      var title = document.createElement('span'), price = document.createElement('small');
+      var title = document.createElement('span'), price = document.createElement('span'), summary = document.createElement('span');
+      title.className = 'package-name'; price.className = 'package-option-price'; summary.className = 'package-option-summary';
       title.textContent = data.name; price.textContent = data.price === null ? 'Ask for a quote' : (data.from ? 'from ' : '') + money(totalFor(data));
-      button.append(title, price); button.addEventListener('click', function () { currentPackage = key; renderPackage(false); }); root.append(button);
+      summary.textContent = optionSummaries[key];
+      button.append(title, price, summary); button.addEventListener('click', function () { currentPackage = key; renderPackage(false); rememberPackage(); }); root.append(button);
     });
   }
   function renderComparison() {
@@ -88,7 +83,7 @@
     var list = q('#package-inclusions'); list.replaceChildren(); data.includes.forEach(function (text) { var li = document.createElement('li'); li.textContent = text; list.append(li); });
     q('#vehicle-select').hidden = data.category !== 'full';
     q('#package-scope').textContent = data.category === 'full' ? 'Maintenance clean. Non-member size pricing.' : data.category === 'express' ? 'Exterior only. For interiors, choose Inside & out.' : 'By arrangement. Final price and time confirmed by our team.';
-    var choose = q('#choose-package'); choose.dataset.request = data.name; choose.replaceChildren(); var arrow = document.createElement('span'); arrow.innerHTML = '<svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg>'; arrow.setAttribute('aria-hidden','true'); choose.append(currentPackage === 'hand' ? 'Request a hand wash quote' : 'Request a time', arrow);
+    var choose = q('#choose-package'); choose.dataset.request = data.name; choose.textContent = currentPackage === 'hand' ? 'Request a hand wash quote' : 'Request ' + data.name;
     if (window.BubbleLaneCareGuide) window.BubbleLaneCareGuide.update(currentPackage, data);
     var tourPrice = q('#care-guide-price'), tourNote = q('#care-guide-price-note'), tourChoose = q('#tour-choose-package');
     if (tourPrice) tourPrice.textContent = total === null ? 'By quote' : (data.from ? 'From ' : '') + money(total);
@@ -110,10 +105,10 @@
     button.addEventListener('click', function () {
       var key = button.dataset.guidePackage;
       if (!packages[key] || packages[key].category !== currentCategory) return;
-      currentPackage = key; renderPackage(false);
+      currentPackage = key; renderPackage(false); rememberPackage();
     });
   });
-  if (vehicleSize) vehicleSize.addEventListener('change', function () { renderPackage(true); });
+  if (vehicleSize) vehicleSize.addEventListener('change', function () { renderPackage(true); if (window.BubbleLaneSelection && window.BubbleLaneSelection.get()?.service === packages[currentPackage].name) rememberPackage(); });
   window.BubbleLanePackages = { select: function (key) {
     var data = packages[key]; if (!data || currentPackage === key) return;
     if (currentCategory !== data.category) selectCategory(q('[data-category="' + data.category + '"]'), false);
@@ -121,14 +116,14 @@
   } };
   if (q('#package-options')) renderPackage(true);
   var compareSelect = q('#compare-vehicle-size');
-  if (compareSelect) compareSelect.addEventListener('change', function () { vehicleSize.value = compareSelect.value; renderPackage(true); });
+  if (compareSelect) compareSelect.addEventListener('change', function () { vehicleSize.value = compareSelect.value; renderPackage(true); if (window.BubbleLaneSelection && window.BubbleLaneSelection.get()?.service === packages[currentPackage].name) rememberPackage(); });
   qa('[data-select-service]').forEach(function (button) {
     button.addEventListener('click', function (event) {
       event.preventDefault();
       var key = button.dataset.selectService, data = packages[key]; if (!data) return;
       document.dispatchEvent(new CustomEvent('bubblelane:package-chosen', { detail: { key: key } }));
       selectCategory(q('[data-category="' + data.category + '"]'), false);
-      currentPackage = key; renderPackage(true);
+      currentPackage = key; renderPackage(true); rememberPackage();
       var target = q('#menu-panel');
       target.scrollIntoView({ behavior: reduced.matches || motionPaused ? 'instant' : 'smooth', block: 'start' });
       q('#package-title').focus({ preventScroll: true });

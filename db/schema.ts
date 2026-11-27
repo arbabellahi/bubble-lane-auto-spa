@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text, index } from "drizzle-orm/sqlite-core";
+import { integer, sqliteTable, text, index, primaryKey } from "drizzle-orm/sqlite-core";
 
 export const owner = sqliteTable("owner", {
   id: integer("id").primaryKey(),
@@ -61,3 +61,9 @@ export const rateLimits = sqliteTable("rate_limits", {
   count: integer("count").notNull(),
   expiresAt: integer("expires_at").notNull(),
 });
+export const conversionCounts = sqliteTable("conversion_counts", {
+  day: text("day").notNull(),
+  event: text("event").notNull(),
+  page: text("page").notNull(),
+  count: integer("count").notNull().default(0),
+}, (table) => [primaryKey({columns:[table.day, table.event, table.page]})]);

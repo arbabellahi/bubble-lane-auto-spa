@@ -1,7 +1,7 @@
 import ownerHTML from "../site/admin/owner.html?raw";
 import { ApiError, SIGN_IN, checkCSRF, csrfToken, json, readJSON, requireOwner, sha256, type Env } from "./security.ts";
-import { MAX_IMAGE_BYTES, MAX_PHOTOS, listPhotos, publicPhotos, reorderPhotos, servePhoto, updatePhoto, uploadPhoto } from "./photos.ts";
-import { createBooking, listBookings, rateLimit, sendPushToOwner, updateBooking } from "./bookings.ts";
+import { MAX_IMAGE_BYTES, MAX_PHOTOS, listPhotos, publicPhotos, reorderPhotos, servePhoto, updatePhoto, uploadPhoto, uploadPhotoVariants } from "./photos.ts";
+import { createBooking, listBookings, recordPublicEvent, rateLimit, sendPushToOwner, updateBooking } from "./bookings.ts";
 import { isPushConfigured, normalizePushSubscription } from "./push.ts";
 import { describePhoto, isPhotoDescriptionConfigured } from "./photo-descriptions.ts";
 
@@ -52,13 +52,14 @@ async function assets(request: Request, env: Env, pathname?: string) {
 }
 export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(promise:Promise<unknown>):void}) {
   const url = new URL(request.url), path = url.pathname;
-  if (url.hostname === "www.bubblelaneautospa.com") {
+  if (["GET","HEAD"].includes(request.method) && (url.hostname === "www.bubblelaneautospa.com" || url.hostname === "bubblelaneautospa.com" && url.protocol !== "https:")) {
     url.protocol = "https:"; url.hostname = "bubblelaneautospa.com"; url.port = "";
     return Response.redirect(url.href, 308);
   }
   try {
     if (path === "/api/hero-photos" && request.method === "GET") return await publicPhotos(env);
     if (path === "/api/bookings" && request.method === "POST") return await createBooking(request, env, ctx);
+    if (path === "/api/events" && request.method === "POST") return await recordPublicEvent(request, env);
     if (path.startsWith("/media/") && ["GET","HEAD"].includes(request.method)) {
       return await servePhoto(request, path.slice(7), env);
     }
@@ -88,6 +89,8 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
       }
       if (path === "/api/admin/photos/reorder" && request.method === "POST") return await reorderPhotos(request, env);
       if (path === "/api/admin/photos/describe" && request.method === "POST") return await describePhoto(request, env, owner.id);
+      const variants = /^\/api\/admin\/photos\/([A-Za-z0-9-]{8,80})\/variants$/.exec(path);
+      if (variants && request.method === "POST") return await uploadPhotoVariants(request, variants[1], env);
       const photo = /^\/api\/admin\/photos\/([A-Za-z0-9-]{8,80})$/.exec(path);
       if (photo && ["PATCH","DELETE"].includes(request.method)) return await updatePhoto(request, photo[1], env);
       if (path === "/api/admin/bookings" && request.method === "GET") return await listBookings(env);
@@ -127,7 +130,12 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
     }
     if (path.startsWith("/api/") || path.startsWith("/admin/")) throw new ApiError(404, "Page not found.");
     if (!["GET","HEAD"].includes(request.method)) throw new ApiError(405, "This method is not supported.");
-    const servicePath = path.replace(/\/$/, "");
+    let canonicalPath = path;
+    if (path === "/index.html") canonicalPath = "/";
+    if (path === "/privacy" || path === "/privacy/" || path === "/privacy/index.html") canonicalPath = "/privacy.html";
+    const servicePath = path.replace(/\/index\.html$/, "").replace(/\/$/, "");
+    if (PUBLIC_SERVICE_PAGES.has(servicePath)) canonicalPath = servicePath + "/";
+    if (canonicalPath !== path) { url.pathname = canonicalPath; return Response.redirect(url.href,308); }
     if (PUBLIC_SERVICE_PAGES.has(servicePath)) return await assets(request, env, servicePath + "/index.html");
     return await assets(request, env, path === "/" ? "/index.html" : undefined);
   } catch (error) {

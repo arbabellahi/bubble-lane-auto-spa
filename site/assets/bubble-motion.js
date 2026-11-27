@@ -45,28 +45,6 @@
   hero.classList.add('motion-region');
   var regions = [hero];
 
-  function addField(selector, light, bubbles) {
-    var host = document.querySelector(selector);
-    if (!host) return;
-    host.classList.add('bubble-scene', 'motion-region');
-    var field = document.createElement('div');
-    field.className = 'ambient-bubble-field' + (light ? ' bubble-field-light' : '');
-    field.setAttribute('aria-hidden', 'true');
-    bubbles.forEach(function (spec, index) {
-      var bubble = document.createElement('span');
-      bubble.className = 'ambient-bubble';
-      bubble.style.setProperty('--orb-size', spec[2] + 'px');
-      bubble.style.left = spec[0] + '%';
-      bubble.style.top = spec[1] + '%';
-      surface(bubble, index + 2, spec[3], index % 2 ? -25 : 25, 13 + index * 2);
-      field.append(bubble);
-    });
-    host.prepend(field);
-    regions.push(host);
-  }
-  addField('.tour-stage', false, [[1, 62, 84, 68], [92, 22, 74, 84], [52, 10, 34, 50], [97, 80, 116, 72]]);
-  addField('.brand-statement', false, [[79, 46, 156, 68], [94, 82, 76, 85], [-2, 84, 104, 64]]);
-  addField('#specialty-care', true, [[-2, 30, 96, 82], [94, 45, 144, 100], [74, 12, 50, 62]]);
   document.body.classList.add('bubble-motion');
 
   // Run decorative animation only where it can actually be seen.

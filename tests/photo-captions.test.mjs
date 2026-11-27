@@ -10,7 +10,7 @@ const showcaseScript = readFileSync(new URL('../site/assets/owner-showcase.js', 
 function showcase(photos) {
   class Element {
     textContent = ''; hidden = false; disabled = false; complete = true; naturalWidth = 1200; src = '';
-    listeners = new Map(); attributes = new Map();
+    listeners = new Map(); attributes = new Map(); dataset = {};
     set innerHTML(_) { throw new Error('Photo metadata must be rendered as text, never HTML.'); }
     setAttribute(name, value) { this.attributes.set(name, value); }
     addEventListener(name, handler) { this.listeners.set(name, handler); }
@@ -80,4 +80,19 @@ test('photo navigation shows distinct descriptions and clears duplicated or abse
   await rendered(h, 1, 3);
   assert.equal(h.get('showcase-description').hidden, false);
   assert.equal(h.get('showcase-description').textContent, 'Diamond - Deep Clean');
+});
+
+
+test('responsive variants select safe catalogue sources and preserve unoptimized originals', async () => {
+  const h = showcase([{...catalogPhoto('responsive-photo','Interior','Complete caption'),sources:[
+    {url:'/media/responsive-photo?size=480',width:360},
+    {url:'https://outside.example/photo.jpg',width:720},
+    {url:'/media/responsive-photo?size=1600',width:1200}
+  ]},catalogPhoto('original-photo','Original','Full-size original',1)]);
+  await rendered(h,1,2);
+  assert.equal(h.get('showcase-photo').srcset,'https://bubblelaneautospa.com/media/responsive-photo?size=480 360w, https://bubblelaneautospa.com/media/responsive-photo?size=1600 1200w');
+  assert.equal(h.get('showcase-photo').src,'https://bubblelaneautospa.com/media/responsive-photo?size=1600');
+  h.get('showcase-next').click(); await rendered(h,2,2);
+  assert.equal(h.get('showcase-photo').srcset,'');
+  assert.equal(h.get('showcase-photo').src,'https://bubblelaneautospa.com/media/original-photo');
 });

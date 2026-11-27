@@ -15,6 +15,10 @@
   function clean(value) { return String(value == null ? '' : value).trim(); }
   function money(cents) { return '$' + (cents / 100).toFixed(2); }
   function serviceName(value) { return owns(services, value) ? value : 'Not sure yet'; }
+  // A page's default package or scroll position is not a customer choice.
+  function resolveRequestSelection(requested, generic, selection) {
+    return generic ? serviceName(selection && selection.service) : serviceName(requested);
+  }
   function vehicleSize(value) { return owns(sizes, String(value)) ? sizes[String(value)] : sizes['0']; }
   function couponsForService(service) {
     var kind = services[serviceName(service)].kind;
@@ -97,6 +101,10 @@
       name: clean(data.name), phone: clean(data.phone), email: clean(data.email),
       service: serviceName(data.service), size: String(data.size), vehicle: clean(data.vehicle),
       date: clean(data.date), window: clean(data.window), notes: clean(data.notes), honey: clean(data.honey),
+      ...(data.service === 'Dealer / fleet care' ? {
+        business_name: clean(data.business_name), vehicle_volume: clean(data.vehicle_volume),
+        services_needed: clean(data.services_needed), schedule: clean(data.schedule)
+      } : {}),
       ...(clean(data.coupon) ? { coupon: clean(data.coupon).toUpperCase() } : {})
     };
   }
@@ -136,9 +144,20 @@
     } finally { clearTimeout(timer); }
   }
   // Pure helpers can be verified with a mocked transport; no email app is involved.
-  if (typeof module === 'object' && module.exports) module.exports = { getQuote: getQuote, chicagoDay: chicagoDay, validatePreferredDate: validatePreferredDate, validatePhone: validatePhone, readableDate: readableDate, buildSubmission: buildSubmission, providerState: providerState, sendBooking: sendBooking };
+  if (typeof module === 'object' && module.exports) module.exports = { getQuote: getQuote, resolveRequestSelection: resolveRequestSelection, chicagoDay: chicagoDay, validatePreferredDate: validatePreferredDate, validatePhone: validatePhone, readableDate: readableDate, buildSubmission: buildSubmission, providerState: providerState, sendBooking: sendBooking };
   if (typeof window !== 'undefined') window.BubbleLaneBooking = { getQuote: getQuote };
   if (typeof document === 'undefined') return;
+  var deliberateSelection = null;
+  function rememberSelection(service, size, coupon) {
+    service = serviceName(service);
+    deliberateSelection = { service: service, size: owns(sizes, String(size)) ? String(size) : '0', coupon: couponsForService(service).includes(clean(coupon).toUpperCase()) ? clean(coupon).toUpperCase() : '' };
+    Array.from(document.querySelectorAll('[data-request-generic]')).forEach(function (button) {
+      button.textContent = service === 'Not sure yet' ? 'Help me choose' : 'Request a time';
+      button.setAttribute('aria-label', service === 'Not sure yet' ? 'Help me choose a service' : 'Request ' + service);
+    });
+    document.dispatchEvent(new CustomEvent('bubblelane:selection-changed', { detail: { service: service } }));
+  }
+  window.BubbleLaneSelection = { get: function () { return deliberateSelection ? Object.assign({}, deliberateSelection) : null; }, set: rememberSelection };
   var dialog = document.querySelector('#request-dialog'), form = document.querySelector('#request-form'), serviceSelect = document.querySelector('#request-service');
   if (!dialog || !form || !serviceSelect) return;
   var sizeSelect = document.querySelector('#request-vehicle-size'), dateInput = document.querySelector('#request-date'), timeSelect = document.querySelector('#request-time');
@@ -148,13 +167,14 @@
   var status = document.querySelector('#form-status'), successPanel = document.querySelector('#booking-success'), newRequestButton = document.querySelector('#booking-new-request');
   var opener = null, savedOverflow = '', currentStep = 0, submissionState = 'idle', requestReference = '', requestSignature = '', acceptedData = null;
   var monthlyInterest = '', removedCoupon = '';
+  var dealerFields = dialog.querySelector('#request-dealer-fields'), vehicleInput = dialog.querySelector('#request-vehicle');
   if (!steps.length) return;
   form.noValidate = true;
   function fieldValue(name) { var field = form.elements.namedItem(name); return field && typeof field.value === 'string' ? clean(field.value) : ''; }
   function collect() {
     var service = serviceName(serviceSelect.value), notes = fieldValue('notes');
     if (service === 'Monthly passes' && monthlyInterest) notes = 'Monthly plan interest: ' + monthlyInterest + (notes ? '\n' + notes : '');
-    return { service: service, size: sizeSelect ? sizeSelect.value : '0', vehicle: fieldValue('vehicle'), date: fieldValue('preferred_date'), window: fieldValue('preferred_time'), name: fieldValue('name'), phone: fieldValue('phone'), email: fieldValue('email'), notes: notes, honey: fieldValue('_honey'), coupon: couponInput ? clean(couponInput.value).toUpperCase() : '' };
+    return { service: service, size: sizeSelect ? sizeSelect.value : '0', vehicle: service === 'Dealer / fleet care' ? 'Business fleet' : fieldValue('vehicle'), date: fieldValue('preferred_date'), window: fieldValue('preferred_time'), name: fieldValue('name'), phone: fieldValue('phone'), email: fieldValue('email'), notes: notes, honey: fieldValue('_honey'), coupon: couponInput ? clean(couponInput.value).toUpperCase() : '', ...(service === 'Dealer / fleet care' ? {business_name:fieldValue('business_name'),vehicle_volume:fieldValue('vehicle_volume'),services_needed:fieldValue('services_needed'),schedule:fieldValue('schedule')} : {}) };
   }
   function write(selector, value) { var node = dialog.querySelector(selector); if (node) node.textContent = value; }
   function writeOptional(selector, value) { var node = dialog.querySelector(selector); if (node) { node.textContent = value; node.hidden = !value; } }
@@ -170,6 +190,11 @@
     submissionState = 'idle'; feedback('', false);
   }
   function updateEstimate() {
+    var dealer = serviceSelect.value === 'Dealer / fleet care';
+    if (dealerFields) { dealerFields.hidden = !dealer; dealerFields.disabled = !dealer; Array.from(dealerFields.querySelectorAll('input, textarea, select')).forEach(function (field) { field.disabled = !dealer; }); }
+    if (vehicleInput) { vehicleInput.required = !dealer; vehicleInput.disabled = dealer; var vehicleLabel = vehicleInput.closest('label'); if (vehicleLabel) vehicleLabel.hidden = dealer; }
+    var sizeRow = dialog.querySelector('#request-size-row'); if (sizeRow) sizeRow.hidden = dealer;
+    if (sizeSelect) sizeSelect.disabled = dealer;
     var eligibleCoupons = couponsForService(serviceSelect.value), isMonthly = eligibleCoupons.includes('BUBBLE20');
     if (couponInput) {
       var selectedCoupon = clean(couponInput.value).toUpperCase();
@@ -195,7 +220,8 @@
   }
   function updateReview() {
     var data = collect(), quote = getQuote(data.service, data.size, data.coupon), validDate = !validatePreferredDate(data.date, chicagoDay());
-    write('#booking-review-service', quote.service); write('#booking-review-vehicle', (data.vehicle ? data.vehicle + ' · ' : '') + quote.sizeLabel);
+    write('#booking-review-service', quote.service); write('#booking-review-vehicle', data.service === 'Dealer / fleet care' ? (data.vehicle_volume || 'Fleet inquiry') : (data.vehicle ? data.vehicle + ' · ' : '') + quote.sizeLabel);
+    writeOptional('#booking-review-business', data.business_name || '');
     write('#booking-review-time', (validDate ? readableDate(data.date) : 'Choose a valid date') + ' · ' + timeWindow(data.window));
     var qualifier = quote.kind === 'monthly' ? (quote.discount ? 'BUBBLE20 · first-month offer. ' : '') + quote.planTerms + ' ' + (quote.sizeQualification ? quote.sizeQualification + ' ' : '') + 'Activation and payment at the spa.' : quote.discount ? quote.coupon + ' · 10% off your first wash or detail · eligibility confirmed at the spa' : quote.kind === 'full' ? 'Non-member estimate · additional care priced separately' : quote.qualifier;
     write('#booking-review-price', quote.display); write('#booking-review-qualifier', qualifier);
@@ -221,6 +247,7 @@
   }
   function setPending(pending) {
     Array.from(form.querySelectorAll('input, select, textarea, button')).forEach(function (control) { control.disabled = pending; });
+    if (!pending) updateEstimate();
     form.setAttribute('aria-busy', String(pending));
     updateSubmitButton();
   }
@@ -235,7 +262,8 @@
     if (successPanel) successPanel.hidden = false;
     write('#booking-success-reference', requestReference);
     write('#booking-success-service', quote.service + ' · ' + quote.display);
-    write('#booking-success-vehicle', acceptedData.vehicle + ' · ' + quote.sizeLabel);
+    write('#booking-success-vehicle', acceptedData.service === 'Dealer / fleet care' ? (acceptedData.vehicle_volume || 'Fleet inquiry') : acceptedData.vehicle + ' · ' + quote.sizeLabel);
+    writeOptional('#booking-success-business', acceptedData.business_name || '');
     write('#booking-success-time', readableDate(acceptedData.date) + ' · ' + timeWindow(acceptedData.window) + ' (Chicago time)');
     var successOffer = quote.discount ? quote.coupon + ' included in your request: ' + (quote.kind === 'monthly' ? '20% off your first membership month.' : '10% off your first wash or detail. Staff confirms first-visit eligibility at the spa.') : '';
     if (quote.kind === 'monthly') successOffer += (successOffer ? ' ' : '') + quote.planTerms + ' ' + (quote.sizeQualification ? quote.sizeQualification + ' ' : '') + 'Your membership is not activated yet. Eligibility, activation and payment are confirmed at the spa.';
@@ -247,7 +275,7 @@
   function validateStep(index) {
     var step = steps[index]; if (!step) return true;
     refreshDateMinimum();
-    var fields = Array.from(step.querySelectorAll('input, select, textarea'));
+    var fields = Array.from(step.querySelectorAll('input, select, textarea')).filter(function (field) { return !field.disabled; });
     fields.forEach(function (field) {
       field.setCustomValidity('');
       if (field.required && !clean(field.value)) field.setCustomValidity(field.name === 'vehicle' ? 'Enter your vehicle’s make and model.' : field.name === 'name' ? 'Enter your name.' : field.name === 'phone' ? 'Enter a phone number.' : 'Please complete this field.');
@@ -263,17 +291,18 @@
   function openRequest(trigger) {
     if (typeof dialog.showModal !== 'function') { window.location.href = 'tel:+12243236938'; return; }
     if (submissionState === 'idle') {
-      var requested = clean(trigger.getAttribute('data-request'));
-      if (!owns(services, requested)) { var currentTitle = document.querySelector('#package-title'); requested = currentTitle && owns(services, currentTitle.textContent.trim()) ? currentTitle.textContent.trim() : 'Not sure yet'; }
+      var generic = trigger.hasAttribute('data-request-generic');
+      var requested = resolveRequestSelection(clean(trigger.getAttribute('data-request')), generic, deliberateSelection);
       serviceSelect.value = requested;
       removedCoupon = '';
-      var requestedCoupon = clean(trigger.getAttribute('data-coupon')).toUpperCase();
-      if (couponInput && requestedCoupon) {
+      var requestedCoupon = generic && deliberateSelection ? deliberateSelection.coupon : clean(trigger.getAttribute('data-coupon')).toUpperCase();
+      if (couponInput) {
         if (couponsForService(requested).includes(requestedCoupon)) couponInput.value = requestedCoupon;
         else { couponInput.value = ''; removedCoupon = requestedCoupon; }
       }
       monthlyInterest = requested === 'Monthly passes' ? clean(trigger.getAttribute('data-plan-interest')) : '';
-      if (services[requested].kind === 'full' && sizeSelect) { var menuSize = document.querySelector('#vehicle-size'); var inheritedSize = trigger.getAttribute('data-request-size') || (menuSize ? menuSize.value : sizeSelect.value); sizeSelect.value = owns(sizes, inheritedSize) ? inheritedSize : '0'; }
+      if (sizeSelect) { var menuSize = document.querySelector('#vehicle-size'); var inheritedSize = generic && deliberateSelection ? deliberateSelection.size : trigger.getAttribute('data-request-size') || (services[requested].kind === 'full' && menuSize ? menuSize.value : sizeSelect.value); sizeSelect.value = owns(sizes, inheritedSize) ? inheritedSize : '0'; }
+      if (!generic) rememberSelection(requested, sizeSelect ? sizeSelect.value : '0', requestedCoupon);
       clearFeedback(); Array.from(form.querySelectorAll('input, select, textarea')).forEach(function (field) { field.setCustomValidity(''); });
       refreshDateMinimum(); updateEstimate(); showStep(0, false);
     }
@@ -286,13 +315,21 @@
       else showStep(currentStep, true);
     });
   }
-  document.addEventListener('click', function (event) { var target = event.target; var trigger = target && typeof target.closest === 'function' ? target.closest('[data-request]') : null; if (!trigger) return; event.preventDefault(); openRequest(trigger); });
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!target || typeof target.closest !== 'function') return;
+    var plan = target.closest('[data-monthly-plan]');
+    if (plan) rememberSelection(plan.getAttribute('data-monthly-plan'), '0', 'BUBBLE20');
+    var trigger = target.closest('[data-request]'); if (!trigger) return;
+    event.preventDefault(); openRequest(trigger);
+  });
   // Closing never cancels an in-flight send or clears an accepted request.
   dialog.addEventListener('close', function () { document.body.style.overflow = savedOverflow; if (opener && opener.isConnected) opener.focus({ preventScroll: true }); opener = null; });
   if (backButton) backButton.addEventListener('click', function () { if (submissionState === 'pending' || submissionState === 'accepted') return; clearFeedback(); showStep(currentStep - 1, true); });
-  serviceSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); });
-  if (sizeSelect) sizeSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); });
-  if (couponInput) couponInput.addEventListener('change', function () { removedCoupon = ''; clearFeedback(); updateEstimate(); });
+  function rememberFormSelection() { rememberSelection(serviceSelect.value, sizeSelect ? sizeSelect.value : '0', couponInput ? couponInput.value : ''); }
+  serviceSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); rememberFormSelection(); });
+  if (sizeSelect) sizeSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); rememberFormSelection(); });
+  if (couponInput) couponInput.addEventListener('change', function () { removedCoupon = ''; clearFeedback(); updateEstimate(); rememberFormSelection(); });
   form.addEventListener('input', function (event) { if (event.target && typeof event.target.setCustomValidity === 'function') event.target.setCustomValidity(''); clearFeedback(); if (currentStep === steps.length - 1) updateReview(); });
   if (dateInput) dateInput.addEventListener('change', function () { dateInput.setCustomValidity(validatePreferredDate(dateInput.value, chicagoDay())); updateReview(); });
   if (timeSelect) timeSelect.addEventListener('change', updateReview);
@@ -309,6 +346,7 @@
     try {
       await sendBooking(payload);
       acceptedData = data; submissionState = 'accepted'; setPending(false); showAccepted(true);
+      if (window.BubbleLaneEvents) window.BubbleLaneEvents.record('request_success', { service: data.service });
     } catch (error) {
       submissionState = 'error'; setPending(false);
       var message = error.code === 'activation-required' ? 'Online requests are temporarily unavailable. Please call (224) 323-6938 to arrange your visit.' : error.code === 'timeout' || error.code === 'network' || error.code === 'invalid-response' ? 'We couldn’t confirm whether your request arrived. Please call (224) 323-6938 before sending again so we can check for duplicates.' : 'Your request could not be confirmed. Your details are still here. Please try again or call (224) 323-6938.';
