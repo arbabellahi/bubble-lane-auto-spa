@@ -22,6 +22,16 @@
 .journey-wash-foam,.planet-wash-foam{opacity:var(--wash-foam,0)}
 .journey-clean-sparkles{opacity:var(--detail-shine,0)}
 .journey-cabin-window{opacity:var(--cabin-open,0)}
+/* The cabin close-up stays readable in both the WebGL and SVG scenes. */
+.journey-care-inset{position:absolute;z-index:2;right:1%;bottom:5%;width:clamp(170px,31%,230px);padding:12px 14px 10px;border:1px solid #7ca8c7;border-radius:18px;background:linear-gradient(145deg,#f3fafff5,#d8eff9f5);box-shadow:0 12px 30px #0a13301f;pointer-events:none;opacity:var(--cabin-open,0);transform:translateY(calc(8px - var(--cabin-open,0)*8px))}
+.journey-care-inset strong{display:block;color:var(--navy);font-size:.875rem;line-height:1.25;text-align:center;margin-bottom:5px}
+.journey-care-inset svg{display:block;width:100%;height:auto;overflow:visible}
+.journey-care-inset .care-dirt{opacity:var(--interior-dirt,1)}
+.journey-care-inset .care-clean{opacity:calc(1 - var(--interior-dirt,1))}
+.journey-care-inset .journey-cabin-nozzle{animation-duration:1.8s;transform-origin:90% 40%}
+.journey-clean-trail{opacity:var(--clean-trail,0)}
+@media(max-width:760px){.journey-care-inset{right:1%;bottom:1%;width:158px;padding:9px 10px 7px;border-radius:14px}.journey-care-inset strong{font-size:.8125rem}}
+@media(orientation:landscape) and (max-height:620px){.journey-care-inset{right:0;bottom:0;width:132px;padding:6px 8px;border-radius:12px}.journey-care-inset strong{font-size:.75rem;margin-bottom:2px}.journey-care-inset svg{max-height:80px}}
 .planet-treatment-visual{opacity:0;pointer-events:none;transition:opacity .15s}
 [data-planet-treatment=vacuum] #planet-fallback-vacuum,[data-planet-treatment=detail] #planet-fallback-handwash{opacity:1}
 .planet-vacuum-arm,.planet-vacuum-nozzle{animation:planet-vacuum-sweep 2.3s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:right center}

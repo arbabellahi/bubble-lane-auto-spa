@@ -8,9 +8,13 @@ const showcaseScript = readFileSync(new URL('../site/assets/owner-showcase.js', 
 // Execute the actual public script against a minimal DOM and a local catalog.
 // No network, browser, production photo edits or generated captions are involved.
 function showcase(photos, options = {}) {
+  let catalogue = photos, fetches = 0, deferImages = false;
+  const windowEvents = new Map(), documentEvents = new Map(), observers = [], imageLoads = [];
   class Element {
-    textContent = ''; hidden = false; disabled = false; complete = true; naturalWidth = 1200; src = '';
+    textContent = ''; hidden = false; disabled = false; complete = true; naturalWidth = 1200; source = ''; sourceWrites = 0;
     listeners = new Map(); attributes = new Map(); dataset = {};
+    get src() { return this.source; }
+    set src(value) { this.source = value; this.sourceWrites++; }
     set innerHTML(_) { throw new Error('Photo metadata must be rendered as text, never HTML.'); }
     setAttribute(name, value) { this.attributes.set(name, value); }
     addEventListener(name, handler) { this.listeners.set(name, handler); }
@@ -25,18 +29,37 @@ function showcase(photos, options = {}) {
   }
   const gallery = new Element();
   gallery.querySelector = selector => elements.get(selector.slice(1)) || null;
-  const document = { querySelector: selector => selector === '#owner-showcase' ? gallery : null };
+  const document = { hidden:false, querySelector: selector => selector === '#owner-showcase' ? gallery : null,
+    addEventListener: (name, handler) => documentEvents.set(name, handler) };
   const window = {
     location: { origin: 'https://bubblelaneautospa.com' }, setTimeout, clearTimeout,
-    fetch: async (path, options) => {
+    addEventListener: (name, handler) => windowEvents.set(name, handler),
+    fetch: async (path, requestOptions) => {
       assert.equal(path, '/api/hero-photos');
-      assert.equal(options.cache, 'no-store');
-      return { ok: true, json: async () => ({ photos }) };
+      assert.equal(requestOptions.cache, 'no-store');
+      fetches++;
+      if (options.catalogue) return options.catalogue(path, requestOptions);
+      const snapshot = catalogue;
+      return { ok: true, json: async () => ({ photos:snapshot }) };
     },
   };
-  if (options.catalogue) window.fetch = options.catalogue;
-  vm.runInNewContext(showcaseScript, { document, window, URL, AbortController, Image: Element });
-  return { get: id => elements.get(id), gallery };
+  class PhotoImage extends Element {
+    constructor() { super(); this.complete = !deferImages; this.naturalWidth = deferImages ? 0 : 1200; imageLoads.push(this); }
+  }
+  class Observer {
+    constructor(handler, config) { this.handler = handler; this.config = config; observers.push(this); }
+    observe() {} disconnect() {}
+  }
+  if (options.intersections) window.IntersectionObserver = Observer;
+  vm.runInNewContext(showcaseScript, { document, window, URL, AbortController, Image: PhotoImage, IntersectionObserver:Observer });
+  return { get: id => elements.get(id), gallery, fetchCount:() => fetches, setCatalogue:value => { catalogue=value; },
+    fireWindow:(name, event={}) => windowEvents.get(name)?.(event),
+    visibility:hidden => { document.hidden=hidden; documentEvents.get('visibilitychange')?.(); },
+    near:() => observers.find(observer => observer.config?.rootMargin)?.handler([{isIntersecting:true}]),
+    inView:visible => observers.find(observer => !observer.config?.rootMargin)?.handler([{isIntersecting:visible}]),
+    deferImages:value => { deferImages=value; }, imageLoads,
+    resolveImage:source => { const image=imageLoads.find(item => item.src.endsWith(source) && !item.complete); assert.ok(image,'A matching image is awaiting load'); image.complete=true; image.naturalWidth=1200; image.onload?.(); }
+  };
 }
 
 async function rendered(h, index, total) {
@@ -50,6 +73,14 @@ async function rendered(h, index, total) {
 
 const catalogPhoto = (id, caption, alt, position = 0) => ({ id, caption, alt, position,
   url: '/media/' + id, width: 1200, height: 900 });
+
+async function waitFor(check, label) {
+  for (let attempt=0;attempt<150;attempt++) {
+    if (check()) return;
+    await new Promise(resolve => setTimeout(resolve,10));
+  }
+  throw new Error(label);
+}
 
 test('public photos show the complete multiline caption and description as safe literal text', async () => {
   const caption = 'TRD\n' + 'Full caption beyond the previous 160-character cutoff. '.repeat(8) + '<em>Owner wording</em>';
@@ -142,4 +173,77 @@ test('responsive variants select safe catalogue sources and preserve unoptimized
   h.get('showcase-next').click(); await rendered(h,2,2);
   assert.equal(h.get('showcase-photo').srcset,'');
   assert.equal(h.get('showcase-photo').src,'https://bubblelaneautospa.com/media/original-photo');
+});
+
+test('returning to an open gallery shows the owner’s saved caption without reloading the selected photo', async () => {
+  const photos=Array.from({length:17},(_,index) => catalogPhoto('customer-'+index,'BMW','Silver - Clean',index));
+  const h=showcase(photos);
+  await rendered(h,1,17);
+  for(let index=1;index<16;index++){h.get('showcase-next').click();await rendered(h,index+1,17);}
+  assert.equal(h.get('showcase-caption').textContent,'BMW · Silver inside & out');
+  const writes=h.get('showcase-photo').sourceWrites,loads=h.imageLoads.length;
+  h.setCatalogue(photos.map((photo,index) => index===15 ? {...photo,caption:'Mercedes',alt:'Full Detailed'} : photo));
+  h.visibility(true);h.visibility(false);h.fireWindow('focus');
+  await waitFor(() => h.get('showcase-caption').textContent==='Mercedes','The saved owner caption should replace stale in-memory text');
+  assert.equal(h.get('showcase-description').textContent,'Full Detailed');
+  assert.equal(h.get('showcase-count').textContent,'16 / 17');
+  assert.equal(h.get('showcase-photo').src,'https://bubblelaneautospa.com/media/customer-15');
+  assert.equal(h.get('showcase-photo').sourceWrites,writes,'A text-only update does not restart the photo download');
+  assert.equal(h.imageLoads.length,loads);
+  assert.equal(h.fetchCount(),2,'Focus and visibility coalesce into one refresh');
+  const exact=('Mercedes — owner’s wording\n'+ 'Full description retained. '.repeat(12)).trim();
+  h.setCatalogue(photos.map((photo,index) => index===15 ? {...photo,caption:exact,alt:'Owner description\nComplete and unchanged.'} : photo));
+  h.fireWindow('pageshow',{persisted:true});
+  await waitFor(() => h.get('showcase-caption').textContent===exact,'Back/forward cache restores must refresh metadata');
+  assert.equal(h.get('showcase-description').textContent,'Owner description\nComplete and unchanged.');
+  assert.equal(h.get('showcase-count').textContent,'16 / 17');
+});
+
+test('metadata refresh follows the current photo ID when the owner reorders the gallery', async () => {
+  const photos=[catalogPhoto('first-photo','First','',0),catalogPhoto('selected-photo','Selected','',1),catalogPhoto('third-photo','Third','',2)];
+  const h=showcase(photos);await rendered(h,1,3);h.get('showcase-next').click();await rendered(h,2,3);
+  h.setCatalogue([{...photos[1],position:0,caption:'Saved owner caption'},{...photos[0],position:1},photos[2]]);
+  h.fireWindow('focus');
+  await waitFor(() => h.get('showcase-caption').textContent==='Saved owner caption','The selected ID should survive reorder');
+  assert.equal(h.get('showcase-count').textContent,'1 / 3');
+  assert.equal(h.get('showcase-photo').src,'https://bubblelaneautospa.com/media/selected-photo');
+});
+
+test('hidden or removed photos disappear immediately and an old pending image cannot bring them back', async () => {
+  const photos=[catalogPhoto('first-photo','First','',0),catalogPhoto('removed-photo','Remove this','',1),catalogPhoto('pending-photo','Pending old photo','',2)];
+  const h=showcase(photos);await rendered(h,1,3);h.get('showcase-next').click();await rendered(h,2,3);
+  h.deferImages(true);h.get('showcase-next').click();
+  h.setCatalogue([photos[0]]);h.fireWindow('focus');
+  await waitFor(() => h.get('showcase-photo').hidden,'Unpublished work must not remain visible during replacement loading');
+  assert.equal(h.get('showcase-caption').textContent,'');
+  h.resolveImage('/media/pending-photo');await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.get('showcase-photo').hidden,true,'An outdated navigation preload must not resurrect a removed photo');
+  h.resolveImage('/media/first-photo');await rendered(h,1,1);
+  assert.equal(h.get('showcase-caption').textContent,'First');
+  assert.equal(h.get('showcase-photo').src,'https://bubblelaneautospa.com/media/first-photo');
+});
+
+test('a returning catalogue response preserves a newer customer navigation choice', async () => {
+  const photos=[catalogPhoto('first-photo','First','',0),catalogPhoto('second-photo','Second','',1),catalogPhoto('third-photo','Third','',2)];
+  let requests=0,finishRefresh;
+  const h=showcase(photos,{catalogue:async () => {
+    if(++requests===1)return {ok:true,json:async()=>({photos})};
+    return new Promise(resolve => { finishRefresh=resolve; });
+  }});
+  await rendered(h,1,3);h.get('showcase-next').click();await rendered(h,2,3);h.fireWindow('focus');
+  await waitFor(() => !!finishRefresh,'Refresh should start');
+  h.get('showcase-next').click();await rendered(h,3,3);
+  finishRefresh({ok:true,json:async()=>({photos:photos.map(photo=>({...photo,caption:photo.caption+' updated'}))})});
+  await waitFor(() => h.get('showcase-caption').textContent==='Third updated','Refresh must preserve the customer’s latest selected ID');
+  assert.equal(h.get('showcase-count').textContent,'3 / 3');assert.equal(h.fetchCount(),2);
+});
+
+test('return events wait until the gallery is visible instead of requesting metadata offscreen', async () => {
+  const photo=catalogPhoto('customer-photo','BMW','Silver - Clean');
+  const h=showcase([photo],{intersections:true});h.near();await rendered(h,1,1);
+  h.inView(false);h.setCatalogue([{...photo,caption:'Mercedes',alt:'Full Detailed'}]);h.fireWindow('focus');
+  await new Promise(resolve => setTimeout(resolve,150));assert.equal(h.fetchCount(),1);
+  h.inView(true);
+  await waitFor(() => h.get('showcase-caption').textContent==='Mercedes','A deferred refresh should run when the gallery returns');
+  assert.equal(h.fetchCount(),2);
 });
