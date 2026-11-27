@@ -1,0 +1,111 @@
+/* Final public-page surface palette. Photos, blue sections and lime actions retain their existing treatments. */
+body.final-experience{
+  --spa-aqua:#dff7f4;
+  --spa-aqua-deep:#cff0ee;
+  --spa-ice:#dceff8;
+  --spa-field:#eefbf9;
+  --spa-border:#98cccf;
+  --spa-ink:#133b4d;
+  --spa-muted:#365c6b;
+  background:var(--spa-aqua);
+}
+
+/* Aqua framing makes the existing blue-and-lime brand feel continuous. */
+body.final-experience .site-header,
+body.final-experience .site-header.scrolled{
+  background:linear-gradient(110deg,#d1f1ec 0%,#e0f5f5 58%,#dceefa 100%);
+  border-bottom-color:#0a84ff;
+  box-shadow:0 3px 20px #063d5512;
+}
+body.final-experience .site-header .brand-logo{box-shadow:0 0 0 3px #bce8e5}
+body.final-experience .showcase-eyebrow{background:var(--spa-aqua);color:#12374e}
+body.final-experience .showcase-gallery{background:var(--spa-aqua);border-color:#a0d5d7}
+body.final-experience .showcase-photo-stage{background:#c8e7eb}
+body.final-experience #showcase-caption{color:#143c52}
+body.final-experience #showcase-description{color:var(--spa-muted)}
+body.final-experience .showcase-controls>span{color:#45677a}
+body.final-experience .showcase-controls button{background:#d4edf2;border-color:#8dbfc9;color:#075a9c}
+body.final-experience .showcase-controls button:hover{background:#b9e1e7;border-color:#2588ac;color:#064b87}
+body.final-experience .local-strip{background:#ccece9;color:#365b70;border-color:#9ecdcf}
+body.final-experience .local-strip i{color:#5e8b9a}
+
+/* Tinted price boards preserve every selected package and lime category state. */
+body.final-experience .category-tabs button:not([aria-selected=true]){
+  background:#d8f3f0;
+  border-color:#b7e7e3;
+  color:#173b54;
+}
+body.final-experience .category-tabs button:not([aria-selected=true]) span{color:#3f5f70}
+body.final-experience .category-tabs button:not([aria-selected=true]):hover{
+  background:#bce7e5;
+  border-color:#409eac;
+  color:#08456b;
+}
+body.final-experience .menu-panel{background:var(--spa-aqua)}
+body.final-experience .package-option:not(.selected){background:#d4ecf4;border-color:#98c6d6;color:#173b54}
+body.final-experience .package-option:not(.selected):hover{background:#bddfe9;border-color:#1a7db5}
+body.final-experience .vehicle-select select,
+body.final-experience .compare-toolbar select{background:var(--spa-field);border-color:#83b9c0;color:#10364d}
+body.final-experience .package-inclusions-disclosure,
+body.final-experience .inclusions li{border-color:#a6cdd1}
+body.final-experience .package-comparison{background:#ddf5f2}
+body.final-experience .compare-scroll{background:#e5f7f4;border-color:var(--spa-border)}
+body.final-experience .package-table th,
+body.final-experience .package-table td{border-color:#a1cbd0}
+body.final-experience .package-table tbody th:first-child{background:#c7ebe8;color:#173b54}
+body.final-experience .package-table tbody td{background:#e5f7f4;color:#284c60}
+body.final-experience .package-table tbody tr>td:nth-child(3){background:var(--spa-ice)}
+body.final-experience .package-table tfoot th,
+body.final-experience .package-table tfoot td{background:#cfeeea}
+body.final-experience .noscript-menu{background:var(--spa-aqua-deep)}
+
+/* Soft teal sections frame the unchanged customer photographs and illustrations. */
+body.final-experience .results{background:linear-gradient(135deg,#d5f1ee 0%,#e1f3f6 64%,#d9edf8 100%)}
+body.final-experience .comparison figure{background:#e4f7f3;border-color:#95cbd0}
+body.final-experience .comparison figcaption:not(.after-caption){background:#ccece9;color:#153c52;border-color:#98c7cc}
+body.final-experience .comparison figcaption:not(.after-caption)>small{color:#3e6577}
+body.final-experience .comparison:not(.illustration-gallery) a{background:#c8e5e8}
+body.final-experience .illustration-caption{color:#315a6b}
+body.final-experience .gallery-note{color:#3d6377}
+body.final-experience .view-toggle{border-color:#8dbfc9}
+body.final-experience .view-toggle button:not(.active){color:#3e6577}
+body.final-experience .board-brand{background:#bfeae6}
+body.final-experience .visit{background:linear-gradient(120deg,#d1efeb 0%,#dff2f6 70%,#d8eefa 100%)}
+body.final-experience .hours,
+body.final-experience .quick-faq,
+body.final-experience .quick-faq .faq-list details{border-color:#98c7cc}
+body.final-experience .visit-actions .button-outline{border-color:#6da6b6}
+body.final-experience .visit-actions .button-outline:hover{background:#bce3e7;border-color:#2578ad}
+body.final-experience .photo-dialog .dialog-close{background:var(--spa-aqua);color:#12374e}
+
+/* The booking form uses the same aqua surfaces with distinct input and review areas. */
+body.final-experience #request-dialog.booking-dialog{background:var(--spa-aqua);border-color:#8cc8cf;border-top-color:#0877e7}
+body.final-experience #request-dialog .dialog-close{background:#c7e9e7;border-color:#8fbec5;color:#143b51}
+body.final-experience #request-dialog .dialog-close:hover{background:#aedbdc}
+body.final-experience #request-dialog input,
+body.final-experience #request-dialog select,
+body.final-experience #request-dialog textarea{background:var(--spa-field);border-color:#83b9c0;color:#10364d}
+body.final-experience #request-dialog input::placeholder,
+body.final-experience #request-dialog textarea::placeholder{color:#4d6a79}
+body.final-experience #request-dialog input:focus,
+body.final-experience #request-dialog select:focus,
+body.final-experience #request-dialog textarea:focus{background:#e0f8f4;border-color:#0877e7}
+body.final-experience #request-dialog .booking-progress li:not(.is-current):not(.is-complete){border-color:#a7ced1;color:#4e6c7e}
+body.final-experience #request-dialog .booking-progress li:not(.is-current):not(.is-complete)>span{background:#c5e8e6;color:#345b70}
+body.final-experience #request-dialog #request-estimate,
+body.final-experience #request-dialog .booking-review{background:#cfeeea;border-color:#8fc7c7}
+body.final-experience #request-dialog #request-estimate{border-left-color:#0877e7}
+body.final-experience #request-dialog .booking-review h4,
+body.final-experience #request-dialog .booking-review-price,
+body.final-experience #request-dialog .booking-call{border-color:#9dc9cc}
+body.final-experience #request-dialog #booking-back{background:#d1eeeb;border-color:#86bcc3;color:#23536b}
+body.final-experience #request-dialog #booking-back:hover{background:#b8dfdf;border-color:#3985a1}
+body.final-experience #request-dialog #form-status:not(.is-error){background:#c8eee6;color:#145269}
+
+@media(max-width:640px){
+  body.final-experience .site-header .brand-logo{box-shadow:0 0 0 2px #bce8e5}
+  body.final-experience .main-nav{background:var(--spa-aqua);border-color:#94c6cc;box-shadow:0 16px 35px #12365825}
+  body.final-experience .mobile-actions{background:#d4f1ed;border-color:#8dc3cb}
+  body.final-experience .mobile-actions>a{background:#c8e8ed;border-color:#8bbdc7;color:#173d58}
+  body.final-experience .mobile-actions>a:hover{background:#b4dce5;border-color:#3a8aa9}
+}

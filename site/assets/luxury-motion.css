@@ -1,0 +1,180 @@
+/* Light, depth and reflected edges. Customer photos and copy stay stationary. */
+.owner-showcase > .spa-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  overflow: clip;
+  contain: layout paint;
+  pointer-events: none;
+  user-select: none;
+}
+
+.spa-atmosphere,
+.spa-atmosphere * {
+  pointer-events: none;
+}
+
+.spa-glow {
+  position: absolute;
+  display: block;
+  width: min(76vw, 960px);
+  height: 610px;
+  border-radius: 50%;
+  animation: spa-aqua-drift 19s ease-in-out infinite alternate;
+  animation-play-state: paused;
+  background: radial-gradient(ellipse, rgb(51 255 227 / 45%) 0%, rgb(28 228 237 / 19%) 35%, transparent 69%);
+}
+
+.spa-glow--aqua {
+  top: -170px;
+  right: -130px;
+}
+
+.spa-glow--blue {
+  left: 13%;
+  bottom: -270px;
+  background: radial-gradient(ellipse, rgb(66 179 255 / 56%) 0%, rgb(51 167 255 / 20%) 36%, transparent 69%);
+  animation-name: spa-blue-drift;
+  animation-duration: 23s;
+  animation-delay: -8s;
+}
+
+.owner-showcase[data-luxury-running="true"] .spa-glow {
+  animation-play-state: running;
+}
+
+/* A compact, useful invitation to the offer; it never pulses or hides pricing. */
+.showcase-offer-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: 18px;
+  padding: 10px 14px;
+  border: 1px solid rgb(178 255 239 / 62%);
+  border-radius: 9px;
+  background: linear-gradient(120deg, rgb(27 113 144 / 72%), rgb(8 61 111 / 84%));
+  color: #ecfffa;
+  box-shadow: inset 0 1px 0 rgb(210 255 247 / 17%), 0 6px 18px rgb(0 26 63 / 12%);
+  font-size: 13px;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+.showcase-offer-link > span:nth-child(2) { min-width: 0; }
+.showcase-offer-link strong { color: #e0ff91; font-weight: 800; }
+.showcase-offer-link > span:last-child { flex-shrink: 0; margin-left: 5px; font-size: 19px; color: #d9ff93; }
+.showcase-offer-dot { flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgb(204 255 92 / 12%); }
+.showcase-offer-link:hover { border-color: #d8ff93; background: #07527c; }
+.showcase-offer-link:focus-visible { outline: 3px solid var(--lime); outline-offset: 5px; }
+
+/* The luminous frame is outside the photograph, never an overlay on the work. */
+body.final-experience .owner-showcase.luxury-motion .showcase-gallery {
+  position: relative;
+  isolation: isolate;
+  border-color: #c2fff3;
+  box-shadow:
+    0 28px 65px rgb(0 24 65 / 34%),
+    0 0 0 5px rgb(168 255 239 / 12%),
+    0 0 0 12px rgb(121 241 255 / 5%),
+    0 0 42px rgb(39 231 239 / 20%);
+}
+
+.owner-showcase.luxury-motion .showcase-gallery::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -38%;
+  width: 38%;
+  height: 2px;
+  z-index: 2;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, #cafff3 42%, #fff 50%, #a8ffff 58%, transparent);
+}
+
+.owner-showcase[data-luxury-intro="true"] .showcase-gallery::after {
+  animation: spa-frame-glint 1.6s cubic-bezier(.22,.68,.2,1) both;
+  animation-play-state: paused;
+}
+
+.owner-showcase[data-luxury-running="true"][data-luxury-intro="true"] .showcase-gallery::after {
+  animation-play-state: running;
+}
+
+.owner-showcase[data-luxury-running="true"] #showcase-photo.spa-photo-arrived {
+  animation: spa-photo-arrival 360ms ease-out;
+}
+
+/* Pointer depth belongs to outer bubble positions, not the floating spheres. */
+@media (hover: hover) and (pointer: fine) {
+  .owner-showcase.luxury-motion > .bubble-field .lane-bubble {
+    --spa-depth: 1;
+    transform: translate(calc(-50% + var(--spa-pointer-x, 0px) * var(--spa-depth)), calc(-50% + var(--spa-pointer-y, 0px) * var(--spa-depth)));
+    transition: transform 450ms cubic-bezier(.2,.8,.2,1);
+  }
+  .owner-showcase.luxury-motion > .bubble-field .lane-bubble:nth-child(2n) { --spa-depth: .5; }
+  .owner-showcase.luxury-motion > .bubble-field .lane-bubble:nth-child(3n) { --spa-depth: -.6; }
+}
+
+.motion-paused .owner-showcase.luxury-motion > .bubble-field .lane-bubble,
+.page-hidden .owner-showcase.luxury-motion > .bubble-field .lane-bubble,
+.owner-showcase.luxury-motion[data-luxury-running="false"] > .bubble-field .lane-bubble {
+  transform: translate(-50%, -50%);
+  transition: none;
+}
+
+.motion-paused .spa-glow,
+.motion-paused .owner-showcase .showcase-gallery::after,
+.page-hidden .spa-glow,
+.page-hidden .owner-showcase .showcase-gallery::after {
+  animation-play-state: paused !important;
+}
+
+.motion-paused .owner-showcase #showcase-photo.spa-photo-arrived,
+.page-hidden .owner-showcase #showcase-photo.spa-photo-arrived {
+  animation: none !important;
+  opacity: 1;
+}
+
+@keyframes spa-aqua-drift {
+  from { transform: translate3d(-32px, 12px, 0) scale(.94); opacity: .76; }
+  to { transform: translate3d(36px, 45px, 0) scale(1.09); opacity: 1; }
+}
+
+@keyframes spa-blue-drift {
+  from { transform: translate3d(36px, 0, 0) scale(1.02); opacity: .88; }
+  to { transform: translate3d(-40px, -42px, 0) scale(.93); opacity: .65; }
+}
+
+@keyframes spa-frame-glint {
+  0% { transform: translateX(0); opacity: 0; }
+  18%, 78% { opacity: 1; }
+  100% { transform: translateX(365%); opacity: 0; }
+}
+
+@keyframes spa-photo-arrival {
+  from { opacity: .76; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 800px) {
+  .spa-glow { width: min(125vw, 600px); height: 480px; }
+  .spa-glow--aqua { top: -100px; right: -160px; opacity: .8; }
+  .spa-glow--blue { left: -100px; bottom: -120px; }
+  body.final-experience .owner-showcase.luxury-motion .showcase-gallery {
+    box-shadow: 0 18px 38px rgb(0 24 65 / 28%), 0 0 0 4px rgb(168 255 239 / 12%), 0 0 28px rgb(39 231 239 / 16%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spa-glow,
+  .owner-showcase .showcase-gallery::after,
+  .owner-showcase #showcase-photo.spa-photo-arrived { animation: none !important; }
+  .owner-showcase #showcase-photo.spa-photo-arrived { opacity: 1; }
+  .owner-showcase.luxury-motion > .bubble-field .lane-bubble { transform: translate(-50%, -50%); transition: none; }
+}

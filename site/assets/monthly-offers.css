@@ -1,0 +1,51 @@
+.monthly-offers{background:linear-gradient(135deg,#bce9e5,#d8eff8);color:#12384e;scroll-margin-top:100px}
+.monthly-heading{max-width:1400px;margin:0 auto 32px}.monthly-heading .eyebrow{color:#086598;margin-bottom:16px}
+.monthly-heading h2{font-family:Lane Display,Arial,sans-serif;font-size:clamp(38px,4.5vw,64px);line-height:1.05;letter-spacing:-.035em;text-transform:uppercase;font-style:italic;font-weight:900}
+.monthly-heading h2 em{color:#0872c5;font:inherit}
+.value-card-grid{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:25px;align-items:stretch}
+.monthly-card,.offer-card{position:relative;overflow:hidden;min-width:0;border-radius:16px;padding:clamp(24px,3vw,38px);border:1px solid #81bdc8;box-shadow:0 14px 35px #07527a14,inset 0 1px 0 #eaffff80}
+.monthly-card{background:#e0f6f1}.offer-card{background:linear-gradient(135deg,#074680,#095fae);border-color:#0879bd;color:#f2fffd;scroll-margin-top:110px}
+.monthly-card::before,.offer-card::before{content:"";position:absolute;left:0;top:1px;width:32%;height:3px;border-radius:50%;background:linear-gradient(90deg,transparent,#29c9dd 30%,#f3ffff 50%,#29c9dd 70%,transparent);box-shadow:0 2px 8px #77f7ff50;opacity:0;transform:translate3d(-115%,0,0);pointer-events:none}
+.monthly-card.value-sheen-active::before,.offer-card.value-sheen-active::before{animation:value-edge-sheen 850ms cubic-bezier(.24,.68,.32,1) both}
+@keyframes value-edge-sheen{0%{transform:translate3d(-115%,0,0);opacity:0}14%{opacity:.95}80%{opacity:.8}100%{transform:translate3d(340%,0,0);opacity:0}}
+.motion-paused .value-sheen-active::before,.page-hidden .value-sheen-active::before{animation:none!important;opacity:0!important}
+@media(prefers-reduced-motion:reduce){.monthly-card.value-sheen-active::before,.offer-card.value-sheen-active::before{animation:none!important;opacity:0!important}}
+.value-kicker{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;line-height:1.6;color:#246072}
+.monthly-card h3,.offer-card h3{font-family:Lane Display,Arial,sans-serif;font-size:clamp(28px,2.7vw,36px);font-weight:900;letter-spacing:-.035em;line-height:1.12;margin:14px 0}
+.monthly-card>p,.offer-card>p{font-size:16px;line-height:1.65;margin:0 0 20px;color:#365c6b}.offer-card>p{color:#d6eff7}
+.routine-controls{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;margin:24px 0 20px}
+.monthly-offers label{display:block;font-size:14px;font-weight:700;line-height:1.6;color:inherit}
+.monthly-offers select{display:block;width:100%;min-width:0;min-height:48px;background:#cfeeea;color:#153d53;border:1px solid #83b8c0;border-radius:7px;font:inherit;font-size:16px;font-weight:400;margin-top:7px;padding:12px 34px 12px 12px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 7 5 5 5-5' fill='none' stroke='%23153d53' stroke-width='2'/%3E%3C/svg%3E");background-position:right 10px center;background-repeat:no-repeat;background-size:18px}
+.monthly-offers select:focus-visible{outline:3px solid #0877e7;outline-offset:3px}
+.offer-card select:focus-visible{outline-color:var(--lime)}
+.routine-result{border-top:1px solid #9dc7c8;border-bottom:1px solid #9dc7c8;padding:18px 0;margin:0 0 19px}
+.routine-result>span{font-size:14px;font-weight:700}.routine-result>strong{display:block;font-size:38px;font-weight:800;line-height:1.2;letter-spacing:-.03em;margin:5px 0;color:#075d8d}
+.routine-result>p{font-size:14px;line-height:1.6;color:#416675;margin-top:5px}
+.monthly-card .monthly-price-note{font-size:14px;line-height:1.7;margin-bottom:20px}.monthly-price-note strong{display:block;color:#173d53;font-size:16px}
+.monthly-card .monthly-request{background:#086fc8;border-color:#086fc8;color:#f0fffd;min-height:50px;font-size:16px;font-weight:700;width:100%}
+.monthly-card .monthly-request:hover{background:#07599f;border-color:#07599f}
+.monthly-card .value-fine-print{font-size:12px;line-height:1.6;color:#456b77;margin:14px 0 0}
+.offer-topline{display:flex;align-items:center;justify-content:space-between;gap:15px}.offer-topline .value-kicker{color:#c2eff7}
+.offer-badge{flex-shrink:0;background:var(--lime);color:#15323a;border-radius:30px;padding:8px 14px;font-size:19px;font-weight:900;line-height:1.2}
+.offer-card h3{color:#f0fffd}.offer-card select{background-color:#d5f1ed;border-color:#b9e7e6;color:#173d53}
+.offer-price-row{display:flex;align-items:flex-end;flex-wrap:wrap;gap:14px 25px;margin:24px 0 12px}
+.offer-price-label{display:block;font-size:12px;line-height:1.5;color:#d0eaf6;margin-bottom:3px}
+.offer-price-row s{font-size:25px;color:#bfdaec}.offer-price-row strong{font-size:43px;line-height:1.1;letter-spacing:-.035em;color:var(--lime);font-weight:900}
+#offer-savings{background:#0c7890;color:#e8fff9;border:1px solid #68bcc7;border-radius:5px;padding:6px 10px;font-size:14px;font-weight:700;margin-bottom:3px}
+.offer-card .offer-vehicle-note{font-size:14px;margin-bottom:22px;line-height:1.6;color:#d5edf7}
+.offer-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.offer-actions .button{flex:1;min-height:50px;font-size:16px;font-weight:800;white-space:normal;justify-content:center}
+.offer-copy{min-height:48px;border:1px solid #76bed6;background:#06457c;color:#e1faf8;border-radius:6px;padding:11px 14px;font-size:14px;font-weight:700}.offer-copy:hover{background:#076b9c}
+.offer-actions button:focus-visible,.offer-terms summary:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.offer-card .offer-copy-status{font-size:14px;line-height:1.6;margin:12px 0 0;color:#d3f7ea;overflow-wrap:anywhere}.offer-copy-status:empty{display:none}
+.offer-terms{border-top:1px solid #65a1c8;margin-top:20px;padding-top:5px}.offer-terms summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:14px;font-weight:700;color:#e0f7f7}
+.offer-terms p{font-size:14px;line-height:1.7;color:#d4eaf5;margin:2px 0 5px}
+#request-dialog .request-coupon-row{border:1px solid #80bbba;background:#c8eee3;border-radius:8px;padding:13px 14px;margin:2px 0 17px}
+#request-dialog .request-coupon-row label{display:flex;align-items:flex-start;gap:11px;font-size:16px;line-height:1.5;margin:0}
+#request-dialog .request-coupon-row label>span{font-size:16px;line-height:1.5;color:inherit}
+body.final-experience #request-dialog input#request-coupon{appearance:auto;accent-color:#086fc8;width:22px;height:22px;min-height:22px;margin:2px 0 0;padding:0;flex:0 0 22px}
+#request-dialog .request-coupon-row p{font-size:14px;line-height:1.6;color:#365f69;margin:7px 0 0 33px}
+#request-dialog #request-offer-summary{font-size:14px;font-weight:700;color:#17573f;line-height:1.6;margin-top:10px}
+#request-dialog .request-monthly-summary{font-size:14px;line-height:1.7;overflow-wrap:anywhere;border-left:3px solid #0877e7;padding:9px 12px;background:#cdece9;color:#244f68;margin:0 0 15px}
+#request-dialog #booking-success-offer{font-size:14px;line-height:1.7;padding:14px;background:#c5eadc;border:1px solid #88bca5;border-radius:7px;color:#23563f}
+@media(max-width:800px){.value-card-grid{grid-template-columns:1fr;gap:22px}.monthly-heading{margin-bottom:25px}.monthly-card,.offer-card{padding:26px}.monthly-heading h2{font-size:clamp(36px,7vw,49px)}}
+@media(max-width:480px){.monthly-offers{scroll-margin-top:90px}.monthly-card,.offer-card{padding:23px 20px}.routine-controls{grid-template-columns:1fr;margin-top:20px;gap:15px}.offer-actions{align-items:stretch;flex-direction:column;gap:10px}.offer-actions .button,.offer-copy{width:100%}.offer-price-row{gap:12px 20px}.offer-price-row strong{font-size:39px}.offer-badge{font-size:18px;padding:8px 12px}.offer-topline{gap:10px}.offer-topline .value-kicker{font-size:11px}.monthly-heading h2{font-size:36px}.monthly-card h3,.offer-card h3{font-size:29px}}

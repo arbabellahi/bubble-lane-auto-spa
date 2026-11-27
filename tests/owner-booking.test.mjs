@@ -156,6 +156,85 @@ test('server prices preserve Gold SUV, detail starting price and express size ru
   assert.throws(() => validateBooking(booking({ service: '__proto__' }), '2026-11-25'));
 });
 
+test('blank coupon preserves existing booking values and shape exactly', () => {
+  const expected = validateBooking(booking({ notes: 'Please call before arrival.' }), '2026-11-25');
+  for (const coupon of ['', '   ']) {
+    assert.deepEqual(validateBooking(booking({ notes: 'Please call before arrival.', coupon }), '2026-11-25'), expected);
+  }
+  assert.equal(expected.menuEstimate, '$54.98');
+  assert.equal(expected.notes, 'Please call before arrival.');
+  assert.equal(Object.hasOwn(expected, 'coupon'), false);
+});
+
+test('BUBBLE20 uses authoritative package prices and size supplements with cent rounding', () => {
+  const cases = [
+    ['Silver', '0', '$34.99', '$7.00', '$27.99'],
+    ['Silver', '499', '$39.98', '$8.00', '$31.98'],
+    ['Silver', '999', '$44.98', '$9.00', '$35.98'],
+    ['Gold', '0', '$49.99', '$10.00', '$39.99'],
+    ['Gold', '499', '$54.98', '$11.00', '$43.98'],
+    ['Gold', '999', '$59.98', '$12.00', '$47.98'],
+    ['Diamond', '0', '$69.99', '$14.00', '$55.99'],
+    ['Diamond', '499', '$74.98', '$15.00', '$59.98'],
+    ['Diamond', '999', '$79.98', '$16.00', '$63.98'],
+  ];
+  for (const [service, size, regular, discount, final] of cases) {
+    const result = validateBooking(booking({ service, size, coupon: '  bubble20  ', notes: 'Clean the mats.',
+      price: 1, discount: 999999, menu_estimate: '$0.01' }), '2026-11-25');
+    assert.equal(result.menuEstimate, `${final} with BUBBLE20 (regular ${regular}; save ${discount})`);
+    assert.ok(result.notes.startsWith('Clean the mats.\n\nBUBBLE20 first-visit 20% offer'));
+    assert.ok(result.notes.includes(`regular ${regular}; discount ${discount}; estimated total ${final}`));
+    assert.match(result.notes, /excludes add-ons/);
+    assert.match(result.notes, /Staff confirms first-visit eligibility at check-in at the spa/);
+  }
+});
+
+test('unknown or ineligible coupons fail clearly before any booking is saved', async t => {
+  const f = fixture(t);
+  for (const coupon of ['FREE100', 'BUBBLE20\nFREE100', 20, null, {}]) {
+    assert.throws(() => validateBooking(booking({ coupon }), '2026-11-25'), error => error.status === 400 && /coupon/i.test(error.message));
+  }
+  for (const service of ['Basic Express', 'Ultimate Express', 'Full Detail', 'Hand Wash', 'Monthly passes', 'Dealer / fleet care', 'Not sure yet']) {
+    const response = await handleRequest(request('/api/bookings', { method: 'POST', data: booking({ service, coupon: 'BUBBLE20' }) }), f.env, f.ctx);
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /only to first-visit Silver, Gold or Diamond/);
+  }
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 0);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM rate_limits').get().n, 0);
+});
+
+test('coupon estimate and eligibility notes reach durable inbox and notification once', async t => {
+  const f = fixture(t);
+  let notifications = 0;
+  let notified;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://formsubmit.co/ajax/info@bubblelaneautospa.com');
+    // The booking must already exist before any external notification is attempted.
+    assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
+    notified = JSON.parse(options.body); notifications++;
+    return Response.json({ success: 'true', message: 'The form was submitted successfully.' });
+  });
+  const data = booking({ coupon: 'bubble20', notes: 'First visit with my SUV.' });
+  const submit = payload => handleRequest(request('/api/bookings', { method: 'POST', data: payload }), f.env, f.ctx);
+  assert.equal((await submit(data)).status, 201);
+  await f.drain();
+  const saved = f.sqlite.prepare('SELECT menu_estimate, notes FROM bookings').get();
+  assert.equal(saved.menu_estimate, '$43.98 with BUBBLE20 (regular $54.98; save $11.00)');
+  assert.match(saved.notes, /^First visit with my SUV\.\n\nBUBBLE20/);
+  assert.match(saved.notes, /first-visit eligibility at check-in/);
+  assert.equal(notified.menu_estimate, saved.menu_estimate);
+  assert.equal(notified.notes, saved.notes);
+  await ownerSession(f);
+  const inbox = await (await handleRequest(request('/api/admin/bookings', { owner: true }), f.env, f.ctx)).json();
+  assert.equal(inbox.bookings[0].menuEstimate, saved.menu_estimate);
+  assert.equal(inbox.bookings[0].notes, saved.notes);
+  assert.equal((await submit({ ...data, coupon: ' BUBBLE20 ' })).status, 200);
+  assert.equal((await submit({ ...data, coupon: '' })).status, 409);
+  await f.drain();
+  assert.equal(notifications, 1);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
+});
+
 test('Tuesday, past, invalid-calendar and excessive-future dates are rejected', () => {
   for (const date of ['2026-12-01', '2026-11-23', '2027-02-30', '2028-01-01']) {
     assert.throws(() => validateBooking(booking({ date }), '2026-11-25'), error => error.status === 400);

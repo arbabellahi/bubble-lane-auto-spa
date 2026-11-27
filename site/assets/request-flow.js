@@ -13,9 +13,13 @@
   function money(cents) { return '$' + (cents / 100).toFixed(2); }
   function serviceName(value) { return owns(services, value) ? value : 'Not sure yet'; }
   function vehicleSize(value) { return owns(sizes, String(value)) ? sizes[String(value)] : sizes['0']; }
-  function getQuote(service, size) {
+  function getQuote(service, size, coupon) {
     var name = serviceName(service), data = services[name], vehicle = vehicleSize(size);
-    var amount = data.price === null ? null : data.price + (data.kind === 'full' ? vehicle.supplement : 0);
+    var regularAmount = data.price === null ? null : data.price + (data.kind === 'full' ? vehicle.supplement : 0);
+    var code = clean(coupon).toUpperCase();
+    var couponError = code && code !== 'BUBBLE20' ? 'That offer code is not available.' : code && data.kind !== 'full' ? 'BUBBLE20 applies to a first Silver, Gold or Diamond visit.' : '';
+    var discount = code === 'BUBBLE20' && !couponError ? Math.round(regularAmount * 20 / 100) : 0;
+    var amount = regularAmount === null ? null : regularAmount - discount;
     var display = amount === null ? 'Ask for a quote' : (data.kind === 'detail' ? 'From ' : '') + money(amount);
     var qualifier, summary, scope;
     if (data.kind === 'full') {
@@ -31,7 +35,12 @@
       qualifier = 'Personalized for your needs'; summary = 'Price: to be quoted by our team';
       scope = name === 'Monthly passes' ? 'Our team will explain the options, prices and plan terms.' : 'Our team confirms the service, scope and price.';
     }
-    return { service: name, kind: data.kind, amount: amount, display: display, qualifier: qualifier, summary: summary, scope: scope, sizeLabel: vehicle.label, supplement: data.kind === 'full' ? vehicle.supplement : 0 };
+    if (discount) {
+      qualifier = vehicle.label + ' · first-visit offer estimate';
+      summary = 'First-visit estimate: ' + money(amount) + ' with BUBBLE20. Regular ' + money(regularAmount) + '; save ' + money(discount) + '.';
+      scope = 'First-visit eligibility confirmed at the spa. Add-ons and extra care are separate.';
+    }
+    return { service: name, kind: data.kind, amount: amount, regularAmount: regularAmount, discount: discount, coupon: discount ? code : '', couponError: couponError, display: display, qualifier: qualifier, summary: summary, scope: scope, sizeLabel: vehicle.label, supplement: data.kind === 'full' ? vehicle.supplement : 0 };
   }
   function chicagoDay(now) {
     var parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now || new Date()), values = {};
@@ -62,7 +71,8 @@
       request_reference: reference,
       name: clean(data.name), phone: clean(data.phone), email: clean(data.email),
       service: serviceName(data.service), size: String(data.size), vehicle: clean(data.vehicle),
-      date: clean(data.date), window: clean(data.window), notes: clean(data.notes), honey: clean(data.honey)
+      date: clean(data.date), window: clean(data.window), notes: clean(data.notes), honey: clean(data.honey),
+      ...(clean(data.coupon) ? { coupon: clean(data.coupon).toUpperCase() } : {})
     };
   }
 
@@ -102,18 +112,25 @@
   }
   // Pure helpers can be verified with a mocked transport; no email app is involved.
   if (typeof module === 'object' && module.exports) module.exports = { getQuote: getQuote, chicagoDay: chicagoDay, validatePreferredDate: validatePreferredDate, validatePhone: validatePhone, readableDate: readableDate, buildSubmission: buildSubmission, providerState: providerState, sendBooking: sendBooking };
+  if (typeof window !== 'undefined') window.BubbleLaneBooking = { getQuote: getQuote };
   if (typeof document === 'undefined') return;
   var dialog = document.querySelector('#request-dialog'), form = document.querySelector('#request-form'), serviceSelect = document.querySelector('#request-service');
   if (!dialog || !form || !serviceSelect) return;
   var sizeSelect = document.querySelector('#request-vehicle-size'), dateInput = document.querySelector('#request-date'), timeSelect = document.querySelector('#request-time');
+  var couponInput = document.querySelector('#request-coupon'), couponRow = document.querySelector('#request-coupon-row');
   var steps = Array.from(form.querySelectorAll('[data-booking-step]')), progress = dialog.querySelector('.booking-progress'), progressItems = Array.from(dialog.querySelectorAll('[data-booking-progress]'));
   var backButton = document.querySelector('#booking-back'), nextButton = document.querySelector('#booking-next'), actions = dialog.querySelector('.booking-actions'), finalHelp = document.querySelector('#booking-send-help');
   var status = document.querySelector('#form-status'), successPanel = document.querySelector('#booking-success'), newRequestButton = document.querySelector('#booking-new-request');
   var opener = null, savedOverflow = '', currentStep = 0, submissionState = 'idle', requestReference = '', requestSignature = '', acceptedData = null;
+  var monthlyInterest = '', removedCoupon = false;
   if (!steps.length) return;
   form.noValidate = true;
   function fieldValue(name) { var field = form.elements.namedItem(name); return field && typeof field.value === 'string' ? clean(field.value) : ''; }
-  function collect() { return { service: serviceName(serviceSelect.value), size: sizeSelect ? sizeSelect.value : '0', vehicle: fieldValue('vehicle'), date: fieldValue('preferred_date'), window: fieldValue('preferred_time'), name: fieldValue('name'), phone: fieldValue('phone'), email: fieldValue('email'), notes: fieldValue('notes'), honey: fieldValue('_honey') }; }
+  function collect() {
+    var service = serviceName(serviceSelect.value), notes = fieldValue('notes');
+    if (service === 'Monthly passes' && monthlyInterest) notes = 'Monthly plan interest: ' + monthlyInterest + (notes ? '\n' + notes : '');
+    return { service: service, size: sizeSelect ? sizeSelect.value : '0', vehicle: fieldValue('vehicle'), date: fieldValue('preferred_date'), window: fieldValue('preferred_time'), name: fieldValue('name'), phone: fieldValue('phone'), email: fieldValue('email'), notes: notes, honey: fieldValue('_honey'), coupon: couponInput && couponInput.checked && services[service].kind === 'full' ? 'BUBBLE20' : '' };
+  }
   function write(selector, value) { var node = dialog.querySelector(selector); if (node) node.textContent = value; }
   function feedback(message, error) {
     if (!status) return;
@@ -127,17 +144,24 @@
     submissionState = 'idle'; feedback('', false);
   }
   function updateEstimate() {
-    var quote = getQuote(serviceSelect.value, sizeSelect ? sizeSelect.value : '0');
+    var eligible = services[serviceName(serviceSelect.value)].kind === 'full';
+    if (!eligible && couponInput && couponInput.checked) { couponInput.checked = false; removedCoupon = true; }
+    if (couponRow) couponRow.hidden = !eligible;
+    var quote = getQuote(serviceSelect.value, sizeSelect ? sizeSelect.value : '0', couponInput && couponInput.checked ? 'BUBBLE20' : '');
     write('#request-estimate-price', quote.display); write('#request-estimate-label', quote.qualifier); write('#request-estimate-scope', quote.scope);
+    var offer = dialog.querySelector('#request-offer-summary');
+    if (offer) { offer.textContent = quote.discount ? 'BUBBLE20 · regular ' + money(quote.regularAmount) + ' · save ' + money(quote.discount) : removedCoupon && !eligible ? 'BUBBLE20 does not apply to this service. The regular estimate is shown.' : ''; offer.hidden = !offer.textContent; }
+    var plan = dialog.querySelector('#request-monthly-summary');
+    if (plan) { plan.textContent = monthlyInterest; plan.hidden = serviceSelect.value !== 'Monthly passes' || !monthlyInterest; }
     var estimate = dialog.querySelector('#request-estimate'); if (estimate) estimate.classList.toggle('is-quote', quote.amount === null);
     if (sizeSelect) Array.from(sizeSelect.options).forEach(function (option) { var size = vehicleSize(option.value); option.textContent = size.label + (quote.kind === 'full' ? size.supplement ? ' · +' + money(size.supplement) : ' · base price' : ''); });
     updateReview();
   }
   function updateReview() {
-    var data = collect(), quote = getQuote(data.service, data.size), validDate = !validatePreferredDate(data.date, chicagoDay());
+    var data = collect(), quote = getQuote(data.service, data.size, data.coupon), validDate = !validatePreferredDate(data.date, chicagoDay());
     write('#booking-review-service', quote.service); write('#booking-review-vehicle', (data.vehicle ? data.vehicle + ' · ' : '') + quote.sizeLabel);
     write('#booking-review-time', (validDate ? readableDate(data.date) : 'Choose a valid date') + ' · ' + timeWindow(data.window));
-    write('#booking-review-price', quote.display); write('#booking-review-qualifier', quote.kind === 'full' ? 'Non-member estimate · extra care quoted separately' : quote.qualifier);
+    write('#booking-review-price', quote.display); write('#booking-review-qualifier', quote.discount ? 'BUBBLE20 · save ' + money(quote.discount) + ' · eligibility confirmed at check-in' : quote.kind === 'full' ? 'Non-member estimate · extra care quoted separately' : quote.qualifier);
   }
   function updateSubmitButton() {
     if (!nextButton) return;
@@ -164,7 +188,7 @@
   }
   function showAccepted(focus) {
     if (!acceptedData) return;
-    var quote = getQuote(acceptedData.service, acceptedData.size);
+    var quote = getQuote(acceptedData.service, acceptedData.size, acceptedData.coupon);
     steps.forEach(function (step) { step.hidden = true; });
     if (progress) progress.hidden = true;
     if (actions) actions.hidden = true;
@@ -175,6 +199,8 @@
     write('#booking-success-service', quote.service + ' · ' + quote.display);
     write('#booking-success-vehicle', acceptedData.vehicle + ' · ' + quote.sizeLabel);
     write('#booking-success-time', readableDate(acceptedData.date) + ' · ' + timeWindow(acceptedData.window) + ' (Chicago time)');
+    var successOffer = dialog.querySelector('#booking-success-offer');
+    if (successOffer) { successOffer.textContent = quote.discount ? 'BUBBLE20 included in your request. Save ' + money(quote.discount) + ' from the regular ' + money(quote.regularAmount) + '. Staff confirms first-visit eligibility at check-in.' : ''; successOffer.hidden = !quote.discount; }
     if (focus && dialog.open) { var heading = dialog.querySelector('#booking-success-heading'); if (heading) heading.focus({ preventScroll: true }); dialog.scrollTop = 0; }
   }
   function refreshDateMinimum() { if (dateInput) dateInput.min = chicagoDay(); }
@@ -200,6 +226,9 @@
       var requested = clean(trigger.getAttribute('data-request'));
       if (!owns(services, requested)) { var currentTitle = document.querySelector('#package-title'); requested = currentTitle && owns(services, currentTitle.textContent.trim()) ? currentTitle.textContent.trim() : 'Not sure yet'; }
       serviceSelect.value = requested;
+      if (couponInput && trigger.getAttribute('data-coupon') === 'BUBBLE20') couponInput.checked = true;
+      monthlyInterest = requested === 'Monthly passes' ? clean(trigger.getAttribute('data-plan-interest')) : '';
+      removedCoupon = false;
       if (services[requested].kind === 'full' && sizeSelect) { var menuSize = document.querySelector('#vehicle-size'); var inheritedSize = trigger.getAttribute('data-request-size') || (menuSize ? menuSize.value : sizeSelect.value); sizeSelect.value = owns(sizes, inheritedSize) ? inheritedSize : '0'; }
       clearFeedback(); Array.from(form.querySelectorAll('input, select, textarea')).forEach(function (field) { field.setCustomValidity(''); });
       refreshDateMinimum(); updateEstimate(); showStep(0, false);
@@ -219,6 +248,7 @@
   if (backButton) backButton.addEventListener('click', function () { if (submissionState === 'pending' || submissionState === 'accepted') return; clearFeedback(); showStep(currentStep - 1, true); });
   serviceSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); });
   if (sizeSelect) sizeSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); });
+  if (couponInput) couponInput.addEventListener('change', function () { removedCoupon = false; clearFeedback(); updateEstimate(); });
   form.addEventListener('input', function (event) { if (event.target && typeof event.target.setCustomValidity === 'function') event.target.setCustomValidity(''); clearFeedback(); if (currentStep === steps.length - 1) updateReview(); });
   if (dateInput) dateInput.addEventListener('change', function () { dateInput.setCustomValidity(validatePreferredDate(dateInput.value, chicagoDay())); updateReview(); });
   if (timeSelect) timeSelect.addEventListener('change', updateReview);
@@ -245,7 +275,7 @@
   if (newRequestButton) newRequestButton.addEventListener('click', function () {
     if (submissionState !== 'accepted') return;
     submissionState = 'idle'; acceptedData = null; requestReference = ''; requestSignature = '';
-    form.reset(); setPending(false); clearFeedback(); refreshDateMinimum(); updateEstimate(); showStep(0, true);
+    form.reset(); monthlyInterest = ''; removedCoupon = false; setPending(false); clearFeedback(); refreshDateMinimum(); updateEstimate(); showStep(0, true);
   });
   refreshDateMinimum(); updateEstimate(); showStep(0, false);
 }());

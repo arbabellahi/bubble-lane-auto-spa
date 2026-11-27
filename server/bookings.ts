@@ -11,6 +11,7 @@ const SERVICES: Record<string, { price: number | null; kind: string }> = {
 const SIZES: Record<string, string> = {"0":"Sedan","499":"SUV / crossover","999":"3-row / pickup / van"};
 const WINDOWS: Record<string, string> = {flexible:"Flexible",morning:"10am–12pm",afternoon:"12pm–3pm",late:"3pm–6pm"};
 const owns = (object: object, key: string) => Object.prototype.hasOwnProperty.call(object, key);
+const money = (cents: number) => "$" + (cents / 100).toFixed(2);
 export function chicagoDay(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-US", {timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
   const get = (type: string) => parts.find(p => p.type === type)?.value;
@@ -43,8 +44,23 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
   }
   const definition = SERVICES[service];
   const price = definition.price === null ? null : definition.price + (definition.kind === "full" ? Number(size) : 0);
-  const menuEstimate = price === null ? "Quote needed" : (definition.kind === "detail" ? "From " : "") + "$" + (price / 100).toFixed(2);
-  const notes = textField(data, "notes", 2000);
+  let menuEstimate = price === null ? "Quote needed" : (definition.kind === "detail" ? "From " : "") + money(price);
+  let notes = textField(data, "notes", 2000);
+  if (data.coupon !== undefined && typeof data.coupon !== "string") throw new ApiError(400, "Enter a valid coupon code.");
+  const coupon = textField(data, "coupon", 40).toUpperCase();
+  if (coupon) {
+    if (coupon !== "BUBBLE20") throw new ApiError(400, "That coupon code is not recognized. Check the code or remove it to continue.");
+    if (definition.kind !== "full" || price === null) {
+      throw new ApiError(400, "BUBBLE20 applies only to first-visit Silver, Gold or Diamond packages. Choose one of those packages or remove the code.");
+    }
+    // Calculate from the authoritative regular price, including its size supplement.
+    const discount = Math.round(price * 20 / 100), discountedPrice = price - discount;
+    menuEstimate = money(discountedPrice) + " with BUBBLE20 (regular " + money(price) + "; save " + money(discount) + ")";
+    const offerNote = "BUBBLE20 first-visit 20% offer — regular " + money(price) +
+      "; discount " + money(discount) + "; estimated total " + money(discountedPrice) +
+      ". Includes the vehicle-size supplement; excludes add-ons. Staff confirms first-visit eligibility at check-in at the spa.";
+    notes = notes ? notes + "\n\n" + offerNote : offerNote;
+  }
   return {id,name,phone,email,service,vehicle,vehicleSize:SIZES[size],preferredDate:date,
     preferredTime:WINDOWS[window] + " (Chicago time)",menuEstimate,notes};
 }
