@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import {createECDH, randomBytes} from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { checkCSRF, csrfToken, requireOwner, sameOrigin } from '../server/security.ts';
-import { validateBooking } from '../server/bookings.ts';
+import { validateBooking, sendPushToOwner } from '../server/bookings.ts';
 import { imageInfo } from '../server/photos.ts';
 
 // Vite's ?raw HTML import is the only browser build convention needed by app.ts.
@@ -112,6 +113,7 @@ function fixture(t) {
   const drain = async () => { while (pending.length) await Promise.all(pending.splice(0)); };
   // Every test blocks unexpected outbound calls, including FormSubmit and push.
   t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected external network call in test'); });
+  t.mock.method(console, 'warn', () => {});
   return { sqlite, env, ctx, drain, objects };
 }
 
@@ -518,6 +520,50 @@ test('a failed notification retains the booking and exposes failure to the owner
   const inbox = await handleRequest(request('/api/admin/bookings', { owner: true }), f.env, f.ctx);
   assert.equal(inbox.status, 200);
   assert.match((await inbox.json()).bookings[0].notificationStatus, /Email needs attention/);
+});
+
+test('email diagnostics expose only a fixed reason and HTTP status, never provider or customer content', async t => {
+  const cases = [
+    ['http-rejected', 403, () => Response.json({success:false,message:'PRIVATE_PROVIDER_BODY'}, {status:403})],
+    ['activation-required', 200, () => Response.json({success:false,message:'Activate PRIVATE_PROVIDER_BODY'})],
+    ['provider-rejected', 200, () => Response.json({success:false,message:'PRIVATE_PROVIDER_BODY'})],
+    ['invalid-response', 200, () => new Response('PRIVATE_PROVIDER_BODY', {status:200})],
+    ['network-error', null, () => {throw new Error('PRIVATE_ENDPOINT_AND_TOKEN');}],
+  ];
+  for (const [reason, status, response] of cases) {
+    await t.test(reason, async t => {
+      const f = fixture(t), logs = [];
+      t.mock.method(console, 'warn', (...args) => logs.push(args));
+      t.mock.method(globalThis, 'fetch', async () => response());
+      const result = await handleRequest(request('/api/bookings', {method:'POST',data:booking({name:'PRIVATE_CUSTOMER_NAME',notes:'PRIVATE_CUSTOMER_NOTES'})}), f.env, f.ctx);
+      assert.equal(result.status, 201);
+      await f.drain();
+      assert.equal(f.sqlite.prepare('SELECT email_status FROM bookings').get().email_status, 'failed');
+      assert.deepEqual(logs, [['Owner notification failed',JSON.stringify({channel:'email',reason,status})]]);
+      assert.doesNotMatch(JSON.stringify(logs), /PRIVATE_|BL-|formsubmit|https/);
+    });
+  }
+});
+
+test('push diagnostics retain sanitized provider status without exposing subscription credentials', async t => {
+  const f = fixture(t), logs = [];
+  await ownerSession(f);
+  const vapid = await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  f.env.VAPID_PUBLIC_KEY = Buffer.from(await crypto.subtle.exportKey('raw',vapid.publicKey)).toString('base64url');
+  f.env.VAPID_PRIVATE_KEY = (await crypto.subtle.exportKey('jwk',vapid.privateKey)).d;
+  const receiver = createECDH('prime256v1'); receiver.generateKeys();
+  const subscription = {endpoint:'https://fcm.googleapis.com/fcm/send/PRIVATE_TEST_CREDENTIAL',expirationTime:null,
+    keys:{p256dh:receiver.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')}};
+  f.sqlite.prepare('INSERT INTO push_subscriptions (id, owner_id, subscription, created_at) VALUES (?, ?, ?, ?)')
+    .run('PRIVATE_SUBSCRIPTION_ID','owner-stable-id',JSON.stringify(subscription),new Date().toISOString());
+  t.mock.method(console, 'warn', (...args) => logs.push(args));
+  t.mock.method(globalThis, 'fetch', async () => new Response('PRIVATE_PROVIDER_BODY', {status:401}));
+  const result = await sendPushToOwner(f.env,'booking','BL-PRIVATE-BOOKING');
+  assert.equal(result.failed,1);
+  assert.equal(result.accepted,0);
+  assert.deepEqual(logs,[['Owner notification failed',JSON.stringify({channel:'push',reason:'push-service-rejected',status:401})]]);
+  assert.doesNotMatch(JSON.stringify(logs),/PRIVATE_|BL-|https|fcm/);
+  assert.equal(JSON.stringify(logs).includes(f.env.VAPID_PRIVATE_KEY),false);
 });
 
 test('dealer inquiry scope reaches the saved request and owner notification without a forced single vehicle', async t => {

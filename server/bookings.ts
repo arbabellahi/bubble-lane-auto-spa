@@ -194,6 +194,13 @@ export async function createBooking(request: Request, env: Env, ctx: {waitUntil(
   }
   return json({success:true,reference:booking.id,message:"Request saved. Our team will confirm your visit."}, 201);
 }
+type NotificationFailureReason = "unconfigured" | "invalid-subscription" | "invalid-message" | "encryption-error" |
+  "subscription-expired" | "push-service-rejected" | "network-error" | "timeout" | "invalid-response" |
+  "http-rejected" | "activation-required" | "provider-rejected" | "processing-error";
+function notificationFailure(channel: "email" | "push", reason: NotificationFailureReason, status: number | null) {
+  // Fixed codes only: never log provider bodies, endpoints, keys or customer data.
+  console.warn("Owner notification failed", JSON.stringify({channel, reason, status}));
+}
 async function sendEmailBackup(booking: Booking) {
   const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 10000);
   try {
@@ -213,11 +220,25 @@ async function sendEmailBackup(booking: Booking) {
         "Referer":"https://bubblelaneautospa.com/","Origin":"https://bubblelaneautospa.com"},
       body:JSON.stringify(payload), signal:controller.signal, redirect:"error",
     });
-    const data = await response.json() as {success?:boolean|string;message?:string};
+    let data: {success?:boolean|string;message?:string};
+    try { data = await response.json() as typeof data; }
+    catch {
+      notificationFailure("email", response.ok ? "invalid-response" : "http-rejected", response.status);
+      return "failed";
+    }
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      notificationFailure("email", response.ok ? "invalid-response" : "http-rejected", response.status);
+      return "failed";
+    }
+    const activationRequired = /activat|verif(?:y|ication)/i.test(String(data.message || ""));
     if (response.ok && (data.success === true || data.success === "true") &&
-        !/activat|verif(?:y|ication)/i.test(String(data.message || ""))) return "accepted";
+        !activationRequired) return "accepted";
+    notificationFailure("email", !response.ok ? "http-rejected" : activationRequired ? "activation-required" : "provider-rejected", response.status);
     return "failed";
-  } catch { return "failed"; } finally { clearTimeout(timeout); }
+  } catch {
+    notificationFailure("email", controller.signal.aborted ? "timeout" : "network-error", null);
+    return "failed";
+  } finally { clearTimeout(timeout); }
 }
 export async function sendPushToOwner(env: Env, kind: "booking"|"test", bookingId?: string, ownerId?: string) {
   if (!isPushConfigured(env)) return {accepted:0,failed:0,configured:false,devices:0};
@@ -230,9 +251,16 @@ export async function sendPushToOwner(env: Env, kind: "booking"|"test", bookingI
     try {
       const subscription = JSON.parse(row.subscription) as OwnerPushSubscription;
       const result = await sendOwnerPush(subscription, env, {kind,bookingId});
-      if (result.ok) accepted++; else failed++;
+      if (result.ok) accepted++;
+      else {
+        failed++;
+        notificationFailure("push", result.error || "push-service-rejected", result.status);
+      }
       if (result.expired) await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?").bind(row.id).run();
-    } catch { failed++; }
+    } catch {
+      failed++;
+      notificationFailure("push", "processing-error", null);
+    }
   }));
   return {accepted,failed,configured:true,devices:rows.length};
 }

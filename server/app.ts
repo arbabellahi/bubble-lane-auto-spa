@@ -132,12 +132,12 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
     if (!["GET","HEAD"].includes(request.method)) throw new ApiError(405, "This method is not supported.");
     let canonicalPath = path;
     if (path === "/index.html") canonicalPath = "/";
-    if (path === "/privacy" || path === "/privacy/" || path === "/privacy/index.html") canonicalPath = "/privacy.html";
+    if (path === "/privacy.html" || path === "/privacy/" || path === "/privacy/index.html") canonicalPath = "/privacy";
     const servicePath = path.replace(/\/index\.html$/, "").replace(/\/$/, "");
     if (PUBLIC_SERVICE_PAGES.has(servicePath)) canonicalPath = servicePath + "/";
     if (canonicalPath !== path) { url.pathname = canonicalPath; return Response.redirect(url.href,308); }
     if (PUBLIC_SERVICE_PAGES.has(servicePath)) return await assets(request, env, servicePath + "/index.html");
-    return await assets(request, env, path === "/" ? "/index.html" : undefined);
+    return await assets(request, env, path === "/" ? "/index.html" : path === "/privacy" ? "/privacy.html" : undefined);
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 503;
     if (!(error instanceof ApiError)) console.error("Site request could not finish.", path.startsWith("/api/") ? "api" : "page");

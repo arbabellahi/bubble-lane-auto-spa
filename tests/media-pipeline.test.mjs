@@ -50,10 +50,15 @@ test('repeating an accepted derivative batch safely reuses files without affecti
 });
 test('public canonical routes agree with the sitemap and preserve query parameters',async t=>{
  const f=fixture(t);
- for(const [from,to] of [['/privacy','/privacy.html'],['/privacy/','/privacy.html'],['/privacy/index.html','/privacy.html'],['/index.html','/'],['/express-wash','/express-wash/'],['/inside-out-car-wash/index.html','/inside-out-car-wash/']]){
+ for(const [from,to] of [['/privacy.html','/privacy'],['/privacy/','/privacy'],['/privacy/index.html','/privacy'],['/index.html','/'],['/express-wash','/express-wash/'],['/inside-out-car-wash/index.html','/inside-out-car-wash/']]){
  const r=await f.call(from+'?source=menu');assert.equal(r.status,308);assert.equal(r.headers.get('location'),ORIGIN+to+'?source=menu');
  }
- for(const path of ['/privacy.html','/express-wash/','/inside-out-car-wash/'])assert.equal((await f.call(path)).status,200);
+ for(const path of ['/privacy','/express-wash/','/inside-out-car-wash/'])assert.equal((await f.call(path)).status,200);
+ assert.equal(await (await f.call('/privacy')).text(),'/privacy.html','The canonical path serves the existing HTML asset');
+ const privacy=readFileSync(new URL('../site/privacy.html',import.meta.url),'utf8');
+ assert.match(privacy,/<link rel="canonical" href="https:\/\/bubblelaneautospa\.com\/privacy">/);
+ assert.match(privacy,/<meta property="og:url" content="https:\/\/bubblelaneautospa\.com\/privacy">/);
+ assert.ok(readFileSync(new URL('../site/sitemap.xml',import.meta.url),'utf8').includes('<loc>https://bubblelaneautospa.com/privacy</loc>'));
  const www=await handleRequest(new Request('http://www.bubblelaneautospa.com/express-wash/?x=1'),f.env,f.ctx);assert.equal(www.headers.get('location'),'https://bubblelaneautospa.com/express-wash/?x=1');
  const local=await handleRequest(new Request('http://127.0.0.1:4173/'),f.env,f.ctx);assert.equal(local.status,200);
  const platform=await handleRequest(new Request('https://bubble-lane-auto-spa.browneucalyptus8.chatgpt.site/admin/'),f.env,f.ctx);assert.equal(platform.status,401,'Do not redirect signed-in owner paths to another host');
