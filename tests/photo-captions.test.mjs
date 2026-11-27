@@ -7,7 +7,7 @@ const showcaseScript = readFileSync(new URL('../site/assets/owner-showcase.js', 
 
 // Execute the actual public script against a minimal DOM and a local catalog.
 // No network, browser, production photo edits or generated captions are involved.
-function showcase(photos) {
+function showcase(photos, options = {}) {
   class Element {
     textContent = ''; hidden = false; disabled = false; complete = true; naturalWidth = 1200; src = '';
     listeners = new Map(); attributes = new Map(); dataset = {};
@@ -19,6 +19,10 @@ function showcase(photos) {
   const ids = ['showcase-photo', 'showcase-photo-stage', 'showcase-caption', 'showcase-description',
     'showcase-controls', 'showcase-previous', 'showcase-next', 'showcase-count', 'showcase-announcement', 'showcase-error'];
   const elements = new Map(ids.map(id => [id, new Element()]));
+  if (options.cover) {
+    elements.get('showcase-photo').dataset.galleryCover = 'true';
+    elements.get('showcase-photo').src = '/media/gallery-first';
+  }
   const gallery = new Element();
   gallery.querySelector = selector => elements.get(selector.slice(1)) || null;
   const document = { querySelector: selector => selector === '#owner-showcase' ? gallery : null };
@@ -30,8 +34,9 @@ function showcase(photos) {
       return { ok: true, json: async () => ({ photos }) };
     },
   };
+  if (options.catalogue) window.fetch = options.catalogue;
   vm.runInNewContext(showcaseScript, { document, window, URL, AbortController, Image: Element });
-  return { get: id => elements.get(id) };
+  return { get: id => elements.get(id), gallery };
 }
 
 async function rendered(h, index, total) {
@@ -64,8 +69,9 @@ test('photo navigation shows distinct descriptions and clears duplicated or abse
     catalogPhoto('interior-photo', 'Interior detail', '', 2),
   ]);
   await rendered(h, 1, 3);
-  assert.equal(h.get('showcase-description').textContent, 'Diamond - Deep Clean');
-  assert.equal(h.get('showcase-description').hidden, false);
+  assert.equal(h.get('showcase-caption').textContent, 'Toyota TRD · Diamond inside & out');
+  assert.equal(h.get('showcase-description').textContent, '');
+  assert.equal(h.get('showcase-description').hidden, true);
   h.get('showcase-next').click();
   await rendered(h, 2, 3);
   assert.equal(h.get('showcase-caption').textContent, 'Cadillac detail');
@@ -78,8 +84,49 @@ test('photo navigation shows distinct descriptions and clears duplicated or abse
   assert.equal(h.get('showcase-description').textContent, '');
   h.get('showcase-next').click();
   await rendered(h, 1, 3);
-  assert.equal(h.get('showcase-description').hidden, false);
-  assert.equal(h.get('showcase-description').textContent, 'Diamond - Deep Clean');
+  assert.equal(h.get('showcase-caption').textContent, 'Toyota TRD · Diamond inside & out');
+  assert.equal(h.get('showcase-description').hidden, true);
+  assert.equal(h.get('showcase-description').textContent, '');
+});
+
+test('all 17 existing photos stay navigable with concise known vehicle/package captions', async () => {
+  const labels = [['TRD','Diamond-DeepClean'],['BMW','Silver-Clean'],['Cadillac','Gold-DeepClean'],
+    ['Porsche','Diamond-DeepClean'],['BMW','Diamond-DeepClean'],['Lexus','Gold-DeepClean'],
+    ['Mercedes','Diamond-DeepClean'],['Mercedes','Diamond-DeepClean'],['Porsche','Diamond-DeepClean'],
+    ['BMW','Silver-Clean'],['BMW','Diamond-DeepClean'],['Cadillac','Gold-DeepClean'],
+    ['Mercedes','Diamond-DeepClean'],['BMW','Silver-Clean'],['Mercedes','Diamond-DeepClean'],
+    ['BMW','Silver-Clean'],['Porsche','Diamond-DeepClean']];
+  const h = showcase(labels.map(([vehicle, service], index) => catalogPhoto('customer-'+index, vehicle, service, index)));
+  for (let index = 0; index < labels.length; index++) {
+    await rendered(h, index+1, 17);
+    const [vehicle, service] = labels[index];
+    assert.equal(h.get('showcase-caption').textContent, `${vehicle === 'TRD' ? 'Toyota TRD' : vehicle} · ${service.split('-')[0]} inside & out`);
+    assert.equal(h.get('showcase-description').hidden, true);
+    h.get('showcase-next').click();
+  }
+  await rendered(h, 1, 17);
+});
+
+test('the first real photo stays visible while the catalogue loads or fails', async () => {
+  let rejectCatalogue;
+  const h = showcase([], {cover:true, catalogue:() => new Promise((resolve,reject) => { rejectCatalogue=reject; })});
+  assert.equal(h.get('showcase-photo').src, '/media/gallery-first');
+  assert.equal(h.get('showcase-photo').hidden, false);
+  assert.equal(h.get('showcase-caption').textContent, '');
+  assert.equal(h.gallery.dataset.galleryState, 'preview');
+  rejectCatalogue(new Error('Catalogue temporarily unavailable'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.get('showcase-photo').hidden, false);
+  assert.equal(h.get('showcase-photo').src, '/media/gallery-first');
+  assert.equal(h.get('showcase-error').hidden, false);
+  assert.equal(h.get('showcase-caption').textContent, '');
+});
+
+test('an explicitly empty published catalogue clears the initial photo', async () => {
+  const h = showcase([], {cover:true});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.get('showcase-photo').hidden, true);
+  assert.equal(h.gallery.dataset.galleryState, 'empty');
 });
 
 

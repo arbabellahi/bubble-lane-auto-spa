@@ -22,16 +22,16 @@
 <meta name="twitter:description" content="Car wash and detailing in Addison, IL. Explore services, monthly passes and first-visit offers.">
 <meta name="twitter:image" content="https://bubblelaneautospa.com/assets/bubble-lane-social.png">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-<link rel="stylesheet" href="/assets/site.css?v=25">
-<link rel="stylesheet" href="/assets/booking.css?v=25">
-<link rel="stylesheet" href="/assets/planet-experience.css?v=25">
+<link rel="stylesheet" href="/assets/site.css?v=28">
+<link rel="stylesheet" href="/assets/booking.css?v=28">
+<link rel="stylesheet" href="/assets/planet-experience.css?v=28">
 <link rel="stylesheet" href="/assets/bubble-motion.css?v=25">
 <link rel="preload" href="assets/fonts/roboto-black-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script src="/assets/site-shell.js?v=25" defer></script>
 <script src="/assets/site-events.js?v=25" defer></script>
 <script src="/assets/site.js?v=25" defer></script>
-<script src="/assets/request-flow.js?v=25" defer></script>
-<script src="/assets/owner-showcase.js?v=25" defer></script>
+<script src="/assets/request-flow.js?v=28" defer></script>
+<script src="/assets/owner-showcase.js?v=28" defer></script>
 <script src="/assets/monthly-offers.js?v=25" defer></script>
 <script src="/assets/bubble-motion.js?v=25" defer></script>
 <script src="/assets/planet-experience.js?v=25" defer></script>
@@ -41,7 +41,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header" id="site-header">
 <a class="brand" href="#top" aria-label="Bubble Lane Auto Spa home"><img class="brand-logo" src="/assets/bubble-lane-original-wordmark.webp" width="240" height="42" alt="Bubble Lane Auto Spa" decoding="async"></a>
-<nav id="main-nav" aria-label="Main navigation"><a href="#services">Prices</a><a href="/memberships/">Memberships</a><a href="#specialty-care">Services</a><a href="#results">Our work</a><a href="/dealers/">Dealers</a><a href="#visit">Find us</a></nav>
+<nav id="main-nav" aria-label="Main navigation"><a href="#services">Prices</a><a href="/memberships/">Memberships</a><a href="#specialty-care">Specialty services</a><a href="#results">Our work</a><a href="/dealers/">Dealers</a><a href="#visit">Find us</a></nav>
 <button type="button" class="button button-small header-cta" data-request="Not sure yet" data-request-generic>Help me choose</button>
 <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">Menu</button>
 </header>
@@ -53,8 +53,7 @@
       <h1 id="showcase-heading">Life gets messy.</h1>
       <p id="planet-stop-description">Car wash, staffed interior cleaning and detailing in Addison.</p>
       <strong id="planet-stop-price">Washes from $9.99</strong>
-      <div class="journey-actions"><button type="button" class="button" id="planet-stop-action">See wash prices</button><button type="button" class="button journey-book" id="journey-book" data-request="Not sure yet" data-request-generic>Help me choose</button></div>
-      <a class="journey-skip" href="#services">See services &amp; prices</a>
+      <div class="journey-actions"><button type="button" class="button" id="planet-stop-action">See prices</button><button type="button" class="button journey-book" id="journey-book" data-request="Not sure yet" data-request-generic>Help me choose</button></div>
     </div>
     <div class="planet-stage" id="planet-stage" role="img" aria-label="An illustrated blue car travels around Bubble Lane: road dirt, tunnel wash, staffed vacuuming and hands-on detailing.">
       <svg class="planet-fallback journey-fallback" viewBox="0 0 800 800" aria-hidden="true" focusable="false">
@@ -255,7 +254,7 @@
 <noscript><div class="noscript-menu"><h3>Our complete menu</h3><p>Basic Express $9.99 · Ultimate Express $19.99 · Silver $34.99 · Gold $49.99 · Diamond $69.99 · Full Detail from $249.99 · Hand Wash: ask for a quote.</p><p>Call (224) 323-6938 for package details and availability.</p></div></noscript>
 </section>
 <section class="results section-pad" id="results" aria-labelledby="results-heading">
-<div class="real-photo-feature"><div class="showcase-gallery" id="owner-showcase" data-gallery-state="loading" role="region" aria-roledescription="carousel" aria-label="Real customer work" aria-describedby="showcase-keyboard-help" tabindex="0">
+<div class="real-photo-feature"><div class="showcase-gallery" id="owner-showcase" data-gallery-state="preview" role="region" aria-roledescription="carousel" aria-label="Real customer work" aria-describedby="showcase-keyboard-help" tabindex="0">
       <div class="section-heading showcase-topbar">
         <div class="showcase-heading-group"><h2 id="results-heading">Our <em>work.</em></h2></div>
         <div class="showcase-topbar-right">
@@ -263,8 +262,8 @@
         </div>
       </div>
       <figure class="showcase-figure">
-        <noscript><p class="showcase-empty-note">Visit us to see our latest work, or enable JavaScript to browse customer photos.</p></noscript><div class="showcase-photo-stage" id="showcase-photo-stage"><img id="showcase-photo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" sizes="90vw" width="1536" height="1152" alt="" hidden loading="lazy" decoding="async" draggable="false"></div>
-        <figcaption><span class="showcase-photo-label">REAL CUSTOMER WORK</span><p id="showcase-caption">Loading our latest work…</p><p id="showcase-description" hidden></p></figcaption>
+        <noscript><p class="showcase-empty-note">Enable JavaScript to browse all customer photos.</p></noscript><div class="showcase-photo-stage" id="showcase-photo-stage"><img id="showcase-photo" src="/media/gallery-first" data-gallery-cover="true" sizes="90vw" width="1536" height="1152" alt="Customer vehicle detailed at Bubble Lane Auto Spa" loading="eager" fetchpriority="low" decoding="async" draggable="false"></div>
+        <figcaption><span class="showcase-photo-label">REAL CUSTOMER WORK</span><p id="showcase-caption"></p><p id="showcase-description" hidden></p></figcaption>
       </figure>
       <p id="showcase-error" class="showcase-error" role="status" hidden></p>
       <p class="showcase-sr-only" id="showcase-keyboard-help">Use the Previous and Next buttons, left and right arrow keys, or swipe horizontally to browse the photos.</p>

@@ -16,11 +16,20 @@
 
   var photos = [];
   var activeIndex = 0, targetIndex = 0, renderRevision = 0, swipeStart = null, hasInteracted = false;
-  gallery.dataset.galleryState = 'loading';
-  image.hidden = true;
-  stage.setAttribute('aria-busy', 'true');
-  caption.textContent = 'Loading our latest work…';
+  var hasCover = image.dataset.galleryCover === 'true';
+  gallery.dataset.galleryState = hasCover ? 'preview' : 'loading';
+  image.hidden = !hasCover;
+  stage.setAttribute('aria-busy', hasCover && image.complete && image.naturalWidth > 0 ? 'false' : 'true');
+  caption.textContent = hasCover ? '' : 'Loading our latest work…';
   if (description) { description.textContent = ''; description.hidden = true; }
+  if (hasCover) {
+    image.addEventListener('load', function () {
+      if (!photos.length) stage.setAttribute('aria-busy', 'false');
+    });
+    image.addEventListener('error', function () {
+      if (!photos.length) showEmpty('error', 'Our photos couldn’t load right now. Please refresh to try again.');
+    });
+  }
   function fullURL(value) {
     try {
       var url = new URL(value, window.location.origin + '/');
@@ -33,6 +42,16 @@
     if (!url) return null;
     var text = typeof photo.caption === 'string' ? photo.caption.trim() : '';
     var alt = typeof photo.alt === 'string' ? photo.alt.trim() : '';
+    // Translate only the existing short owner labels. Longer, custom captions
+    // and descriptions remain verbatim, including line breaks and punctuation.
+    var vehicles = {trd:'Toyota TRD','toyota trd':'Toyota TRD',bmw:'BMW',cadillac:'Cadillac',porsche:'Porsche',lexus:'Lexus',mercedes:'Mercedes'};
+    var vehicle = Object.prototype.hasOwnProperty.call(vehicles, text.toLowerCase()) ? vehicles[text.toLowerCase()] : '';
+    var service = /^(silver)\s*[-–—]\s*clean$/i.exec(alt) || /^(gold|diamond)\s*[-–—]\s*deep\s*clean$/i.exec(alt);
+    if (vehicle && service && !/[\r\n]/.test(alt)) {
+      var packageName = service[1].charAt(0).toUpperCase() + service[1].slice(1).toLowerCase();
+      text = vehicle + ' · ' + packageName + ' inside & out';
+      alt = text;
+    }
     return {
       id: typeof photo.id === 'string' ? photo.id : String(index), url: url,
       sources: Array.isArray(photo.sources) ? photo.sources.map(function (source) {
@@ -59,6 +78,16 @@
     caption.textContent = message;
     if (description) { description.textContent = ''; description.hidden = true; }
     clearError(); updateControls();
+  }
+  function showCatalogError() {
+    // A catalogue failure must not remove the real photo already supplied by
+    // the HTML. The alias still checks the owner's publication state itself.
+    if (hasCover && !image.hidden) {
+      stage.setAttribute('aria-busy', 'false');
+      if (errorNote) { errorNote.hidden = false; errorNote.textContent = 'More photos couldn’t load right now. Please refresh to browse the gallery.'; }
+      return;
+    }
+    showEmpty('error', 'Our photos couldn’t load right now. Please refresh to try again.');
   }
   function comparableText(value) { return value.trim().replace(/\s+/g, ' ').toLowerCase(); }
   function setPhotoSource(target, photo) {
@@ -161,7 +190,8 @@
   }
   updateControls();
 
-  // Wait until the customer reaches the real-work section before loading photos.
+  // The first real photo starts in the HTML. Fetch navigation/caption metadata
+  // near the section without hiding that image behind a loading placeholder.
   var activated = false, galleryObserver;
   function activateGallery() {
     if (activated) return;
@@ -169,7 +199,7 @@
     if (galleryObserver) galleryObserver.disconnect();
     image.loading = 'eager';
     if (typeof window.fetch !== 'function') {
-      showEmpty('error', 'Our photos couldn’t load in this browser.');
+      showCatalogError();
       return;
     }
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -186,7 +216,7 @@
       photos = published;
       updateControls();
       showPhoto(firstIndex, false);
-    }).catch(function () { showEmpty('error', 'Our photos couldn’t load right now. Please refresh to try again.'); })
+    }).catch(showCatalogError)
     .finally(function () { window.clearTimeout(catalogTimer); });
   }
   if (typeof window.IntersectionObserver === 'function') {

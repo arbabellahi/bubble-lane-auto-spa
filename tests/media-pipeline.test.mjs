@@ -48,6 +48,42 @@ test('repeating an accepted derivative batch safely reuses files without affecti
  const retry=await f.call(path,{method:'POST',owner:true,csrf,body:await variants()});assert.equal((await retry.json()).reused,true);assert.equal(f.objects.size,4);
  const original=await f.call('/media/'+photo.id);assert.deepEqual(new Uint8Array(await original.arrayBuffer()),new Uint8Array(image(1600)));
 });
+test('the initial photo alias follows published order and cannot revalidate hidden or removed work',async t=>{
+ const f=fixture(t),{csrf,photo:first}=await prepare(f);
+ const form=new FormData();form.append('image',new Blob([image(960)],{type:'image/jpeg'}),'another-photo.jpg');form.append('caption','Another customer vehicle');
+ const uploaded=await f.call('/api/admin/photos',{method:'POST',owner:true,csrf,body:form});assert.equal(uploaded.status,201);
+ const second=(await uploaded.json()).photo;
+ const update=(id,data)=>f.call('/api/admin/photos/'+id,{method:'PATCH',owner:true,csrf,data});
+ for(const id of ['original-front-after','original-rear-after'])assert.equal((await update(id,{published:false})).status,200);
+ const initial=await f.call('/media/gallery-first');assert.equal(initial.status,200);assert.deepEqual(new Uint8Array(await initial.arrayBuffer()),new Uint8Array(image(1600)));
+ assert.match(initial.headers.get('cache-control'),/private.*no-cache.*must-revalidate/);
+ const firstETag=initial.headers.get('etag');assert.equal((await f.call('/media/gallery-first',{headers:{'If-None-Match':firstETag}})).status,304);
+ const head=await f.call('/media/gallery-first',{method:'HEAD'});assert.equal(head.status,200);assert.equal(await head.text(),'');assert.equal(head.headers.get('etag'),firstETag);
+ assert.equal((await update(first.id,{published:false})).status,200);
+ const afterHide=await f.call('/media/gallery-first',{headers:{'If-None-Match':firstETag}});assert.equal(afterHide.status,200);assert.deepEqual(new Uint8Array(await afterHide.arrayBuffer()),new Uint8Array(image(960)));
+ assert.notEqual(afterHide.headers.get('etag'),firstETag);
+ const ownerCover=await f.call('/media/gallery-first',{owner:true});assert.deepEqual(new Uint8Array(await ownerCover.arrayBuffer()),new Uint8Array(image(960)),'Owner authentication cannot put a hidden photo back in the public cover');
+ assert.equal((await update(first.id,{published:true})).status,200);
+ const ids=[second.id,first.id,'original-front-after','original-rear-after'];
+ assert.equal((await f.call('/api/admin/photos/reorder',{method:'POST',owner:true,csrf,data:{ids}})).status,200);
+ const reordered=await f.call('/media/gallery-first');assert.deepEqual(new Uint8Array(await reordered.arrayBuffer()),new Uint8Array(image(960)));
+ assert.equal((await f.call('/api/admin/photos/'+second.id,{method:'DELETE',owner:true,csrf})).status,200);
+ const afterRemove=await f.call('/media/gallery-first',{headers:{'If-None-Match':reordered.headers.get('etag')}});assert.equal(afterRemove.status,200);assert.deepEqual(new Uint8Array(await afterRemove.arrayBuffer()),new Uint8Array(image(1600)));
+ f.db.exec('UPDATE photos SET published = 0');
+ assert.equal((await f.call('/media/gallery-first',{owner:true,headers:{'If-None-Match':firstETag}})).status,404,'No published photos never falls back to a hidden or bundled replacement');
+});
+test('the initial photo prefers a compressed derivative but always supports unoptimized originals',async t=>{
+ const f=fixture(t),{csrf,photo}=await prepare(f);
+ const all=(await (await f.call('/api/admin/photos',{owner:true})).json()).photos;
+ assert.equal((await f.call('/api/admin/photos/reorder',{method:'POST',owner:true,csrf,data:{ids:[photo.id,...all.filter(p=>p.id!==photo.id).map(p=>p.id)]}})).status,200);
+ const before=await f.call('/media/gallery-first');assert.equal(Number(before.headers.get('content-length')),image(1600).length);
+ assert.equal((await f.call('/api/admin/photos/'+photo.id+'/variants',{method:'POST',owner:true,csrf,body:await variants()})).status,200);
+ const compressed=await f.call('/media/gallery-first');assert.equal(compressed.status,200);assert.deepEqual(new Uint8Array(await compressed.arrayBuffer()),new Uint8Array(image(960)));
+ const metadata=JSON.parse(f.db.prepare('SELECT value FROM settings WHERE key = ?').get('photo_variants:'+photo.id).value);
+ f.objects.delete(metadata.variants.find(v=>v.edge===960).key);
+ const fallback=await f.call('/media/gallery-first');assert.equal(fallback.status,200);assert.deepEqual(new Uint8Array(await fallback.arrayBuffer()),new Uint8Array(image(1600)));
+ assert.equal((await f.call('/media/'+photo.id+'?size=960')).status,404,'Only the cover alias has the original fallback; exact-size URLs retain their contract');
+});
 test('public canonical routes agree with the sitemap and preserve query parameters',async t=>{
  const f=fixture(t);
  for(const [from,to] of [['/privacy.html','/privacy'],['/privacy/','/privacy'],['/privacy/index.html','/privacy'],['/index.html','/'],['/express-wash','/express-wash/'],['/inside-out-car-wash/index.html','/inside-out-car-wash/']]){

@@ -168,6 +168,43 @@
   var opener = null, savedOverflow = '', currentStep = 0, submissionState = 'idle', requestReference = '', requestSignature = '', acceptedData = null;
   var monthlyInterest = '', removedCoupon = '';
   var dealerFields = dialog.querySelector('#request-dealer-fields'), vehicleInput = dialog.querySelector('#request-vehicle');
+  // Mobile keyboards can resize only the visual viewport, leaving 100dvh larger
+  // than the usable screen. Fit this open dialog, without changing the page scroll.
+  var bookingViewport = window.visualViewport;
+  var compactBooking = window.matchMedia('(max-width: 900px), (pointer: coarse)');
+  var viewportFrame = 0;
+  function clearDialogViewport() {
+    dialog.removeAttribute('data-viewport-fit');
+    dialog.style.removeProperty('--booking-visible-height');
+    dialog.style.removeProperty('--booking-visible-top');
+  }
+  function fitDialogViewport() {
+    viewportFrame = 0;
+    if (!dialog.open || !bookingViewport || !compactBooking.matches || Math.abs(bookingViewport.scale - 1) > .05) { clearDialogViewport(); return; }
+    if (bookingViewport.height < 80) return;
+    dialog.style.setProperty('--booking-visible-height', Math.floor(bookingViewport.height) + 'px');
+    dialog.style.setProperty('--booking-visible-top', Math.max(0, Math.floor(bookingViewport.offsetTop)) + 'px');
+    dialog.setAttribute('data-viewport-fit', '');
+    var active = document.activeElement;
+    if (!active || !dialog.contains(active) || !active.matches('input:not([type="hidden"]), select, textarea')) return;
+    var field = active.getBoundingClientRect(), bounds = dialog.getBoundingClientRect();
+    var top = bounds.top + 16, bottom = bounds.bottom - 16;
+    if (field.height > bottom - top || field.top < top) dialog.scrollTop += field.top - top;
+    else if (field.bottom > bottom) dialog.scrollTop += field.bottom - bottom;
+  }
+  function scheduleDialogViewportFit() {
+    if (dialog.open && !viewportFrame) viewportFrame = requestAnimationFrame(fitDialogViewport);
+  }
+  if (bookingViewport) {
+    bookingViewport.addEventListener('resize', scheduleDialogViewportFit, {passive:true});
+    bookingViewport.addEventListener('scroll', scheduleDialogViewportFit, {passive:true});
+    compactBooking.addEventListener('change', scheduleDialogViewportFit);
+    dialog.addEventListener('focusin', scheduleDialogViewportFit);
+    dialog.addEventListener('close', function () {
+      if (viewportFrame) cancelAnimationFrame(viewportFrame);
+      viewportFrame = 0; clearDialogViewport();
+    });
+  }
   if (!steps.length) return;
   form.noValidate = true;
   function fieldValue(name) { var field = form.elements.namedItem(name); return field && typeof field.value === 'string' ? clean(field.value) : ''; }
@@ -308,6 +345,7 @@
     }
     opener = trigger;
     if (!dialog.open) { savedOverflow = document.body.style.overflow; dialog.showModal(); document.body.style.overflow = 'hidden'; }
+    scheduleDialogViewportFit();
     requestAnimationFrame(function () {
       if (!dialog.open) return;
       if (submissionState === 'accepted') showAccepted(true);

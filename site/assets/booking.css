@@ -1,6 +1,10 @@
 /* Three short steps styled to match Bubble Lane's service boards. */
 #request-dialog.booking-dialog{width:min(600px,calc(100vw - 28px));max-width:none;max-height:calc(100svh - 28px);max-height:calc(100dvh - 28px);margin:auto;padding:30px;overflow:auto;overscroll-behavior:contain;border:1px solid #c6d9ef;border-top:7px solid var(--link);border-radius:14px;background:#fff;color:var(--navy);box-shadow:0 25px 100px #06152866;color-scheme:light}
 #request-dialog.booking-dialog::backdrop{background:#06152ad1;backdrop-filter:blur(5px)}
+/* Use the unobscured viewport while a phone keyboard is open. Native dialog
+   focus trapping and scrolling remain in place; desktop positioning is unchanged. */
+#request-dialog.booking-dialog[data-viewport-fit]{position:fixed;inset:auto 0 auto;top:calc(var(--booking-visible-top) + 10px);max-height:calc(var(--booking-visible-height) - 20px);margin:0 auto;scroll-padding-block:16px}
+#request-dialog input,#request-dialog select,#request-dialog textarea{scroll-margin-block:16px}
 #request-dialog .booking-header{padding-right:32px}
 #request-dialog .booking-kicker{color:var(--link);font-size:14px;font-weight:800;letter-spacing:.12em;margin:0 0 8px}
 #request-dialog #request-title{color:var(--navy);font-family:Lane Display,Arial,sans-serif;font-size:39px;font-style:normal;font-weight:900;letter-spacing:-.04em;line-height:1.04;margin:0 0 10px;text-transform:none}

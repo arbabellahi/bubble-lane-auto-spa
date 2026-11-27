@@ -277,21 +277,58 @@ export async function uploadPhotoVariants(request: Request, id: string, env: Env
   if (previous) await Promise.all(previous.variants.filter(old => !variants.some(v => v.key === old.key)).map(v => env.BUCKET.delete(v.key)));
   return json({photo:photoJSON(row,true,optimized),reused:false});
 }
+function matchesPhotoETag(request: Request, etag: string | null) {
+  return !!etag && (request.headers.get("If-None-Match") || "").split(",").some(tag =>
+    tag.trim().replace(/^W\//, "") === etag || tag.trim() === "*");
+}
 export async function servePhoto(request: Request, id: string, env: Env) {
   if (!/^[A-Za-z0-9-]{8,80}$/.test(id)) throw new ApiError(404, "Photo not found.");
-  const row = await env.DB.prepare("SELECT * FROM photos WHERE id = ?").bind(id).first<Photo>();
-  if (!row || !row.object_key) throw new ApiError(404, "Photo not found.");
+  // A live alias lets the HTML display real work before JavaScript fetches the
+  // catalogue. Resolve publication/order every time; never pin a deleted photo.
+  const firstPhoto = id === "gallery-first";
+  let row: Photo | null;
+  if (firstPhoto) {
+    const initialized = await env.DB.prepare("SELECT value FROM settings WHERE key = 'photos_initialized'").first();
+    row = initialized
+      ? await env.DB.prepare("SELECT * FROM photos WHERE published = 1 ORDER BY position, created_at LIMIT 1").first<Photo>()
+      : INITIAL[0];
+  } else row = await env.DB.prepare("SELECT * FROM photos WHERE id = ?").bind(id).first<Photo>();
+  if (!row) throw new ApiError(404, "Photo not found.");
   if (!row.published) {
     try { await requireOwner(request, env); } catch { throw new ApiError(404, "Photo not found."); }
   }
   const requestedSize = new URL(request.url).searchParams.get("size");
-  let selected: PhotoVariant | undefined;
-  if (requestedSize !== null) {
-    if (!PHOTO_VARIANT_EDGES.some(edge => String(edge) === requestedSize)) throw new ApiError(404,"Photo size not found.");
-    selected = (await photoVariants(env,id))?.variants.find(v => String(v.edge) === requestedSize);
-    if (!selected) throw new ApiError(404,"Photo size not found.");
+  if (requestedSize !== null && !PHOTO_VARIANT_EDGES.some(edge => String(edge) === requestedSize)) {
+    throw new ApiError(404,"Photo size not found.");
   }
-  const object = await env.BUCKET.get(selected?.key || row.object_key);
+  if (firstPhoto && row.asset_path && !row.object_key) {
+    const assetURL = new URL(row.asset_path, request.url);
+    const asset = await env.ASSETS.fetch(new Request(assetURL, {method:request.method}));
+    if (!asset.ok) throw new ApiError(404, "Photo not found.");
+    const headers = new Headers(asset.headers);
+    headers.set("Content-Type", row.content_type);
+    headers.set("Cache-Control", "private, no-cache, max-age=0, must-revalidate");
+    headers.set("Vary", "Cookie");
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Content-Disposition", "inline");
+    if (matchesPhotoETag(request, headers.get("ETag"))) return new Response(null, {status:304,headers});
+    return new Response(request.method === "HEAD" ? null : asset.body, {headers});
+  }
+  if (!row.object_key) throw new ApiError(404, "Photo not found.");
+  let selected: PhotoVariant | undefined;
+  if (firstPhoto || requestedSize !== null) {
+    const choices = (await photoVariants(env,row.id))?.variants || [];
+    selected = choices.find(v => v.edge === Number(requestedSize || 960));
+    if (!selected && firstPhoto) selected = choices.slice().sort((a,b) => a.edge-b.edge).find(v => v.edge >= 960) || choices[choices.length-1];
+    if (!selected && !firstPhoto) throw new ApiError(404,"Photo size not found.");
+  }
+  let object = await env.BUCKET.get(selected?.key || row.object_key);
+  if (!object && firstPhoto && selected) {
+    // Optimization is optional and resumable. The first real photo must still
+    // display if a derivative has not been generated or is temporarily absent.
+    selected = undefined;
+    object = await env.BUCKET.get(row.object_key);
+  }
   if (!object) throw new ApiError(404, "Photo not found.");
   const headers: Record<string,string> = {
     "Content-Type": selected?.contentType || row.content_type,
@@ -301,8 +338,7 @@ export async function servePhoto(request: Request, id: string, env: Env) {
   };
   // Revalidate only after the current publication/owner checks. A hidden or deleted
   // photo can never be resurrected from a shared cache or a matching old ETag.
-  const matched = (request.headers.get("If-None-Match") || "").split(",").some(tag => tag.trim().replace(/^W\//, "") === object.httpEtag || tag.trim() === "*");
-  if (row.published && matched) return new Response(null,{status:304,headers});
+  if (row.published && matchesPhotoETag(request, object.httpEtag)) return new Response(null,{status:304,headers});
   headers["Content-Length"] = String(object.size);
   return new Response(request.method === "HEAD" ? null : object.body,{headers});
 }
