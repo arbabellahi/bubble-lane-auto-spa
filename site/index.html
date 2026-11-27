@@ -31,22 +31,20 @@
 <link rel="stylesheet" href="assets/owner-showcase.css?v=full-captions-1">
 <link rel="stylesheet" href="assets/monthly-offers.css?v=review-clarity-1">
 <link rel="stylesheet" href="assets/teal-refresh.css?v=1">
-<link rel="stylesheet" href="assets/care-guide.css?v=1">
 <link rel="stylesheet" href="assets/specialty-care.css?v=1">
 <link rel="stylesheet" href="assets/cinematic.css?v=1">
 <link rel="stylesheet" href="assets/bubble-motion.css?v=1">
-<link rel="stylesheet" href="assets/planet-experience.css?v=brand-3">
+<link rel="stylesheet" href="assets/planet-experience.css?v=journey-4">
+<link rel="stylesheet" href="assets/gallery-wide.css?v=1">
 <link rel="preload" href="assets/fonts/roboto-black-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
-<script src="assets/care-guide.js?v=clarity-2" defer></script>
 <script src="assets/site.js?v=gallery-clean-3" defer></script>
 <script src="assets/request-flow.js?v=service-links-3" defer></script>
 <script src="assets/gallery-additions.js" defer></script>
 <script src="assets/owner-showcase.js?v=published-3" defer></script>
 <script src="assets/monthly-offers.js?v=review-clarity-1" defer></script>
 <script src="assets/specialty-care.js?v=1" defer></script>
-<script src="assets/cinematic.js?v=planet-2" defer></script>
-<script src="assets/bubble-motion.js?v=planet-2" defer></script>
-<script src="assets/planet-experience.js?v=brand-3" defer></script>
+<script src="assets/bubble-motion.js?v=journey-4" defer></script>
+<script src="assets/planet-experience.js?v=journey-4" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"AutoWash","@id":"https://bubblelaneautospa.com/#business","name":"Bubble Lane Auto Spa","url":"https://bubblelaneautospa.com/","description":"Car wash and auto detailing in Addison, Illinois, with express washes, staff-serviced interior cleaning, heated detailing bays and hand wash options.","telephone":"+1-224-323-6938","email":"info@bubblelaneautospa.com","address":{"@type":"PostalAddress","streetAddress":"731 Addison Road","addressLocality":"Addison","addressRegion":"IL","postalCode":"60101","addressCountry":"US"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"10:00","closes":"18:00"}],"image":"https://bubblelaneautospa.com/assets/bubble-lane-logo.jpeg","hasOfferCatalog":{"@type":"OfferCatalog","name":"Wash and detailing menu","itemListElement":[{"@type":"Offer","price":"9.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Basic Express"}},{"@type":"Offer","price":"19.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Ultimate Express"}},{"@type":"Offer","price":"34.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Silver — sedan"}},{"@type":"Offer","price":"49.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Gold — sedan"}},{"@type":"Offer","price":"69.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Diamond — sedan"}}]},"geo":{"@type":"GeoCoordinates","latitude":41.913568,"longitude":-87.9879056},"hasMap":"https://www.google.com/maps/search/?api=1&query=Bubble+Lane+Auto+Spa&query_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI","areaServed":["Addison","Lombard","Villa Park","Bensenville","Elmhurst"],"logo":"https://bubblelaneautospa.com/assets/logo-128.webp","priceRange":"$9.99–$249.99+","sameAs":["https://www.google.com/maps/search/?api=1&query=Bubble+Lane+Auto+Spa&query_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI"]}</script>
 </head>
 <body id="top" class="final-experience planet-site">
@@ -59,181 +57,189 @@
 </header>
 
 <main id="main">
-<section class="cinematic-hero planet-experience" id="planet-experience" aria-labelledby="showcase-heading">
-  <div class="planet-grid" id="experience">
-    <div class="planet-copy">
-      <p class="planet-eyebrow">BUBBLE LANE AUTO SPA · ADDISON, IL</p>
-      <h1 id="showcase-heading">A whole world<br>of <em>clean.</em></h1>
-      <p class="planet-intro">Tunnel wash. Hands-on detailing.<br>Inside &amp; out, cared for by our team.</p>
-      <div class="planet-starting-prices"><a href="#services" data-select-service="basic"><span>Express wash</span><strong>from $9.99</strong></a><a href="#services" data-select-service="silver"><span>Inside &amp; out</span><strong>from $34.99</strong></a></div>
-      <div class="planet-primary-actions"><a class="button" href="#services">See prices</a><button type="button" class="button button-outline" data-request="Full Detail">Request a time</button></div>
-      <a class="planet-member-link" href="#monthly">20% off your first membership month</a>
+<section class="planet-experience journey-experience" id="planet-experience" aria-labelledby="showcase-heading" data-journey-phase="road">
+  <div class="journey-stage" id="experience">
+    <div class="journey-copy">
+      <p class="journey-kicker" id="journey-kicker">THE BUBBLE LANE JOURNEY</p>
+      <h1 id="showcase-heading">Life gets messy.</h1>
+      <p id="planet-stop-description">Scroll to bring your car back to its best.</p>
+      <strong id="planet-stop-price">Washes from $9.99</strong>
+      <div class="journey-actions"><button type="button" class="button" id="planet-stop-action">See wash prices</button><button type="button" class="button journey-book" id="journey-book" data-request="Basic Express">Book a visit</button></div>
+      <a class="journey-skip" href="#services">Just here for prices? See the menu.</a>
     </div>
-    <div class="planet-visual">
-      <div class="planet-stage" id="planet-stage">
-        <svg class="planet-fallback" viewBox="0 0 800 800" aria-hidden="true" focusable="false">
+    <div class="planet-stage" id="planet-stage" role="img" aria-label="An illustrated blue car travels around Bubble Lane: road dirt, tunnel wash, staffed vacuuming and hands-on detailing.">
+      <svg class="planet-fallback journey-fallback" viewBox="0 0 800 800" aria-hidden="true" focusable="false">
 <defs>
- <radialGradient id="planet-blue" cx="30%" cy="24%" r="80%"><stop stop-color="#edffff"/><stop offset=".25" stop-color="#71e2ff"/><stop offset=".65" stop-color="#23b9f8"/><stop offset="1" stop-color="#0872cf"/></radialGradient>
- <radialGradient id="planet-glow"><stop stop-color="#25c6ff" stop-opacity=".24"/><stop offset="1" stop-color="#25c6ff" stop-opacity="0"/></radialGradient>
- <linearGradient id="planet-car-paint" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b1f7ff"/><stop offset=".33" stop-color="#25c6ff"/><stop offset=".75" stop-color="#0a84ff"/><stop offset="1" stop-color="#0753c2"/></linearGradient>
- <linearGradient id="planet-shop-blue" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#187bbc"/><stop offset="1" stop-color="#0b3862"/></linearGradient>
- <linearGradient id="planet-metal" x2="0" y2="1"><stop stop-color="#fbffff"/><stop offset=".5" stop-color="#b5c8d4"/><stop offset="1" stop-color="#edfaff"/></linearGradient>
- <radialGradient id="planet-soap" cx="30%" cy="24%" r="76%"><stop stop-color="#ffffff" stop-opacity=".96"/><stop offset=".12" stop-color="#efffff" stop-opacity=".5"/><stop offset=".55" stop-color="#78e5ff" stop-opacity=".15"/><stop offset=".85" stop-color="#19a9ef" stop-opacity=".2"/><stop offset="1" stop-color="#efffff" stop-opacity=".9"/></radialGradient>
- <pattern id="planet-bricks" width="24" height="12" patternUnits="userSpaceOnUse"><path d="M0 0H24M0 12H24M12 0V6M0 6H24M24 6V12" fill="none" stroke="#77c5e9" stroke-opacity=".24" stroke-width="1"/></pattern>
- <clipPath id="planet-logo-clip"><rect x="264" y="344" width="272" height="116" rx="17"/></clipPath>
+ <radialGradient id="journey-ocean" cx="28%" cy="20%" r="83%"><stop stop-color="#c8f8ff"/><stop offset=".25" stop-color="#59d8fb"/><stop offset=".64" stop-color="#139fe4"/><stop offset="1" stop-color="#086ac1"/></radialGradient>
+ <radialGradient id="journey-atmosphere"><stop offset=".65" stop-color="#25c6ff" stop-opacity=".14"/><stop offset="1" stop-color="#25c6ff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="journey-land" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#87df92"/><stop offset=".5" stop-color="#44bd78"/><stop offset="1" stop-color="#159b65"/></linearGradient>
+ <linearGradient id="journey-land-light" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b6ec93"/><stop offset="1" stop-color="#43bd76"/></linearGradient>
+ <radialGradient id="journey-sphere-shade" cx="33%" cy="20%" r="88%"><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#064789" stop-opacity=".48"/></radialGradient>
+ <linearGradient id="journey-car-paint" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a4f2ff"/><stop offset=".28" stop-color="#25c6ff"/><stop offset=".66" stop-color="#0a84ff"/><stop offset="1" stop-color="#064cbd"/></linearGradient>
+ <linearGradient id="journey-shop-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#168bd0"/><stop offset="1" stop-color="#065a9b"/></linearGradient>
+ <linearGradient id="journey-metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f4fcff"/><stop offset=".48" stop-color="#a7bdc9"/><stop offset=".55" stop-color="#deecf1"/><stop offset="1" stop-color="#94b4c5"/></linearGradient>
+ <linearGradient id="journey-glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#225475"/><stop offset="1" stop-color="#061b35"/></linearGradient>
+ <radialGradient id="journey-bubble" cx="29%" cy="24%" r="76%"><stop stop-color="#fff" stop-opacity=".96"/><stop offset=".13" stop-color="#efffff" stop-opacity=".45"/><stop offset=".55" stop-color="#78e5ff" stop-opacity=".08"/><stop offset=".88" stop-color="#199ce5" stop-opacity=".15"/><stop offset="1" stop-color="#f4ffff" stop-opacity=".94"/></radialGradient>
+ <pattern id="journey-bricks" width="24" height="12" patternUnits="userSpaceOnUse"><path d="M0 0H24M0 12H24M12 0V6M0 6H24M24 6V12" fill="none" stroke="#a1e2f9" stroke-opacity=".22" stroke-width="1"/></pattern>
+ <pattern id="journey-brush-stripes" width="9" height="8" patternUnits="userSpaceOnUse"><path d="M0 1H9" stroke="#b8f8ff" stroke-width="3"/><path d="M0 5H9" stroke="#28bdff" stroke-width="3"/></pattern>
+ <clipPath id="journey-land-clip"><circle cx="400" cy="400" r="232"/></clipPath>
+ <clipPath id="journey-car-body-clip"><path d="M-71-9-63-23-33-28Q-8-53 21-44L48-28 67-22 78-9 72 2H-66Z"/></clipPath>
+ <g id="journey-tree-round"><ellipse cy="9" rx="13" ry="5" fill="#064e61" opacity=".18"/><path d="M0 7V-23M0-10-7-19M0-15 7-23" fill="none" stroke="#79604d" stroke-width="4" stroke-linecap="round"/><ellipse cy="-26" rx="16" ry="22" fill="#159753"/><ellipse cx="-4" cy="-29" rx="12" ry="17" fill="#48c878"/><path d="M-11-34Q-7-43-2-43" fill="none" stroke="#a0ee9b" stroke-width="3" stroke-linecap="round"/></g>
+ <g id="journey-tree-pine"><ellipse cy="9" rx="13" ry="5" fill="#064e61" opacity=".15"/><path d="M0 8V-23" stroke="#79604d" stroke-width="4"/><path d="m0-53 14 23h-5l10 19H-19l10-19h-5Z" fill="#13985c"/><path d="m0-53 5 23-7-2 6 21H-19l10-19h-5Z" fill="#44c878"/><path d="m-2-43-6 10" stroke="#a5ed9a" stroke-width="2" stroke-linecap="round"/></g>
+ <g id="journey-small-car"><path d="m-22-3 5-10 12-2q8-11 18-2l9 5 5 5v8h-49Z" fill="url(#journey-car-paint)" stroke="#0759a0" stroke-width="1.2"/><path d="m-2-14 5-7q7-1 12 8Z" fill="#082b4b"/><path d="M-19-4h43" stroke="#b6f4ff" stroke-width="1.4"/><circle cx="-13" cy="2" r="5.5" fill="#0b2540"/><circle cx="17" cy="2" r="5.5" fill="#0b2540"/><circle cx="-13" cy="2" r="2.8" fill="#dcf5ff"/><circle cx="17" cy="2" r="2.8" fill="#dcf5ff"/></g>
 </defs>
-<circle cx="400" cy="400" r="374" fill="url(#planet-glow)"/>
-<ellipse cx="400" cy="755" rx="190" ry="17" fill="#0876b8" opacity=".12"/>
-<circle cx="400" cy="400" r="239" fill="url(#planet-blue)" stroke="#a7f2ff" stroke-width="3"/>
-<path d="M243 324C281 218 444 189 534 272" fill="none" stroke="#eaffff" stroke-opacity=".34" stroke-width="33" stroke-linecap="round"/>
-<path d="M255 530C353 628 496 617 559 511" fill="none" stroke="#005fd5" stroke-opacity=".13" stroke-width="38" stroke-linecap="round"/>
+<circle cx="400" cy="400" r="370" fill="url(#journey-atmosphere)"/>
+<ellipse cx="400" cy="750" rx="189" ry="17" fill="#066ea5" opacity=".13"/>
+<circle cx="400" cy="400" r="237" fill="url(#journey-ocean)" stroke="#a3efff" stroke-width="4"/>
 <g id="planet-fallback-world">
- <circle cx="400" cy="400" r="247" fill="none" stroke="#e7fbff" stroke-width="34"/>
- <circle cx="400" cy="400" r="247" fill="none" stroke="#103c63" stroke-width="27"/>
- <circle cx="400" cy="400" r="247" fill="none" stroke="#b4f3ff" stroke-width="2" stroke-dasharray="12 13"/>
-<g transform="translate(436.88 197.33) rotate(10.31)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#35c3bd"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(505.13 236.95) rotate(32.81)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#53d9d1"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(569.39 282.77) rotate(55.31)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#0b98bb"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(589.63 359.05) rotate(77.81)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#86e7e0"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(602.67 436.88) rotate(100.31)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#35c3bd"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(563.05 505.13) rotate(122.81)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#53d9d1"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(517.23 569.39) rotate(145.31)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#0b98bb"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(440.95 589.63) rotate(167.81)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#86e7e0"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(363.12 602.67) rotate(190.31)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#35c3bd"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(294.87 563.05) rotate(212.81)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#53d9d1"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(230.61 517.23) rotate(235.31)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#0b98bb"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(210.37 440.95) rotate(257.81)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#86e7e0"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(197.33 363.12) rotate(280.31)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#35c3bd"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(236.95 294.87) rotate(302.81)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#53d9d1"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(282.77 230.61) rotate(325.31)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#0b98bb"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="translate(359.05 210.37) rotate(347.81)"><ellipse cy="8" rx="13" ry="6" fill="#068ac5" opacity=".16"/><path d="M0 0V12" stroke="#0b5774" stroke-width="4"/><ellipse cy="-6" rx="10" ry="15" fill="#86e7e0"/><path d="M0-16V1" stroke="#ceffff" stroke-opacity=".35" stroke-width="2"/></g>
-<g transform="rotate(0 400 400)"><g transform="translate(400 148)"><path d="M-88 7V-72H88V7Z" fill="url(#planet-shop-blue)"/><path d="M-88 7V-72H88V7Z" fill="url(#planet-bricks)"/>
-<path d="M-74 7V-58H31V7" fill="#05213c" stroke="#a4becd" stroke-width="5"/><path d="M-67 7V-54H26V7" fill="#08192e"/><path d="M-67-54-53-43H15L26-54" fill="#2c4f65"/>
-<path d="M48 7V-56H77V7Z" fill="#a7d7e6" fill-opacity=".35" stroke="#d7e6eb" stroke-width="4"/><path d="M52-52 72-34M52-37 72-19" stroke="#d8ffff" stroke-width="2" stroke-opacity=".5"/>
-<rect x="-99" y="-100" width="198" height="34" rx="2" fill="url(#planet-metal)"/><path d="M-96-94H96M-96-90H96M-96-73H96" stroke="#8cabb9" stroke-width="1"/>
-<rect x="-66" y="-97" width="132" height="26" fill="#081536"/><image href="assets/bubble-lane-original-wordmark.webp" x="-63" y="-95" width="126" height="22" preserveAspectRatio="xMidYMid meet"/>
-<rect x="-94" y="-96" width="25" height="25" fill="#c6f21a"/><text x="-81.5" y="-84" font-size="9" fill="#06102e" font-family="Arial,sans-serif" font-weight="900" text-anchor="middle">$9.99</text><text x="-81.5" y="-76" font-size="4" fill="#06102e" font-family="Arial,sans-serif" font-weight="800" text-anchor="middle">EXPRESS</text>
-<rect x="69" y="-96" width="25" height="25" fill="#c6f21a"/><text x="81.5" y="-84" font-size="8" fill="#06102e" font-family="Arial,sans-serif" font-weight="900" text-anchor="middle">$19.99</text><text x="81.5" y="-76" font-size="4" fill="#06102e" font-family="Arial,sans-serif" font-weight="800" text-anchor="middle">MONTHLY</text>
-<g class="planet-brush" stroke="#25c6ff" stroke-width="10" stroke-dasharray="3 2"><path d="M-56-39V4M17-39V4"/><path d="M-49-43H10" stroke="#a7f4ff"/></g></g></g>
-<g transform="rotate(-71.6197 400 400)"><g transform="translate(400 148)"><path d="M-82 4H82" stroke="#99d5ec" stroke-width="10"/><path d="M-73 0V-61M73 0V-61" stroke="#c9e5ed" stroke-width="6"/><rect x="-86" y="-76" width="172" height="18" rx="3" fill="#e5f5fa"/><rect x="-86" y="-75" width="172" height="12" rx="2" fill="#0a84ff"/><path d="M-86-60H86" stroke="#25c6ff" stroke-width="4"/>
-<rect x="-75" y="-106" width="150" height="27" rx="3" fill="#081536"/><image href="assets/bubble-lane-original-wordmark.webp" x="-70" y="-105" width="140" height="24"/>
-<rect x="-59" y="-36" width="19" height="39" rx="5" fill="#d8f3fc"/><path d="M-49-34Q-15-49-20-18" fill="none" stroke="#173f5c" stroke-width="5"/><rect x="42" y="-36" width="19" height="39" rx="5" fill="#d8f3fc"/><path d="M51-34Q19-49 22-18" fill="none" stroke="#173f5c" stroke-width="5"/>
-<text y="-44" fill="#0c4872" text-anchor="middle" font-size="10" font-family="Arial,sans-serif" font-weight="800">WE VACUUM FOR YOU</text></g></g>
-<g transform="rotate(-140.3747 400 400)"><g transform="translate(400 148)"><rect x="-88" y="-67" width="176" height="74" fill="url(#planet-shop-blue)"/><rect x="-88" y="-67" width="176" height="74" fill="url(#planet-bricks)"/><path d="M-95-67H95V-82H-95Z" fill="url(#planet-metal)"/><rect x="-75" y="-110" width="150" height="27" rx="3" fill="#081536"/><image href="assets/bubble-lane-original-wordmark.webp" x="-70" y="-108" width="140" height="24"/>
-<path d="M-72 6V-44H-31V6M-20 6V-44H21V6M32 6V-44H73V6" fill="#0a2945" stroke="#b6e2ef" stroke-width="3"/><path d="M-69-32h35m-35 11h35M35-32h35m-35 11h35" stroke="#78accc" stroke-width="3"/>
-<text y="-51" fill="#c4f4ff" text-anchor="middle" font-size="10" font-family="Arial,sans-serif" font-weight="800">HAND WASH + DETAIL</text></g></g>
-<g transform="rotate(-203.4 400 400)"><g transform="translate(400 148)"><rect x="-63" y="-105" width="126" height="93" rx="8" fill="#081536" stroke="#25c6ff" stroke-width="3"/><image href="assets/bubble-lane-original-sign.webp" x="-59" y="-101" width="118" height="51"/><text y="-30" fill="#c6f21a" font-size="16" font-weight="800" text-anchor="middle" font-family="Arial,sans-serif">$19.99 / MO</text><path d="M-45-12V6M45-12V6" stroke="#97cbdf" stroke-width="7"/></g></g>
-<g transform="rotate(-266.4254 400 400)"><g transform="translate(400 148)"><rect x="-72" y="-63" width="140" height="70" fill="url(#planet-shop-blue)"/><path d="M-78-63H75V-78H-78Z" fill="url(#planet-metal)"/><image href="assets/bubble-lane-original-wordmark.webp" x="-63" y="-59" width="120" height="21"/><path d="M-57-28h56V2h-56Z" fill="#a7ecff" opacity=".5"/><path d="M15 6V-28h36V6" fill="#153b58" stroke="#b9dce7" stroke-width="3"/><path d="M92-45V5" stroke="#93cadc" stroke-width="5"/><path d="M76-75a16 16 0 1 1 32 0c0 16-16 31-16 31S76-59 76-75Z" fill="#0a84ff" stroke="#8befff" stroke-width="2"/><circle cx="92" cy="-75" r="6" fill="#e3fbff"/></g></g>
+ <g clip-path="url(#journey-land-clip)">
+  <path d="M179 305Q208 276 240 297L263 279 286 289 305 265 341 264 361 286 352 310 372 334 357 358 327 364 316 385 285 385 269 409 245 407 229 380 202 371 185 347Z" fill="#097c73" opacity=".25" transform="translate(0 5)"/>
+  <path d="M179 305Q208 276 240 297L263 279 286 289 305 265 341 264 361 286 352 310 372 334 357 358 327 364 316 385 285 385 269 409 245 407 229 380 202 371 185 347Z" fill="url(#journey-land)" stroke="#b2f1b4" stroke-width="2.5"/>
+  <path d="M311 393 334 383 358 402 367 434 392 446 391 471 365 492 356 522 336 536 321 567 302 554 302 520 287 499 285 470 267 445 279 422Z" fill="url(#journey-land-light)" stroke="#a9ebb3" stroke-width="2.5"/>
+  <path d="M436 237 465 221 488 235 511 230 538 248 576 246 611 272 622 310 598 326 589 349 561 347 547 367 518 361 498 383 471 370 456 344 434 339 418 309 429 285 412 266Z" fill="url(#journey-land-light)" stroke="#b0eeb0" stroke-width="2.5"/>
+  <path d="M478 386 502 382 526 403 531 431 553 454 536 482 531 514 507 535 485 522 471 494 449 478 444 445 428 427 451 406Z" fill="url(#journey-land)" stroke="#a1e6a8" stroke-width="2.5"/>
+  <path d="m566 510 21-14 23 9 10 18-6 21-29 4-24-17Z" fill="url(#journey-land-light)" stroke="#afeab1" stroke-width="2"/>
+  <path d="m381 219 18-10 17 10-8 17-23 4Z" fill="#84d989"/><path d="m417 544 12 9 1 16-12 7-10-13Z" fill="#7bd58e"/>
+  <path d="M232 333q44-32 92-28M303 441q25 18 28 56M461 281q49-15 91 9M477 442q22-10 39 7" fill="none" stroke="#d9f8c1" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/>
+  <path d="M231 456q21 9 36-2M383 371q24 9 43-2M554 412q25 9 42-2M379 582q21 9 37-2" fill="none" stroke="#8ceaff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+ </g>
+ <circle cx="400" cy="400" r="247" fill="none" stroke="#e7fbff" stroke-width="36"/>
+ <circle cx="400" cy="400" r="247" fill="none" stroke="#22455f" stroke-width="29"/>
+ <circle cx="400" cy="400" r="247" fill="none" stroke="#b6d4df" stroke-width="1.6" stroke-dasharray="11 12"/>
+ <circle cx="400" cy="400" r="264" fill="none" stroke="#6dc8da" stroke-width="2"/>
+ <g transform="rotate(49 400 400)"><path d="M323 165Q358 148 412 154L425 161 407 165 397 158 376 161 362 168 337 169Z" fill="#8b6952"/><path d="m337 158 9 6 8-4 15 1 9-6" fill="none" stroke="#b89b73" stroke-width="4" stroke-linecap="round"/><g fill="#92745a"><circle cx="327" cy="163" r="3"/><circle cx="351" cy="173" r="2.5"/><circle cx="382" cy="151" r="2"/><circle cx="410" cy="170" r="2.8"/></g></g>
+<use href="#journey-tree-round" transform="translate(487.52 193.81) rotate(23) scale(0.9)"/>
+<use href="#journey-tree-pine" transform="translate(542.70 229.94) rotate(40) scale(0.8)"/>
+<use href="#journey-tree-round" transform="translate(611.54 456.68) rotate(105) scale(0.9)"/>
+<use href="#journey-tree-round" transform="translate(590.53 510.00) rotate(120) scale(0.7)"/>
+<use href="#journey-tree-pine" transform="translate(419.35 621.16) rotate(175) scale(0.85)"/>
+<use href="#journey-tree-round" transform="translate(381.00 617.17) rotate(185) scale(0.75)"/>
+<use href="#journey-tree-round" transform="translate(215.69 529.05) rotate(235) scale(0.9)"/>
+<use href="#journey-tree-pine" transform="translate(191.99 471.62) rotate(251) scale(0.85)"/>
+<use href="#journey-tree-round" transform="translate(220.61 274.39) rotate(305) scale(0.8)"/>
+<use href="#journey-tree-round" transform="translate(263.94 225.85) rotate(322) scale(0.9)"/>
+<use href="#journey-tree-pine" transform="translate(332.02 190.77) rotate(342) scale(0.7)"/>
+
+<!-- Branded tunnel: the open cutaway exposes the brush lane as the car passes. -->
+<g transform="rotate(0 400 400)"><g transform="translate(400 153)">
+ <path d="M-105 7H108L98 15H-99Z" fill="#96bdca"/>
+ <path d="M-96 3V-73H96V3Z" fill="url(#journey-shop-blue)"/>
+ <path d="M-96 3V-73H96V3Z" fill="url(#journey-bricks)"/>
+ <path d="M-81 4V-61H37V4" fill="#05223d" stroke="#d1e8ef" stroke-width="5"/>
+ <path d="M-75-57-57-42H16L32-57" fill="#45697b"/><path d="M-75 3-57-8H16L32 3" fill="#45697b"/>
+ <path d="M-57-42V-8M16-42V-8" stroke="#0a84ff" stroke-width="5"/>
+ <path d="M-54-7H14" stroke="#2c93b9" stroke-width="2"/>
+ <g class="planet-brush journey-brush"><rect x="-69" y="-45" width="15" height="45" rx="6" fill="url(#journey-brush-stripes)"/><rect x="14" y="-45" width="15" height="45" rx="6" fill="url(#journey-brush-stripes)"/><rect x="-54" y="-51" width="69" height="13" rx="6" fill="url(#journey-brush-stripes)"/></g>
+ <path d="M54 3V-55H84V3Z" fill="#b8e8f6" fill-opacity=".35" stroke="#d6e6ed" stroke-width="4"/><path d="M59-51 78-32M59-34 78-15" stroke="#e6ffff" stroke-width="2" stroke-opacity=".55"/><path d="M61-21v12" stroke="#e5f3f8" stroke-width="3"/>
+ <rect x="-107" y="-106" width="214" height="35" rx="3" fill="url(#journey-metal)"/><path d="M-103-101H103M-103-96H103M-103-77H103" stroke="#91adbc" stroke-width="1"/>
+ <rect x="-69" y="-103" width="138" height="27" fill="#081536"/><image href="assets/bubble-lane-original-wordmark.webp" x="-66" y="-101" width="132" height="23" preserveAspectRatio="xMidYMid meet"/>
+ <rect x="-102" y="-102" width="29" height="27" fill="#c6f21a"/><text x="-87.5" y="-88" font-size="10" fill="#06102e" font-family="Arial,sans-serif" font-weight="900" text-anchor="middle">$9.99</text><text x="-87.5" y="-80" font-size="4.7" fill="#06102e" font-family="Arial,sans-serif" font-weight="800" text-anchor="middle">EXPRESS</text>
+ <rect x="73" y="-102" width="29" height="27" fill="#c6f21a"/><text x="87.5" y="-88" font-size="9" fill="#06102e" font-family="Arial,sans-serif" font-weight="900" text-anchor="middle">$19.99</text><text x="87.5" y="-80" font-size="4.7" fill="#06102e" font-family="Arial,sans-serif" font-weight="800" text-anchor="middle">MONTHLY</text>
+ <rect x="-58" y="-68" width="82" height="12" rx="2" fill="#061b35"/><text x="-17" y="-59" fill="#e6fbff" font-size="7" font-family="Arial,sans-serif" font-weight="800" text-anchor="middle">TUNNEL WASH</text>
+</g></g>
+<!-- Staffed interior lane. -->
+<g transform="rotate(-71.6197 400 400)"><g transform="translate(400 153)">
+ <path d="M-90 5H90" stroke="#b0cdd8" stroke-width="9"/><path d="M-76 0V-66M76 0V-66" stroke="#d6ebf1" stroke-width="6"/>
+ <path d="M-89-66V-80H89V-66Z" fill="url(#journey-metal)"/><path d="M-89-68H89" stroke="#25c6ff" stroke-width="4"/>
+ <rect x="-77" y="-111" width="154" height="28" rx="3" fill="#081536"/><image href="assets/bubble-lane-original-wordmark.webp" x="-72" y="-109" width="144" height="25"/>
+ <rect x="-61" y="-38" width="20" height="38" rx="6" fill="#cbeaf7" stroke="#168ac2" stroke-width="2"/><path d="M-51-37Q-19-49-23-17" fill="none" stroke="#173f5c" stroke-width="5"/>
+ <rect x="42" y="-38" width="20" height="38" rx="6" fill="#cbeaf7" stroke="#168ac2" stroke-width="2"/><path d="M52-37Q19-49 23-17" fill="none" stroke="#173f5c" stroke-width="5"/>
+ <text y="-49" fill="#0a4263" text-anchor="middle" font-size="10" font-family="Arial,sans-serif" font-weight="800">INSIDE &amp; OUT</text>
+</g></g>
+<!-- Open detail bays, with cars and people actually working. -->
+<g transform="rotate(-140.3747 400 400)"><g transform="translate(400 153)">
+ <path d="M-111 5H111L101 16H-101Z" fill="#adc8d3"/><rect x="-104" y="-76" width="208" height="82" fill="url(#journey-shop-blue)"/><rect x="-104" y="-76" width="208" height="82" fill="url(#journey-bricks)"/>
+ <path d="M-111-76H111V-90H-111Z" fill="url(#journey-metal)"/><rect x="-78" y="-119" width="156" height="28" rx="3" fill="#081536"/><image href="assets/bubble-lane-original-wordmark.webp" x="-73" y="-117" width="146" height="25"/>
+ <path d="M-93 5V-51H-37V5M-28 5V-51H29V5M38 5V-51H94V5" fill="#072844" stroke="#c2e6ed" stroke-width="3"/>
+ <path d="M-88-46h46M-23-46h47M43-46h46" stroke="#d4f8ff" stroke-width="3"/>
+ <path d="M-88 1h46M-23 1h47M43 1h46" stroke="#47738d" stroke-width="2"/>
+ <use href="#journey-small-car" transform="translate(-66 -7) scale(.82)"/><use href="#journey-small-car" transform="translate(0 -8) scale(.85)"/><use href="#journey-small-car" transform="translate(66 -7) scale(.82)"/>
+ <g class="journey-garage-worker" transform="translate(-43 -8)"><path d="m-2 0-2 11m7-11 2 11" stroke="#17384d" stroke-width="3"/><path d="M0-12V0" stroke="#0a84ff" stroke-width="7"/><circle cy="-18" r="4" fill="#bc865e"/><g class="journey-garage-wipe"><path d="m-1-10-9-2-6 4" fill="none" stroke="#bc865e" stroke-width="3"/><path d="m-16-9-5 2" stroke="#c6f21a" stroke-width="4"/></g></g>
+ <g class="journey-garage-worker" transform="translate(86 -8)"><path d="m-2 0-2 11m7-11 2 11" stroke="#17384d" stroke-width="3"/><path d="M0-12V0" stroke="#25c6ff" stroke-width="7"/><circle cy="-18" r="4" fill="#dfb08c"/><g class="journey-garage-wipe"><path d="m-1-10-9-2-6 4" fill="none" stroke="#dfb08c" stroke-width="3"/><path d="m-16-9-5 2" stroke="#e8fcff" stroke-width="4"/></g></g>
+ <text y="-60" fill="#d4f7ff" text-anchor="middle" font-size="10" font-family="Arial,sans-serif" font-weight="800">HAND WASH + DETAIL</text>
+</g></g>
+<g transform="rotate(-203.4 400 400)"><g transform="translate(400 153)"><rect x="-65" y="-108" width="130" height="93" rx="8" fill="#081536" stroke="#25c6ff" stroke-width="3"/><image href="assets/bubble-lane-original-sign.webp" x="-61" y="-104" width="122" height="52"/><text y="-31" fill="#c6f21a" font-size="16" font-weight="800" text-anchor="middle" font-family="Arial,sans-serif">$19.99 / MO</text><path d="M-45-15V6M45-15V6" stroke="#a9d2e0" stroke-width="7"/></g></g>
+<g transform="rotate(-266.4254 400 400)"><g transform="translate(400 153)"><rect x="-71" y="-66" width="141" height="70" fill="url(#journey-shop-blue)"/><rect x="-71" y="-66" width="141" height="70" fill="url(#journey-bricks)"/><path d="M-78-66H77V-81H-78Z" fill="url(#journey-metal)"/><image href="assets/bubble-lane-original-wordmark.webp" x="-63" y="-62" width="126" height="22"/><path d="M-59-30h58V0h-58Z" fill="#aaeaff" opacity=".5"/><path d="M15 3V-30h35V3" fill="#103c58" stroke="#c4e1ed" stroke-width="3"/><path d="M87-48V4" stroke="#a3d5e2" stroke-width="5"/><path d="M72-77a15 15 0 1 1 30 0c0 15-15 29-15 29S72-62 72-77Z" fill="#0a84ff" stroke="#a1f0ff" stroke-width="2"/><circle cx="87" cy="-77" r="5.5" fill="#edfcff"/></g></g>
 </g>
-<g class="planet-logo-lockup"><rect x="260" y="340" width="280" height="124" rx="20" fill="#0b78b1" opacity=".16" transform="translate(0 10)"/><rect x="264" y="344" width="272" height="116" rx="17" fill="#081536" stroke="#b7f5ff" stroke-width="3"/><image href="assets/bubble-lane-original-sign.webp" x="264" y="344" width="272" height="116" clip-path="url(#planet-logo-clip)"/></g>
-<g id="planet-fallback-car" transform="translate(400 159)">
- <ellipse cy="8" rx="68" ry="10" fill="#052a45" opacity=".22"/>
- <path d="M-69-11-59-24-32-28Q-10-53 20-44L47-27 66-22 77-11 71 1H-64Z" fill="url(#planet-car-paint)" stroke="#0876c4" stroke-width="2"/>
- <path d="M-26-29Q-8-46 18-40L40-27Z" fill="#082d4d" stroke="#aff5ff" stroke-width="2"/>
- <path d="M7-42 11-28M-59-23-45-22" stroke="#d0f9ff" stroke-width="2"/><path d="M-65-13Q0-21 68-13" fill="none" stroke="#c1f8ff" stroke-width="3"/>
- <path d="M-14-15 15-15 6-5H-19Z" fill="#064b8c"/><path d="M58-20 71-15" stroke="#fff" stroke-width="4"/><path d="M-65-20-54-19" stroke="#fb5069" stroke-width="4"/>
- <g fill="#06223c" stroke="#54dfff" stroke-width="3"><circle cx="-42" cy="0" r="15"/><circle cx="45" cy="0" r="15"/></g><g fill="#d9f6ff"><circle cx="-42" cy="0" r="8"/><circle cx="45" cy="0" r="8"/></g><g stroke="#4d7996" stroke-width="2"><path d="m-48-6 12 12m-12 0 12-12M39-6 51 6m-12 0 12-12"/></g>
+<!-- Stationary lighting makes the rotating landscape feel like a solid globe. -->
+<circle cx="400" cy="400" r="233" fill="url(#journey-sphere-shade)" pointer-events="none"/>
+<path d="M242 288Q310 204 411 214" fill="none" stroke="#e7ffff" stroke-opacity=".25" stroke-width="13" stroke-linecap="round"/>
+<g id="planet-fallback-car" transform="translate(400 147)">
+ <ellipse cy="13" rx="71" ry="8" fill="#052a45" opacity=".28"/>
+ <path d="M-71-9-63-23-33-28Q-8-53 21-44L48-28 67-22 78-9 72 2H-66Z" fill="url(#journey-car-paint)" stroke="#075ba6" stroke-width="2"/>
+ <path d="M-27-29Q-7-47 19-40L41-28Z" fill="url(#journey-glass)" stroke="#c0f5ff" stroke-width="2"/>
+ <path d="M8-42 11-29" stroke="#8be5ff" stroke-width="2"/><path d="m-14-35 10-6M17-36l7 4" stroke="#5e91ae" stroke-width="3"/>
+ <g class="journey-interior-window-dirt journey-interior-dirt" style="opacity:var(--interior-dirt,1)" fill="#c69b64"><circle cx="-5" cy="-32" r="2.5"/><circle cx="18" cy="-32" r="2"/><path d="m-15-31 5-2 3 2Z"/><path d="m25-31 5 1-3-3Z"/></g>
+ <path d="M-66-13Q0-21 69-13" fill="none" stroke="#c7f9ff" stroke-width="3"/><path d="M-60-23-46-22" stroke="#c7f9ff" stroke-width="2"/>
+ <path d="M-15-15 15-15 7-5H-20Z" fill="#07569e"/><path d="M24-23v20M-28-24l-3 19" fill="none" stroke="#0056b0" stroke-width="1.2"/>
+ <path d="M58-21 72-15" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M-66-20-55-19" stroke="#ff3a54" stroke-width="4"/>
+ <g class="journey-exterior-dirt" style="opacity:var(--exterior-dirt,1)" clip-path="url(#journey-car-body-clip)">
+  <path d="M-77-3Q-63-18-47-10T-15-8 10-13 39-7 71-13L85 9H-78Z" fill="#846747"/><path d="m-58-16 8 6 12-4 9 5 12-5 10 4 9-2 13 5 13-7 9 4 9-3 8 4" fill="none" stroke="#b4966d" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#a58760"><circle cx="-57" cy="-23" r="3"/><circle cx="-37" cy="-20" r="2"/><circle cx="20" cy="-24" r="3"/><circle cx="46" cy="-21" r="3.3"/><circle cx="59" cy="-27" r="1.5"/><circle cx="-10" cy="-18" r="2.6"/></g>
+ </g>
+ <g fill="#092943" stroke="#54dfff" stroke-width="2"><circle cx="-43" cy="0" r="14"/><circle cx="46" cy="0" r="14"/></g>
+ <g class="journey-wheel" transform="translate(-43 0)"><circle r="9" fill="#c6dbe7"/><circle r="3" fill="#3d6078"/><path d="M0-8V8M-8 0H8M-6-6 6 6M-6 6 6-6" stroke="#527c95" stroke-width="1.6"/></g>
+ <g class="journey-wheel" transform="translate(46 0)"><circle r="9" fill="#c6dbe7"/><circle r="3" fill="#3d6078"/><path d="M0-8V8M-8 0H8M-6-6 6 6M-6 6 6-6" stroke="#527c95" stroke-width="1.6"/></g>
+ <g class="journey-exterior-dirt" style="opacity:var(--exterior-dirt,1)" fill="#ac8c64" opacity=".8"><path d="m-55-3 4 2-1 6-6-4ZM-39-12l4 3-4 3-3-2ZM36 5l5-2 1 5-5 1ZM48-11l5 4-5 2-2-4Z"/></g>
+ <g class="journey-shine journey-clean-sparkles" style="opacity:var(--detail-shine,0)" fill="#fff"><path d="m-20-34 2 7 7 2-7 2-2 7-2-7-7-2 7-2ZM53-25l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/></g>
 </g>
-<g class="planet-wash-foam" fill="url(#planet-soap)" stroke="#edffff" stroke-width="1.5"><circle cx="346" cy="125" r="13"/><circle cx="369" cy="108" r="17"/><circle cx="401" cy="109" r="15"/><circle cx="432" cy="126" r="18"/><circle cx="378" cy="145" r="14"/><circle cx="415" cy="148" r="16"/><circle cx="449" cy="149" r="12"/></g>
+<g class="planet-wash-foam journey-foam" style="opacity:var(--wash-foam,0)" fill="url(#journey-bubble)" stroke="#efffff" stroke-width="1.5"><circle cx="341" cy="126" r="13"/><circle cx="364" cy="105" r="17"/><circle cx="396" cy="108" r="16"/><circle cx="432" cy="125" r="18"/><circle cx="374" cy="138" r="15"/><circle cx="412" cy="139" r="16"/><circle cx="450" cy="141" r="12"/><path d="M334 101v17m18-28v13m80-12v13m28-3v17" stroke="#c8f8ff" stroke-width="3" stroke-linecap="round"/></g>
 <g id="planet-fallback-vacuum" class="planet-treatment-visual">
- <rect x="502" y="129" width="28" height="39" rx="8" fill="#e8fbff" stroke="#198fc4" stroke-width="2"/><rect x="506" y="133" width="20" height="9" rx="3" fill="#0a84ff"/><circle cx="509" cy="170" r="4" fill="#144b6b"/><circle cx="524" cy="170" r="4" fill="#144b6b"/>
- <path class="planet-vacuum-hose" d="M511 131C508 105 477 109 465 132S431 146 418 130" fill="none" stroke="#103953" stroke-width="6" stroke-linecap="round"/>
- <path class="planet-vacuum-flow" d="M511 131C508 105 477 109 465 132S431 146 418 130" fill="none" stroke="#6beaff" stroke-width="2" stroke-dasharray="3 11"/>
- <g class="planet-vacuum-worker"><path d="m479 148-3 22m8-22 5 22" stroke="#0c3350" stroke-width="7" stroke-linecap="round"/><path d="M480 123V149" stroke="#0a84ff" stroke-width="18" stroke-linecap="round"/><circle cx="480" cy="109" r="9" fill="#d7a17a"/><path d="M472 105Q481 94 489 105" fill="#081536"/><path class="planet-vacuum-arm" d="m475 127-18 7-17-8" fill="none" stroke="#d7a17a" stroke-width="7" stroke-linecap="round"/><path class="planet-vacuum-nozzle" d="m439 126-22 3" stroke="#093149" stroke-width="7" stroke-linecap="round"/></g>
- <g class="planet-vacuum-dust" fill="#58d5f6"><circle cx="405" cy="134" r="2.7"/><circle cx="397" cy="145" r="2"/><circle cx="415" cy="146" r="2.2"/></g>
+ <rect x="505" y="121" width="29" height="39" rx="8" fill="#e8fbff" stroke="#128cc6" stroke-width="2"/><rect x="509" y="125" width="21" height="9" rx="3" fill="#0a84ff"/><circle cx="512" cy="162" r="4" fill="#144b6b"/><circle cx="528" cy="162" r="4" fill="#144b6b"/>
+ <path class="planet-vacuum-hose" d="M514 122C510 94 479 99 463 121S430 138 417 120" fill="none" stroke="#143a52" stroke-width="6" stroke-linecap="round"/>
+ <path class="planet-vacuum-flow" d="M514 122C510 94 479 99 463 121S430 138 417 120" fill="none" stroke="#78e8ff" stroke-width="2" stroke-dasharray="3 11"/>
+ <g class="planet-vacuum-worker"><path d="m480 139-3 23m9-23 5 23" stroke="#0c3350" stroke-width="7" stroke-linecap="round"/><path d="M482 113V139" stroke="#0a84ff" stroke-width="18" stroke-linecap="round"/><circle cx="482" cy="100" r="9" fill="#d7a17a"/><path d="M474 96q8-11 17 0" fill="#081536"/><path d="M476 96h15" stroke="#c6f21a" stroke-width="2.4"/>
+ <path class="planet-vacuum-arm" d="m477 119-20 7-17-8" fill="none" stroke="#d7a17a" stroke-width="7" stroke-linecap="round"/><path class="planet-vacuum-nozzle" d="m440 118-23 3" stroke="#092c43" stroke-width="7" stroke-linecap="round"/></g>
+ <g class="planet-vacuum-dust" fill="#ba9461"><circle cx="405" cy="125" r="2.7"/><circle cx="397" cy="136" r="2"/><circle cx="415" cy="136" r="2.2"/></g>
+</g>
+<!-- A clear cabin cutaway shows dirt disappearing only at the interior stop. -->
+<g id="journey-cabin-cutaway" class="journey-cabin-window" style="opacity:var(--cabin-open,0)">
+ <path d="m420 132 24 38h70" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 4"/>
+ <rect x="502" y="169" width="150" height="112" rx="15" fill="#08324f" opacity=".17" transform="translate(0 5)"/>
+ <rect x="498" y="165" width="150" height="112" rx="15" fill="#edfcff" stroke="#5ed7ef" stroke-width="2"/>
+ <path d="M511 190h124v68H511Z" fill="#1a4560"/><path d="M520 196h106v56H520Z" fill="#335f77"/>
+ <path d="M523 202q0-6 6-6h27q6 0 6 6v28h-39Z" fill="#86acbc"/><path d="M526 202h33v19h-33Z" fill="#b5d1dc"/><path d="M520 231q0-8 7-8h31q7 0 7 8v10h-45Z" fill="#a1c2d1"/>
+ <path d="M585 202q0-6 6-6h27q6 0 6 6v28h-39Z" fill="#86acbc"/><path d="M588 202h33v19h-33Z" fill="#b5d1dc"/><path d="M582 231q0-8 7-8h31q7 0 7 8v10h-45Z" fill="#a1c2d1"/>
+ <path d="M567 210h13v36h-13Z" fill="#18354a"/><rect x="529" y="245" width="25" height="10" rx="2" fill="#20394c"/><rect x="592" y="245" width="25" height="10" rx="2" fill="#20394c"/>
+ <g id="journey-cabin-dirt" style="opacity:var(--interior-dirt,1)" fill="#c5a374"><path d="m532 246 5 2-1 4-5-1ZM548 243l3 3-3 2-2-3ZM595 246l4-1 2 4-4 2ZM610 249l4 2-1 3-4-2ZM574 233l3-2 3 4-3 2Z"/><circle cx="520" cy="242" r="2"/><circle cx="561" cy="251" r="2"/><circle cx="627" cy="248" r="2.3"/><circle cx="590" cy="242" r="1.8"/><circle cx="571" cy="221" r="1.7"/></g>
+ <g class="journey-cabin-nozzle"><path d="M637 263q-9-23-26-23h-14" fill="none" stroke="#0c3048" stroke-width="5" stroke-linecap="round"/><path d="m599 235-10 5 10 5Z" fill="#0a84ff"/></g>
+ <text x="573" y="181" text-anchor="middle" fill="#0b4261" font-size="9" font-family="Arial,sans-serif" font-weight="800" letter-spacing="1">CABIN CARE</text>
 </g>
 <g id="planet-fallback-handwash" class="planet-treatment-visual">
- <path d="m319 148-5 21m11-21 4 21" stroke="#0c3350" stroke-width="7" stroke-linecap="round"/><path d="M322 123V148" stroke="#0a84ff" stroke-width="18" stroke-linecap="round"/><circle cx="322" cy="109" r="9" fill="#ab704e"/><path d="M314 105Q322 95 331 105" fill="#081536"/>
- <g class="planet-detail-arm"><path d="m329 128 18 6 18-5" fill="none" stroke="#ab704e" stroke-width="7" stroke-linecap="round"/><rect x="355" y="122" width="22" height="10" rx="3" fill="#c8f51a" transform="rotate(-7 366 127)"/></g>
- <rect x="289" y="153" width="21" height="19" rx="4" fill="#bcf1ff" stroke="#269ac8" stroke-width="2"/><path d="M293 152v-4a7 7 0 0 1 14 0v4" fill="none" stroke="#269ac8" stroke-width="2"/>
+ <path d="m317 139-5 23m12-23 4 23" stroke="#0c3350" stroke-width="7" stroke-linecap="round"/><path d="M320 113V139" stroke="#0a84ff" stroke-width="18" stroke-linecap="round"/><circle cx="320" cy="100" r="9" fill="#ad734f"/><path d="M312 96q8-11 17 0" fill="#081536"/><path d="M314 96h16" stroke="#c6f21a" stroke-width="2.4"/>
+ <g class="planet-detail-arm"><path d="m327 119 18 7 19-6" fill="none" stroke="#ad734f" stroke-width="7" stroke-linecap="round"/><rect x="354" y="113" width="23" height="10" rx="3" fill="#c6f21a" transform="rotate(-7 365 118)"/></g>
+ <rect x="287" y="145" width="21" height="19" rx="4" fill="#bcf1ff" stroke="#269ac8" stroke-width="2"/><path d="M291 144v-4a7 7 0 0 1 14 0v4" fill="none" stroke="#269ac8" stroke-width="2"/>
 </g>
-<g class="planet-floating-bubbles" fill="url(#planet-soap)" stroke="#a2efff" stroke-width="1.4"><g class="planet-svg-bubble" style="--float-delay:-0.0s;--float-duration:10s"><circle cx="116" cy="205" r="25"/><path d="M102.2 197.5Q106.0 188.8 113.5 188.8" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="3.2" stroke-linecap="round"/></g><g class="planet-svg-bubble" style="--float-delay:-1.7s;--float-duration:11s"><circle cx="645" cy="159" r="19"/><path d="M634.5 153.3Q637.4 146.7 643.1 146.7" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2.5" stroke-linecap="round"/></g><g class="planet-svg-bubble" style="--float-delay:-3.4s;--float-duration:12s"><circle cx="689" cy="357" r="31"/><path d="M672.0 347.7Q676.6 336.9 685.9 336.9" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="4.0" stroke-linecap="round"/></g><g class="planet-svg-bubble" style="--float-delay:-5.1s;--float-duration:13s"><circle cx="107" cy="508" r="16"/><path d="M98.2 503.2Q100.6 497.6 105.4 497.6" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2.1" stroke-linecap="round"/></g><g class="planet-svg-bubble" style="--float-delay:-6.8s;--float-duration:14s"><circle cx="640" cy="627" r="24"/><path d="M626.8 619.8Q630.4 611.4 637.6 611.4" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="3.1" stroke-linecap="round"/></g><g class="planet-svg-bubble" style="--float-delay:-8.5s;--float-duration:15s"><circle cx="270" cy="54" r="13"/><path d="M262.9 50.1Q264.8 45.5 268.7 45.5" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.7" stroke-linecap="round"/></g><g class="planet-svg-bubble" style="--float-delay:-10.2s;--float-duration:16s"><circle cx="729" cy="535" r="12"/><path d="M722.4 531.4Q724.2 527.2 727.8 527.2" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.6" stroke-linecap="round"/></g></g></svg>
-        <canvas id="planet-canvas" aria-hidden="true"></canvas>
-        <span class="planet-scene-note">Your Bubble Lane. Take it for a spin.</span>
-      </div>
-      <div class="planet-play-controls"><button type="button" id="planet-wash" class="planet-wash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg><span id="planet-wash-label">Run the wash</span></button><span id="planet-wash-status" role="status" aria-live="polite">Tap to take the tunnel.</span><button class="motion-toggle" type="button" aria-pressed="false" aria-label="Pause decorative motion"><span aria-hidden="true">II</span><span class="motion-label">Pause motion</span></button></div>
+<g class="planet-floating-bubbles" fill="url(#journey-bubble)" stroke="#b5f0ff" stroke-width="1.4">
+<g class="planet-svg-bubble" style="--float-delay:-0.0s;--float-duration:11s"><circle cx="105" cy="250" r="22"/><path d="M92.9 243.4Q96.2 235.7 102.8 235.7" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2.9" stroke-linecap="round"/></g>
+<g class="planet-svg-bubble" style="--float-delay:-1.7s;--float-duration:12s"><circle cx="660" cy="174" r="17"/><path d="M650.6 168.9Q653.2 162.9 658.3 162.9" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2.2" stroke-linecap="round"/></g>
+<g class="planet-svg-bubble" style="--float-delay:-3.4s;--float-duration:13s"><circle cx="707" cy="390" r="28"/><path d="M691.6 381.6Q695.8 371.8 704.2 371.8" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="3.6" stroke-linecap="round"/></g>
+<g class="planet-svg-bubble" style="--float-delay:-5.1s;--float-duration:14s"><circle cx="101" cy="525" r="16"/><path d="M92.2 520.2Q94.6 514.6 99.4 514.6" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2.1" stroke-linecap="round"/></g>
+<g class="planet-svg-bubble" style="--float-delay:-6.8s;--float-duration:15s"><circle cx="638" cy="652" r="21"/><path d="M626.5 645.7Q629.6 638.4 635.9 638.4" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2.7" stroke-linecap="round"/></g>
+<g class="planet-svg-bubble" style="--float-delay:-8.5s;--float-duration:16s"><circle cx="279" cy="53" r="13"/><path d="M271.9 49.1Q273.8 44.5 277.7 44.5" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.7" stroke-linecap="round"/></g>
+<g class="planet-svg-bubble" style="--float-delay:-10.2s;--float-duration:17s"><circle cx="728" cy="557" r="12"/><path d="M721.4 553.4Q723.2 549.2 726.8 549.2" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.6" stroke-linecap="round"/></g>
+</g>
+</svg>
+      <canvas id="planet-canvas" aria-hidden="true"></canvas>
     </div>
-    <div class="planet-explorer">
-      <div class="planet-explorer-heading"><p>TAKE A LITTLE TOUR</p><span>Pick your stop.</span></div>
-      <div class="planet-stops" role="group" aria-label="Explore Bubble Lane services">
-        <button type="button" data-planet-stop="express" aria-pressed="true" aria-controls="planet-stop-detail"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 25V8h22v17M10 25V14h12v11M9 4h14M2 28h28M14 19h4"/></svg><span>Express wash</span><small>From $9.99</small></button>
-        <button type="button" data-planet-stop="full" aria-pressed="false" aria-controls="planet-stop-detail"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m6 13 4-7h12l4 7 3 3v9H3v-9l3-3ZM6 13h20M7 20h3m12 0h3M8 25v3m16-3v3"/></svg><span>Inside &amp; out</span><small>From $34.99</small></button>
-        <button type="button" data-planet-stop="detail" aria-pressed="false" aria-controls="planet-stop-detail"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 3 4 9 9 4-9 4-4 9-4-9-9-4 9-4ZM27 4v6m-3-3h6"/></svg><span>Hand wash &amp; detail</span><small>Detail from $249.99</small></button>
-        <button type="button" data-planet-stop="passes" aria-pressed="false" aria-controls="planet-stop-detail"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m4 12 6-7h12l6 7-12 16L4 12ZM4 12h24M10 5l6 23 6-23"/></svg><span>Monthly passes</span><small>From $19.99/mo</small></button>
-        <button type="button" data-planet-stop="visit" aria-pressed="false" aria-controls="planet-stop-detail"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M26 13c0 8-10 16-10 16S6 21 6 13a10 10 0 1 1 20 0Z"/><circle cx="16" cy="13" r="3"/></svg><span>Visit us</span><small>Addison Road</small></button>
-      </div>
-      <div class="planet-stop-detail" id="planet-stop-detail"><div aria-live="polite" aria-atomic="true"><h2 id="planet-stop-name">Stay in. Shine on.</h2><p id="planet-stop-description">Exterior tunnel washes for a fresh start.</p></div><strong id="planet-stop-price">From $9.99</strong><button type="button" id="planet-stop-action" class="planet-stop-action">See express prices</button></div>
+    <div class="journey-controls">
+      <div class="journey-scroll-caption"><span class="journey-scroll-icon" aria-hidden="true"><i></i></span><span id="journey-step-label">Scroll to drive</span><button class="motion-toggle" type="button" aria-pressed="false" aria-label="Pause decorative motion"><span aria-hidden="true">II</span><span class="motion-label">Pause motion</span></button></div>
+      <nav class="journey-stops" aria-label="Jump to a part of the car-care journey">
+        <button type="button" data-journey-step="road" aria-pressed="true">The drive</button>
+        <button type="button" data-journey-step="wash" aria-pressed="false">Tunnel wash</button>
+        <button type="button" data-journey-step="interior" aria-pressed="false">Inside &amp; out</button>
+        <button type="button" data-journey-step="detail" aria-pressed="false">Detailing</button>
+        <button type="button" data-journey-step="finish" aria-pressed="false">Stay clean</button>
+      </nav>
+      <div class="journey-progress-track" aria-hidden="true"><span id="journey-progress"></span></div>
     </div>
   </div>
+  <noscript><style>.journey-experience{height:auto!important}.journey-stage{position:relative!important;min-height:720px}.journey-controls{display:none}</style></noscript>
 </section>
 
 <div class="local-strip" aria-label="Location and regular hours"><a href="#visit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><strong>731 Addison Road</strong> · Addison, IL</span></a><span>10am–6pm <i aria-hidden="true">/</i> Closed Tuesdays</span><a href="https://www.google.com/maps/search/?api=1&amp;query=Bubble+Lane+Auto+Spa+731+Addison+Road+Addison+IL+60101" target="_blank" rel="noopener">Get directions <span aria-hidden="true">→</span></a></div>
-<section class="package-tour" id="package-tour" aria-labelledby="care-guide-title"><div class="tour-stage"><div class="tour-topline"><span>THE BLUE ROOM</span><div class="tour-utilities"><button class="motion-toggle tour-motion-toggle" type="button" aria-pressed="false" aria-label="Pause decorative motion"><span aria-hidden="true">II</span><span class="motion-label">Pause motion</span></button><a href="#services">Skip to prices</a></div></div><div class="studio-disclosure package-guide-disclosure">
-<section class="studio package-guide" aria-labelledby="care-guide-title">
-  <div class="care-guide-header">
-    <p class="eyebrow">YOUR PACKAGE, VISUALIZED</p>
-    <h2 id="care-guide-title">A clean you can see.</h2>
-    <div class="care-package-options" id="care-package-options" role="group" aria-label="Compare care on the car">
-      <button type="button" data-guide-package="silver" aria-pressed="false">Silver</button>
-      <button type="button" data-guide-package="gold" aria-pressed="true">Gold</button>
-      <button type="button" data-guide-package="diamond" aria-pressed="false">Diamond</button>
-    </div>
-    <div class="care-guide-overview" aria-live="polite" aria-atomic="true">
-      <span id="service-visual-label">Gold · inside &amp; out</span>
-      <p id="service-visual-title">Silver care, plus deeper interior cleaning and rubber-mat care.</p>
-    </div>
-    <div class="tour-price"><strong id="care-guide-price">$49.99</strong><span id="care-guide-price-note">sedan · per visit</span></div>
-    <a href="#services" class="button tour-choose" id="tour-choose-package" data-select-service="gold">Choose Gold</a>
-    <div class="care-legend" aria-label="Car highlight colors"><span><i class="care-swatch" aria-hidden="true"></i><span id="care-base-legend">Included care</span></span><span data-care-added-legend><i class="care-swatch care-swatch-extra" aria-hidden="true"></i><span id="care-added-legend">Added with Gold</span></span></div>
-  </div>
-  <div class="care-visual" role="group" aria-label="Explore the car's care areas">
-    <img class="care-car-image" src="assets/blue-coupe-1600.webp" srcset="assets/blue-coupe-800.webp 800w, assets/blue-coupe-1600.webp 1600w" sizes="(max-width:900px) 92vw, 75vw" width="1672" height="941" alt="Blue coupe with selectable exterior, wheel and cabin care markers" loading="lazy" decoding="async">
-    <svg class="care-regions" viewBox="0 0 1672 941" aria-hidden="true" focusable="false">
-      <g class="care-region is-included" data-region="exterior">
-        <path class="care-zone" d="M482 509 C496 456 514 407 572 384 C636 368 716 373 818 389 L1125 383 Q1183 376 1215 397 L1116 442 C1052 462 1045 477 989 496 L625 531 Q533 537 482 509Z"/>
-        <path class="care-zone" d="M1284 409 L1400 383 Q1418 378 1426 385 L1418 493 Q1406 544 1286 594 L1272 549Z"/>
-        <path class="care-leader" d="M744 435 L606 399 L552 395"/>
-      </g>
-      <g class="care-region is-included" data-region="wheels">
-        <ellipse class="care-zone" cx="1185" cy="556" rx="78" ry="132" transform="rotate(6 1185 556)"/>
-        <ellipse class="care-zone" cx="1580" cy="501" rx="40" ry="97" transform="rotate(5 1580 501)"/>
-        <path class="care-leader" d="M1180 688 L1143 767 L1087 781"/>
-      </g>
-      <g class="care-region is-included is-added" data-region="interior">
-        <path class="care-zone" d="M842 373 Q889 319 981 283 Q1087 266 1229 281 L1213 375 Q1038 352 842 373Z"/>
-        <path class="care-leader" d="M1011 325 L1003 216"/>
-      </g>
-      <g class="care-region is-included is-added care-cabin-region" data-region="mats">
-        <path class="care-zone" d="M1294 466 L1389 446 L1390 494 L1288 540Z"/>
-        <path class="care-leader" d="M1346 502 L1423 636 L1438 753"/>
-      </g>
-      <g class="care-region care-cabin-region" data-region="seats">
-        <path class="care-zone" d="M1281 307 Q1298 298 1318 305 L1347 348 L1372 363 L1358 385 L1291 369 L1268 327Z"/>
-        <path class="care-leader" d="M1311 337 L1388 262 L1388 216"/>
-      </g>
-    </svg>
-    <button type="button" class="care-pin is-included" data-care-pin="exterior" aria-label="Exterior care" aria-pressed="false" aria-controls="care-focus-panel" style="--pin-x:33%;--pin-y:42%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Z"/></svg></button>
-    <button type="button" class="care-pin is-included" data-care-pin="wheels" aria-label="Wheel care" aria-pressed="false" aria-controls="care-focus-panel" style="--pin-x:65%;--pin-y:83%"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/></svg></button>
-    <button type="button" class="care-pin is-included is-added" data-care-pin="interior" aria-label="Interior care" aria-pressed="false" aria-controls="care-focus-panel" style="--pin-x:60%;--pin-y:23%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17V9l4-5h8l4 5v8ZM4 10h16M8 4l1 6m7-6-1 6M8 14h8"/></svg></button>
-    <button type="button" class="care-pin is-included is-added" data-care-pin="mats" aria-label="Floor-mat care" aria-pressed="false" aria-controls="care-focus-panel" style="--pin-x:86%;--pin-y:80%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h11l2 16H4L6 7m3 1h6M8 12h8m-9 4h10"/></svg></button>
-    <button type="button" class="care-pin" data-care-pin="seats" aria-label="Seat care" aria-pressed="false" aria-controls="care-focus-panel" style="--pin-x:83%;--pin-y:23%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h5v9h5a3 3 0 0 1 3 3v2H7V4Zm-3 8v8h15"/></svg></button>
-  </div>
-  <div class="care-map" role="group" aria-label="Explore selected package care areas">
-    <button type="button" data-care="exterior" class="is-included" aria-pressed="false" aria-controls="care-focus-panel"><span class="care-symbol" aria-hidden="true">✓</span><span>Exterior</span><small class="care-state">Included</small></button>
-    <button type="button" data-care="wheels" class="is-included" aria-pressed="false" aria-controls="care-focus-panel"><span class="care-symbol" aria-hidden="true">✓</span><span>Wheels</span><small class="care-state">Included</small></button>
-    <button type="button" data-care="interior" class="is-included is-added" aria-pressed="false" aria-controls="care-focus-panel"><span class="care-symbol" aria-hidden="true">+</span><span>Interior</span><small class="care-state">Added</small></button>
-    <button type="button" data-care="mats" class="is-included is-added" aria-pressed="false" aria-controls="care-focus-panel"><span class="care-symbol" aria-hidden="true">+</span><span>Mats</span><small class="care-state">Added</small></button>
-    <button type="button" data-care="seats" aria-pressed="false" aria-controls="care-focus-panel"><span class="care-symbol" aria-hidden="true">–</span><span>Seats</span><small class="care-state">Not included</small></button>
-  </div>
-  <div class="care-focus-panel" id="care-focus-panel" role="status" aria-live="polite" aria-atomic="true">
-    <div class="care-focus-heading"><strong id="care-focus-title">Explore the care</strong><span id="care-focus-status">GOLD</span></div>
-    <p id="care-focus-detail">Tap a care area or a marker on the car to see what’s included.</p>
-  </div>
-  <p class="care-guide-footnote">Cabin markers point to care inside the car. Illustration for guidance.</p>
-</section>
-</div><div class="tour-progress" aria-hidden="true"><span></span></div><p class="tour-scroll-hint">Scroll through Silver, Gold &amp; Diamond. Or choose a package above.</p></div></section>
 <section class="services section-pad" id="services" aria-labelledby="services-heading">
-<div class="section-heading"><div><p class="eyebrow"><span class="section-number">01 /</span> SERVICES &amp; PRICES</p><h2 id="services-heading">Services &amp; <em>prices.</em></h2></div><p>Inside &amp; out means <strong>we vacuum for you.</strong><br>Choose a service to see your price.</p></div>
+<div class="section-heading"><div><p class="eyebrow"><span class="section-number">01 /</span> SERVICES &amp; PRICES</p><h2 id="services-heading">Services &amp; <em>prices.</em></h2></div><p>Pick your care. See your price. <strong>We do the vacuuming.</strong></p></div>
 <div class="category-tabs" role="tablist" aria-label="Service categories">
 <button type="button" id="tab-express" role="tab" aria-selected="false" aria-controls="menu-panel" data-category="express" tabindex="-1">Express wash <span>Exterior · from $9.99</span></button>
 <button type="button" id="tab-full" role="tab" aria-selected="true" aria-controls="menu-panel" data-category="full">Inside &amp; out <span>We clean it · from $34.99</span></button>
@@ -364,25 +370,30 @@
   <noscript><style>#specialty-care .specialty-tabs{display:none}#specialty-care .specialty-layout{grid-template-columns:1fr}#specialty-care .specialty-panel[hidden]{display:block!important}#specialty-care .specialty-panels{display:grid;gap:18px}</style></noscript>
 </section>
 
-<section class="results section-pad" id="results" aria-labelledby="results-heading"><div class="section-heading"><div><p class="eyebrow"><span class="section-number">02 /</span> STRAIGHT FROM OUR SHOP</p><h2 id="results-heading">Our <em>work.</em></h2></div></div>
-<div class="real-photo-feature"><div class="real-photo-intro"><p class="eyebrow">FRESH FROM OUR SHOP</p><h3>Real cars. Our care.</h3><p>Explore customer vehicles detailed by our team.</p></div><div class="showcase-gallery" id="owner-showcase" data-gallery-state="loading" role="region" aria-roledescription="carousel" aria-label="Real customer work" aria-describedby="showcase-keyboard-help" tabindex="0">
+<section class="results section-pad" id="results" aria-labelledby="results-heading">
+<div class="real-photo-feature"><div class="showcase-gallery" id="owner-showcase" data-gallery-state="loading" role="region" aria-roledescription="carousel" aria-label="Real customer work" aria-describedby="showcase-keyboard-help" tabindex="0">
+      <div class="section-heading showcase-topbar">
+        <div class="showcase-heading-group"><p class="eyebrow">FRESH FROM OUR SHOP</p><h2 id="results-heading">Our <em>work.</em></h2></div>
+        <div class="showcase-topbar-right">
+          <p class="showcase-topbar-copy"><strong>Real cars. Our care.</strong><span>Freshly detailed by our team.</span></p>
+          <div class="showcase-controls" id="showcase-controls" hidden><span id="showcase-count" aria-hidden="true"></span><div><button type="button" id="showcase-previous" aria-label="Previous customer photo"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6M8 12h12"/></svg></button><button type="button" id="showcase-next" aria-label="Next customer photo"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m10 6 6 6-6 6M16 12H4"/></svg></button></div></div>
+        </div>
+      </div>
       <figure class="showcase-figure">
-        <noscript><p class="showcase-empty-note">Visit us to see our latest work, or enable JavaScript to browse customer photos.</p></noscript><div class="showcase-photo-stage" id="showcase-photo-stage"><img id="showcase-photo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" sizes="(max-width:700px) 90vw, 720px" width="1536" height="1152" alt="" hidden loading="lazy" decoding="async" draggable="false"></div>
+        <noscript><p class="showcase-empty-note">Visit us to see our latest work, or enable JavaScript to browse customer photos.</p></noscript><div class="showcase-photo-stage" id="showcase-photo-stage"><img id="showcase-photo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" sizes="90vw" width="1536" height="1152" alt="" hidden loading="lazy" decoding="async" draggable="false"></div>
         <figcaption><span class="showcase-photo-label">REAL CUSTOMER WORK</span><p id="showcase-caption">Loading our latest work…</p><p id="showcase-description" hidden></p></figcaption>
       </figure>
-      <div class="showcase-controls" id="showcase-controls" hidden><span id="showcase-count" aria-hidden="true">1 / 2</span><div><button type="button" id="showcase-previous" aria-label="Previous customer photo">Previous</button><button type="button" id="showcase-next" aria-label="Next customer photo">Next</button></div></div>
       <p id="showcase-error" class="showcase-error" role="status" hidden></p>
       <p class="showcase-sr-only" id="showcase-keyboard-help">Use the Previous and Next buttons, left and right arrow keys, or swipe horizontally to browse the photos.</p>
       <p class="showcase-sr-only" id="showcase-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
     </div></div>
 
 
-<article class="engine-cleaning-feature" id="engine-cleaning-example" aria-labelledby="engine-example-heading"><div><p class="eyebrow">UNDER THE HOOD</p><h3 id="engine-example-heading">Engine-bay care.</h3><p>A closer look at the care beneath the hood. Ask about adding engine cleaning to your visit.</p><button type="button" class="button" data-request="Engine Wash">Ask about engine cleaning</button></div><div class="specialty-engine-preview illustration-gallery"><figure><figcaption><span>ENGINE BAY CLEANING</span></figcaption><a href="assets/engine-bay-cleaning-original.png" data-lightbox data-gallery-label="Engine-bay cleaning promotional illustration, full image" data-caption="Engine-bay cleaning illustration. Ask about adding it to your visit." aria-label="Enlarge the engine-bay cleaning promotional image" aria-describedby="engine-illustration-caption"><img src="assets/engine-bay-cleaning-1600.webp" srcset="assets/engine-bay-cleaning-800.webp 640w, assets/engine-bay-cleaning-1600.webp 1122w" sizes="(max-width:500px) 85vw, 320px" width="1122" height="1402" loading="lazy" decoding="async" alt="Bubble Lane engine bay cleaning promotional artwork, with foam on the open engine bay of a blue BMW; service options confirmed before work"></a><p class="illustration-caption" id="engine-illustration-caption">Engine-bay cleaning illustration. Ask about adding it to your visit.</p></figure></div></article>
+<article class="engine-cleaning-feature" id="engine-cleaning-example" aria-labelledby="engine-example-heading"><div><p class="eyebrow">UNDER THE HOOD</p><h3 id="engine-example-heading">Engine-bay care.</h3><p>Care beneath the hood. Ask about adding engine cleaning.</p><button type="button" class="button" data-request="Engine Wash">Ask about engine cleaning</button></div><div class="specialty-engine-preview illustration-gallery"><figure><figcaption><span>ENGINE BAY CLEANING</span></figcaption><a href="assets/engine-bay-cleaning-original.png" data-lightbox data-gallery-label="Engine-bay cleaning promotional illustration, full image" data-caption="Engine-bay cleaning illustration. Ask about adding it to your visit." aria-label="Enlarge the engine-bay cleaning promotional image" aria-describedby="engine-illustration-caption"><img src="assets/engine-bay-cleaning-1600.webp" srcset="assets/engine-bay-cleaning-800.webp 640w, assets/engine-bay-cleaning-1600.webp 1122w" sizes="(max-width:500px) 85vw, 320px" width="1122" height="1402" loading="lazy" decoding="async" alt="Bubble Lane engine bay cleaning promotional artwork, with foam on the open engine bay of a blue BMW; service options confirmed before work"></a><p class="illustration-caption" id="engine-illustration-caption">Engine-bay cleaning illustration. Ask about adding it to your visit.</p></figure></div></article>
 <aside class="review-invitation" aria-labelledby="review-heading"><div><p class="eyebrow">YOUR EXPERIENCE HELPS THE NEXT DRIVER</p><h3 id="review-heading">Love the shine? Tell your story.</h3><p>Visited Bubble Lane? Share an honest Google review. You’re welcome to add a photo of your freshly cleaned car, too.</p></div><div class="review-actions"><a class="button" href="https://search.google.com/local/writereview?placeid=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener">Leave an honest review <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></span></a><a class="review-read-link" href="https://www.google.com/maps/search/?api=1&amp;query=Bubble+Lane+Auto+Spa&amp;query_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener">Read customer reviews</a><p class="review-note">All feedback is welcome. Reviews and photos are optional; your offers never depend on them.</p></div></aside>
 </section>
 <aside class="planet-dealer-strip" id="business-care"><div><h2>Clean cars. Ready for your lot.</h2><p>Wash and detail care for dealers and local fleets.</p></div><a href="/dealers/" class="button button-outline">Dealer &amp; fleet care</a></aside>
 <section class="visit section-pad" id="visit" aria-labelledby="visit-heading"><div class="visit-main"><p class="eyebrow"><span class="section-number">03 /</span> FIND YOUR FRESH</p><h2 id="visit-heading">Visit <em>Bubble Lane.</em></h2><p>731 Addison Road<br>Addison, Illinois 60101</p><div class="visit-actions"><a class="button" href="https://www.google.com/maps/search/?api=1&amp;query=Bubble+Lane+Auto+Spa+731+Addison+Road+Addison+IL+60101" target="_blank" rel="noopener">Get directions <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></span></a><a class="button button-outline" href="tel:+12243236938">Call the spa <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></span></a></div></div><div class="visit-card"><p class="eyebrow">COME FIND YOUR FRESH</p><div class="hours"><div><span>Mon &amp; Wed–Sun</span><strong>10am–6pm</strong></div><div><span>Tuesday</span><strong>Closed</strong></div></div><a class="visit-phone" href="tel:+12243236938">(224) 323-6938 <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></span></a><a class="visit-email" href="mailto:info@bubblelaneautospa.com">info@bubblelaneautospa.com</a><p>In Addison. Close to Lombard, Villa Park,<br>Bensenville and Elmhurst.</p></div><div class="quick-faq"><h3>Good to know.</h3><div class="faq-list"><details><summary>What’s the difference between a wash and a detail?<span aria-hidden="true">+</span></summary><p>Express is exterior only. Silver, Gold and Diamond add maintenance interior cleaning by our team. Full detailing starts at $249.99 by appointment; extraction, stains and heavy soil are priced for your vehicle.</p></details><details><summary>How does booking work?<span aria-hidden="true">+</span></summary><p>Choose your service, tell us about your vehicle and send your request right here. Our team will contact you to confirm your time and service details. A request does not reserve a slot; you can also call us.</p></details><details><summary>How do the monthly passes work?<span aria-hidden="true">+</span></summary><p>Basic and Ultimate Exterior include up to one wash per day. Silver, Gold and Diamond Inside &amp; Out include 4 visits per billing month, up to one per day, with no rollover. Each pass is for one vehicle and renews monthly until canceled after activation at the spa. <a href="#monthly">Compare monthly prices and your first-month offer.</a></p></details><details><summary>Is this the former DLC Auto Spa?<span aria-hidden="true">+</span></summary><p>Yes. Find Bubble Lane Auto Spa at the former DLC Auto Spa location, 731 Addison Road in Addison.</p></details></div></div></section>
-<div class="desktop-booking-pill" id="desktop-booking-pill" hidden><button type="button" data-request="Full Detail">Request a time</button><a href="tel:+12243236938" aria-label="Call Bubble Lane at (224) 323-6938">Call the spa</a></div>
 </main>
 <footer class="site-footer"><a class="brand" href="#top" aria-label="Bubble Lane Auto Spa, back to top"><img class="brand-logo" src="assets/logo-128.webp" width="64" height="64" alt="Bubble Lane Auto Spa logo" loading="lazy" decoding="async"><span class="wordmark">BUBBLE <b>LANE</b><small>AUTO SPA</small></span></a><p>Clean cars. Happier days.</p><div class="footer-meta"><span>© <span id="year">2026</span> Bubble Lane Auto Spa LLC</span><a href="privacy.html">Privacy</a><a href="#services">Menu</a><a href="/dealers/">Dealers &amp; fleets</a></div></footer>
 <div class="mobile-actions"><a href="#services">Prices <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></span></a><button type="button" data-request="Full Detail">Request <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></span></button><a href="tel:+12243236938">Call us <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></span></a></div>
