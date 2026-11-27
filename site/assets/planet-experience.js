@@ -98,8 +98,8 @@ function paintState(){
  Object.entries(values).forEach(([key,value])=>{const v=value.toFixed(3);if(painted.values[key]!==v){root.style.setProperty(key,v);painted.values[key]=v;}});
  if(progressElement){const value=String(Math.round(state.progress*100));if(progressElement.getAttribute('aria-valuenow')!==value)progressElement.setAttribute('aria-valuenow',value);}
 }
-function draw(dt,delta){paintState();if(!inView||!pageActive||document.hidden)return;try{renderScene(dt,delta,elapsed,state);}catch(_){failScene();}}
-function failScene(){renderScene=()=>{};resizeScene=()=>{};if(renderer){try{renderer.dispose();}catch(_){}renderer=null;}root.classList.remove('planet-ready');root.classList.add('planet-unavailable');root.removeAttribute('aria-busy');}
+function draw(dt,delta){paintState();if(!inView||!pageActive||document.hidden)return;try{renderScene(dt,delta,elapsed,state);}catch(error){failScene(error);}}
+function failScene(error){if(error)console.error('Bubble Lane scene unavailable:',error);renderScene=()=>{};resizeScene=()=>{};if(renderer){try{renderer.dispose();}catch(_){}renderer=null;}root.classList.remove('planet-ready');root.classList.add('planet-unavailable');root.removeAttribute('aria-busy');}
 function updateState(dt=0,immediate=false){
  const before=drive;
  if(immediate)visualProgress=targetProgress;
@@ -335,6 +335,10 @@ function buildScene(){
   bubbles.instanceColor.needsUpdate=true;
   const bubbleState=Array.from({length:count},(_,i)=>({x:(rnd()-.5)*13,y:-3+rnd()*10,z:1+rnd()*2.6,s:.11+rnd()*.22,phase:rnd()*TAU,rate:.1+rnd()*.08}));
   const foamN=smallScreen?20:32,foam=new THREE.InstancedMesh(sphere,bubMat,foamN);foam.frustumCulled=false;stage.add(foam);
+  // r128 caches this shared material's instancing-color shader. Every mesh
+  // using it needs the same attribute signature, including neutral wash foam.
+  for(let i=0;i<foamN;i++)foam.setColorAt(i,bubbleRims[0]);
+  foam.instanceColor.needsUpdate=true;
   const foamState=Array.from({length:foamN},()=>({phase:rnd(),x:(rnd()-.5)*1.8,z:(rnd()-.5)*.9,s:.045+rnd()*.07}));
   const trailCount=smallScreen?8:12,cleanTrail=new THREE.InstancedMesh(sphere,bubMat,trailCount);cleanTrail.frustumCulled=false;stage.add(cleanTrail);
   for(let i=0;i<trailCount;i++)cleanTrail.setColorAt(i,bubbleRims[i===2?1:i===6?2:0]);
@@ -411,7 +415,7 @@ function buildScene(){
 }
 function initializeThree(){
  if(!window.THREE){failScene();syncLoop();return;}THREE=window.THREE;
- try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'});renderer.outputEncoding=THREE.sRGBEncoding;buildScene();root.classList.remove('planet-unavailable');root.classList.add('planet-ready');draw(0,0);}catch(_){failScene();}
+ try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'});renderer.outputEncoding=THREE.sRGBEncoding;buildScene();root.classList.remove('planet-unavailable');root.classList.add('planet-ready');draw(0,0);}catch(error){failScene(error);}
  syncLoop();
 }
 function loadScene(){if(loadStarted)return;loadStarted=true;if(window.THREE){initializeThree();return;}const script=document.createElement('script');script.src=vendorURL;script.async=true;script.onload=initializeThree;script.onerror=()=>{failScene();syncLoop();};document.head.append(script);}

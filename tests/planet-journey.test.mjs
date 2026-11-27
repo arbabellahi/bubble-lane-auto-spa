@@ -128,3 +128,30 @@ test('idle decoration renders at 30 fps instead of display refresh', () => {
   h.document.hidden=true; h.api.syncLoop();
   assert.equal(h.frames.size,0);
 });
+
+test('shared bubble shader has instance colors on wash foam and both bubble meshes', () => {
+  // Build the actual scene's particle meshes with its vendored Three r128.
+  // That renderer reuses this material's colored program: a null instanceColor
+  // on the first visible wash frame would crash its attribute-binding path.
+  const vendorContext = {};
+  vm.runInNewContext(readFileSync(new URL('../site/assets/vendor/three-r128.min.js', import.meta.url), 'utf8'), vendorContext);
+  const THREE = vendorContext.THREE;
+  const particleSource = source.slice(source.indexOf('  const bubMat='), source.indexOf('  const sparkGroup='));
+  for (const smallScreen of [true, false]) {
+    const context = { THREE, smallScreen, stage: new THREE.Group(), rnd: () => .5, TAU: Math.PI*2 };
+    vm.runInNewContext(particleSource + '\nglobalThis.particles={bubbles,foam,cleanTrail,bubbleRims};', context);
+    const { bubbles, foam, cleanTrail, bubbleRims } = context.particles;
+    for (const mesh of [bubbles, foam, cleanTrail]) {
+      assert.equal(mesh.material, bubbles.material);
+      assert.equal(mesh.geometry, bubbles.geometry);
+      assert.ok(mesh.instanceColor, 'every mesh sharing the shader must provide instanceColor');
+      assert.equal(mesh.instanceColor.count, mesh.count);
+      assert.equal(mesh.instanceColor.itemSize, 3);
+    }
+    const tint = new THREE.Color();
+    for (let i=0; i<foam.count; i++) {
+      foam.getColorAt(i,tint);
+      for (const channel of ['r','g','b']) assert.ok(Math.abs(tint[channel]-bubbleRims[0][channel])<1e-6, 'foam keeps its original neutral rim');
+    }
+  }
+});
