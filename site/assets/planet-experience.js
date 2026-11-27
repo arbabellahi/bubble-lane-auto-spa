@@ -292,16 +292,21 @@ function buildScene(){
   const wipe=new THREE.Group();work.add(wipe);const cloth=mk(box(.32,.026,.22),M.cyan,.54,.44,.36,wipe);cloth.rotation.x=-.08;
   const wipeHand=mk(new THREE.SphereGeometry(.058,12,10),M.skin,.54,.49,.36,wipe);
 
-  // Cool glass bubbles: blue-white edges, only a hint of iridescence.
-  const bubMat=new THREE.ShaderMaterial({uniforms:{uT:{value:0}},vertexShader:'varying vec3 n;varying vec3 v;void main(){vec4 p=vec4(position,1.0);vec3 nn=normal;\n#ifdef USE_INSTANCING\np=instanceMatrix*p;nn=mat3(instanceMatrix)*nn;\n#endif\nvec4 mv=modelViewMatrix*p;n=normalize(normalMatrix*nn);v=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',fragmentShader:'uniform float uT;varying vec3 n;varying vec3 v;void main(){vec3 N=normalize(n);vec3 V=normalize(v);float f=1.0-abs(dot(N,V));float rim=pow(f,2.1);vec3 col=mix(vec3(.28,.79,1.0),vec3(.92,.99,1.0),rim);col+=.035*cos(vec3(0.,1.9,3.6)+f*8.+uT*.1);float shine=pow(max(dot(reflect(-normalize(vec3(-.4,.8,.7)),N),V),0.),42.);gl_FragColor=vec4(col+shine*.8,clamp(rim*.68+.035+shine*.65,0.,.92));}',transparent:true,depthWrite:false});
+  // Blue-white glass stays dominant; a few rims catch soft pink/green light.
+  // Instance colors preserve the single draw call and leave wash foam neutral.
+  const bubMat=new THREE.ShaderMaterial({uniforms:{uT:{value:0}},vertexShader:'varying vec3 n;varying vec3 v;varying vec3 rimTint;void main(){vec4 p=vec4(position,1.0);vec3 nn=normal;rimTint=vec3(.92,.99,1.0);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;nn=mat3(instanceMatrix)*nn;\n#endif\n#ifdef USE_INSTANCING_COLOR\nrimTint=instanceColor;\n#endif\nvec4 mv=modelViewMatrix*p;n=normalize(normalMatrix*nn);v=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',fragmentShader:'uniform float uT;varying vec3 n;varying vec3 v;varying vec3 rimTint;void main(){vec3 N=normalize(n);vec3 V=normalize(v);float f=1.0-abs(dot(N,V));float rim=pow(f,2.1);vec3 col=mix(vec3(.28,.79,1.0),vec3(.92,.99,1.0),rim);float tint=smoothstep(.68,.99,f)*(.4+.06*sin(uT*.16+N.x*3.+N.y*2.));col=mix(col,rimTint,tint);float shine=pow(max(dot(reflect(-normalize(vec3(-.4,.8,.7)),N),V),0.),42.);gl_FragColor=vec4(col+shine*.8,clamp(rim*.68+.035+shine*.65,0.,.92));}',transparent:true,depthWrite:false});
   const sphere=new THREE.SphereGeometry(1,18,14);
   const count=smallScreen?11:17,bubbles=new THREE.InstancedMesh(sphere,bubMat,count);bubbles.frustumCulled=false;stage.add(bubbles);
+  const bubbleRims=[new THREE.Color().setRGB(.92,.99,1),new THREE.Color('#F29ACB'),new THREE.Color('#82DFA1')];
+  for(let i=0;i<count;i++)bubbles.setColorAt(i,bubbleRims[i%7===1?1:i%7===4?2:0]);
+  bubbles.instanceColor.needsUpdate=true;
   const bubbleState=Array.from({length:count},(_,i)=>({x:(rnd()-.5)*13,y:-3+rnd()*10,z:1+rnd()*2.6,s:.11+rnd()*.22,phase:rnd()*TAU,rate:.1+rnd()*.08}));
   const foamN=smallScreen?20:32,foam=new THREE.InstancedMesh(sphere,bubMat,foamN);foam.frustumCulled=false;stage.add(foam);
   const foamState=Array.from({length:foamN},()=>({phase:rnd(),x:(rnd()-.5)*1.8,z:(rnd()-.5)*.9,s:.045+rnd()*.07}));
   const sparkGroup=new THREE.Group();sparkGroup.scale.setScalar(heroScale);sparkGroup.position.set(0,R+.07+.23*heroScale,.03+.37*heroScale);stage.add(sparkGroup);
   const sparkMat=new THREE.MeshBasicMaterial({color:'#e8fcff',transparent:true,opacity:0});
-  for(let i=0;i<8;i++){const star=new THREE.Group();mk(box(.18,.022,.018),sparkMat,0,0,0,star);mk(box(.022,.18,.018),sparkMat,0,0,0,star);star.position.set((rnd()-.5)*2.2,.2+rnd()*.6,rnd()*.5);sparkGroup.add(star);}
+  const pinkSpark=new THREE.MeshBasicMaterial({color:'#F29ACB',transparent:true,opacity:0}),greenSpark=new THREE.MeshBasicMaterial({color:'#82DFA1',transparent:true,opacity:0});
+  for(let i=0;i<8;i++){const star=new THREE.Group(),glint=i===2?pinkSpark:i===5?greenSpark:sparkMat;mk(box(.18,.022,.018),glint,0,0,0,star);mk(box(.022,.18,.018),glint,0,0,0,star);star.position.set((rnd()-.5)*2.2,.2+rnd()*.6,rnd()*.5);sparkGroup.add(star);}
 
   // Fit a sphere enclosing every building in BOTH axes. This is independent of
   // viewport shape and avoids the previous shifted-target / clipped-globe camera.
@@ -345,7 +350,7 @@ function buildScene(){
     bubbleState.forEach((b,i)=>{const y=((b.y+time*b.rate+3)%12)-3;const life=(y+3)/12;const fade=Math.min(1,life*9,(1-life)*9);dummy.position.set(b.x+Math.sin(time*.3+b.phase)*.2,y,b.z);dummy.scale.setScalar(Math.max(.001,b.s*fade));dummy.updateMatrix();bubbles.setMatrixAt(i,dummy.matrix);});bubbles.instanceMatrix.needsUpdate=true;
     foam.visible=mode==='wash';
     if(mode==='wash'){foamState.forEach((b,i)=>{const p=(time*.4+b.phase)%1;dummy.position.set((b.x+Math.sin(time*1.3+i)*.06)*heroScale,R+.07+(.13+p*.9)*heroScale,.03+(b.z+.07)*heroScale);dummy.scale.setScalar(b.s*heroScale*Math.sin(p*Math.PI)*journey.foam);dummy.updateMatrix();foam.setMatrixAt(i,dummy.matrix);});foam.instanceMatrix.needsUpdate=true;}
-    sparkMat.opacity=journey.detailShine*(.42+.12*Math.sin(time*1.2));sparkGroup.rotation.z=Math.sin(time*.2)*.1;
+    sparkMat.opacity=journey.detailShine*(.42+.12*Math.sin(time*1.2));pinkSpark.opacity=greenSpark.opacity=sparkMat.opacity*.65;sparkGroup.rotation.z=Math.sin(time*.2)*.1;
     mx+=(tx-mx)*(1-Math.exp(-dt*2.6));my+=(ty-my)*(1-Math.exp(-dt*2.6));camera.position.set(cameraBase.x+mx*.3,cameraBase.y+my*.2,cameraBase.z);camera.lookAt(look);
     renderer.render(scene,camera);
   };

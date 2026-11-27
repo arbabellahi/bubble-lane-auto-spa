@@ -35,10 +35,23 @@
     [[3,58,100,112],[36,25,62,92],[41,81,110,130],[90,24,92,105],[94,65,60,120],[15,84,46,116],[63,12,34,76]].forEach(function (spec,index) {
       var bubble = document.createElement('span');
       bubble.className = 'ambient-bubble';
+      if (index === 1 || index === 5) bubble.classList.add('bubble-pink');
+      if (index === 3) bubble.classList.add('bubble-green');
       bubble.style.setProperty('--orb-size', spec[2]+'px');
       bubble.style.left = spec[0]+'%'; bubble.style.top = spec[1]+'%';
       surface(bubble,index,spec[3],index%2?-24:24,22+index*1.1);
       journeyField.append(bubble);
+    });
+    // A few soft glints share the bubbles' motion controls and never cover UI.
+    [[24,18,20,'pink'],[69,20,15,'green'],[82,77,19,'pink'],[50,88,14,'green']].forEach(function (spec,index) {
+      var sparkle = document.createElement('span');
+      sparkle.className = 'journey-sparkle sparkle-' + spec[3] + ' sparkle-' + (index+1);
+      sparkle.style.setProperty('--sparkle-x', spec[0]+'%');
+      sparkle.style.setProperty('--sparkle-y', spec[1]+'%');
+      sparkle.style.setProperty('--sparkle-size', spec[2]+'px');
+      sparkle.style.setProperty('--sparkle-duration', (11+index*1.2)+'s');
+      sparkle.style.setProperty('--sparkle-delay', (-2.7-index*3.1)+'s');
+      journeyField.append(sparkle);
     });
     journey.prepend(journeyField);
   }
