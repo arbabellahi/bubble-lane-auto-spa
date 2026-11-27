@@ -132,7 +132,8 @@ if(action)action.addEventListener('click',event=>{
 });
 function frame(now){frameID=0;if(!animationsAllowed())return;const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;elapsed+=dt;const delta=updateState(dt);draw(dt,delta);if(animationsAllowed())frameID=requestAnimationFrame(frame);}
 function buildScene(){
-  const R=5, C=h=>new THREE.Color(h).convertSRGBToLinear();
+  const R=5,planetRadius=4.5,roadInner=planetRadius+.06,roadOuter=R+.055,roadFaceZ=.63,heroScale=1.35;
+  const laneRadius=(roadInner+roadOuter)/2,C=h=>new THREE.Color(h).convertSRGBToLinear();
   const scene=new THREE.Scene();
   const camera=new THREE.PerspectiveCamera(42,1,.1,100);
   const stage=new THREE.Group();scene.add(stage);
@@ -175,14 +176,18 @@ function buildScene(){
     const island=(x,y,sx,sy,rotation)=>{g.save();g.translate(x,y);g.rotate(rotation);g.scale(sx,sy);g.beginPath();g.moveTo(-1,-.15);g.bezierCurveTo(-1.1,-.8,-.55,-1,.05,-.7);g.bezierCurveTo(.35,-1,1.05,-.55,.8,-.1);g.bezierCurveTo(1.1,.4,.45,.85,.05,.62);g.bezierCurveTo(-.3,1,-.9,.6,-1,-.15);g.fillStyle='#4bb76b';g.fill();g.lineWidth=.055;g.strokeStyle='#82cf82';g.stroke();g.restore();};
     island(135,190,110,90,-.3);island(302,335,77,125,.3);island(565,188,160,98,-.15);island(678,340,85,105,-.4);island(876,275,90,65,.2);island(980,140,70,65,-.2);
   });
-  const planet=mk(new THREE.SphereGeometry(R,smallScreen?48:64,smallScreen?32:48),std('#ffffff',{map:terrain,roughness:.52,metalness:.06,envMap:env,envMapIntensity:.28}),0,0,0,world);
+  const planet=mk(new THREE.SphereGeometry(planetRadius,smallScreen?48:64,smallScreen?32:48),std('#ffffff',{map:terrain,roughness:.52,metalness:.06,envMap:env,envMapIntensity:.28}),0,0,0,world);
   planet.receiveShadow=true;
-  const halo=new THREE.Mesh(new THREE.SphereGeometry(R*1.025,32,24),new THREE.ShaderMaterial({vertexShader:'varying vec3 n; varying vec3 v; void main(){vec4 p=modelViewMatrix*vec4(position,1.0);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 n;varying vec3 v;void main(){float f=pow(1.0-abs(dot(normalize(n),normalize(v))),3.0);gl_FragColor=vec4(.35,.87,1.0,f*.23);}',transparent:true,depthWrite:false}));stage.add(halo);
-  const road=mk(new THREE.CylinderGeometry(R+.055,R+.055,1.22,128,1,true),Object.assign(M.road.clone(),{side:THREE.DoubleSide}),0,0,0,world);road.name='JourneyRoad';road.rotation.x=Math.PI/2;
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(planetRadius*1.025,32,24),new THREE.ShaderMaterial({vertexShader:'varying vec3 n; varying vec3 v; void main(){vec4 p=modelViewMatrix*vec4(position,1.0);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 n;varying vec3 v;void main(){float f=pow(1.0-abs(dot(normalize(n),normalize(v))),3.0);gl_FragColor=vec4(.35,.87,1.0,f*.23);}',transparent:true,depthWrite:false}));stage.add(halo);
+  const road=mk(new THREE.CylinderGeometry(roadOuter,roadOuter,1.22,128,1,true),Object.assign(M.road.clone(),{side:THREE.DoubleSide}),0,0,0,world);road.name='JourneyRoad';road.rotation.x=Math.PI/2;
+  // The original belt was almost edge-on to the camera. A visible front lane
+  // preserves its depth while giving the WebGL scene the SVG's readable road.
+  const roadFace=mk(new THREE.RingGeometry(roadInner,roadOuter,128),M.road,0,0,roadFaceZ,world);roadFace.name='JourneyRoadFace';
+  mk(new THREE.TorusGeometry(roadInner,.022,6,128),M.white,0,0,roadFaceZ+.01,world);
   const curbGeo=new THREE.TorusGeometry(R+.063,.026,6,128);
   [-.62,.62].forEach(z=>mk(curbGeo,M.cyan,0,0,z,world));
-  const dashCount=72,dashes=new THREE.InstancedMesh(box(.19,.022,.046),M.white,dashCount);
-  for(let i=0;i<dashCount;i++){place(dummy,i/dashCount*TAU,0,R+.065);dummy.scale.set(1,1,1);dummy.updateMatrix();dashes.setMatrixAt(i,dummy.matrix);}world.add(dashes);
+  const dashCount=72,dashes=new THREE.InstancedMesh(box(.2,.034,.018),M.white,dashCount);
+  for(let i=0;i<dashCount;i++){const a=i/dashCount*TAU;dummy.position.set(Math.sin(a)*laneRadius,Math.cos(a)*laneRadius,roadFaceZ+.02);dummy.rotation.set(0,0,-a);dummy.scale.set(1,1,1);dummy.updateMatrix();dashes.setMatrixAt(i,dummy.matrix);}dashes.name='JourneyRoadMarkings';world.add(dashes);
 
   // A lower, longer blue coupe with dark glazing and silver multi-spoke wheels.
   function makeCar(paint,glass){
@@ -201,7 +206,7 @@ function buildScene(){
   }
   const paint=std('#0a84ff',{roughness:.16,metalness:.42,envMap:env,envMapIntensity:.9});
   const carGlass=std('#04243d',{roughness:.07,metalness:.72,envMap:env,emissive:'#25c6ff',emissiveIntensity:0,transparent:true,opacity:1,depthWrite:false});
-  const car=makeCar(paint,carGlass);car.g.name='JourneyCar';car.g.position.set(0,R+.07,.03);stage.add(car.g);
+  const car=makeCar(paint,carGlass);car.g.name='JourneyCar';car.g.scale.setScalar(heroScale);car.g.position.set(0,R+.07,.03);stage.add(car.g);
   const dirtMat=std('#795235',{transparent:true,opacity:1,roughness:1,depthWrite:false});
   const exteriorMud=new THREE.Group();car.g.add(exteriorMud);
   for(let i=0;i<28;i++){const side=i%2?-1:1;const patch=mk(new THREE.SphereGeometry(1,10,8),dirtMat,-.9+rnd()*1.8,.2+rnd()*.17,side*.402,exteriorMud);patch.scale.set(.045+rnd()*.105,.025+rnd()*.045,.01);}
@@ -213,7 +218,7 @@ function buildScene(){
   const interiorMud=new THREE.Group();interior.add(interiorMud);
   for(let i=0;i<17;i++){const crumb=mk(new THREE.SphereGeometry(.02,8,6),interiorMudMat,-.57+rnd()*.95,.435,-.21+rnd()*.42,interiorMud);crumb.scale.set(1.5,.4,1);}
   const muddyRoad=new THREE.Group();
-  for(let i=0;i<22;i++){const patch=mk(new THREE.SphereGeometry(1,12,8),std(i%2?'#966c44':'#775038',{roughness:1}),0,0,0,muddyRoad);place(patch,-1.2+i/21*.8,(rnd()-.5)*.17,R+.075);patch.scale.set(.13+rnd()*.13,.013,.08+rnd()*.14);}
+  for(let i=0;i<22;i++){const patch=mk(new THREE.SphereGeometry(1,12,8),std(i%2?'#966c44':'#775038',{roughness:1}),0,0,0,muddyRoad);const a=-1.2+i/21*.8,r=laneRadius+(rnd()-.5)*.18;patch.position.set(Math.sin(a)*r,Math.cos(a)*r,roadFaceZ+.033);patch.rotation.z=-a;patch.scale.set(.13+rnd()*.13,.045+rnd()*.045,.009);}
   world.add(muddyRoad);
 
   // The actual Addison facade: blue brick, silver fascia, real logo and lime prices.
@@ -269,10 +274,10 @@ function buildScene(){
 
   // Sparse, rounded landscaping instead of a field of sharp polygons and houses.
   const trees=[.62,1.88,3.04,4.05,5.3,5.8];
-  trees.forEach((a,i)=>{const g=new THREE.Group();mk(new THREE.CylinderGeometry(.025,.035,.32,8),std('#785735'),0,.14,0,g);const crown=mk(new THREE.SphereGeometry(.17,16,12),std(i%2?'#3c9d50':'#70b959',{roughness:.7}),0,.43,0,g);crown.scale.y=1.35;place(g,a,-.45);world.add(g);});
+  trees.forEach((a,i)=>{const g=new THREE.Group();mk(new THREE.CylinderGeometry(.025,.035,.32,8),std('#785735'),0,.14,0,g);const crown=mk(new THREE.SphereGeometry(.17,16,12),std(i%2?'#3c9d50':'#70b959',{roughness:.7}),0,.43,0,g);crown.scale.y=1.35;g.scale.setScalar(1.25);place(g,a,.52,planetRadius+.02);world.add(g);});
 
   // Staff, a real hose and nozzle, plus particles moving out of the car cabin.
-  const work=new THREE.Group();work.position.set(0,R+.075,.05);stage.add(work);
+  const work=new THREE.Group();work.scale.setScalar(heroScale);work.position.set(0,R+.075,.05);stage.add(work);
   const vacuum=new THREE.Group();work.add(vacuum);
   mk(new THREE.CylinderGeometry(.15,.17,.49,20),M.blue,-1.23,.28,.76,vacuum);mk(new THREE.SphereGeometry(.155,16,12),M.silver,-1.23,.54,.76,vacuum);
   const hoseCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-1.23,.51,.78),new THREE.Vector3(-1.05,.9,.88),new THREE.Vector3(-.55,.76,.78),new THREE.Vector3(-.26,.58,.48)]);
@@ -294,7 +299,7 @@ function buildScene(){
   const bubbleState=Array.from({length:count},(_,i)=>({x:(rnd()-.5)*13,y:-3+rnd()*10,z:1+rnd()*2.6,s:.11+rnd()*.22,phase:rnd()*TAU,rate:.1+rnd()*.08}));
   const foamN=smallScreen?20:32,foam=new THREE.InstancedMesh(sphere,bubMat,foamN);foam.frustumCulled=false;stage.add(foam);
   const foamState=Array.from({length:foamN},()=>({phase:rnd(),x:(rnd()-.5)*1.8,z:(rnd()-.5)*.9,s:.045+rnd()*.07}));
-  const sparkGroup=new THREE.Group();sparkGroup.position.set(0,R+.3,.4);stage.add(sparkGroup);
+  const sparkGroup=new THREE.Group();sparkGroup.scale.setScalar(heroScale);sparkGroup.position.set(0,R+.07+.23*heroScale,.03+.37*heroScale);stage.add(sparkGroup);
   const sparkMat=new THREE.MeshBasicMaterial({color:'#e8fcff',transparent:true,opacity:0});
   for(let i=0;i<8;i++){const star=new THREE.Group();mk(box(.18,.022,.018),sparkMat,0,0,0,star);mk(box(.022,.18,.018),sparkMat,0,0,0,star);star.position.set((rnd()-.5)*2.2,.2+rnd()*.6,rnd()*.5);sparkGroup.add(star);}
 
@@ -318,7 +323,7 @@ function buildScene(){
   renderScene=(dt,delta,time,journey)=>{
     const mode=journey.treatment;
     world.rotation.z=drive;
-    car.wheels.forEach(w=>{w.rotation.z=-drive*R/.19;});
+    car.wheels.forEach(w=>{w.rotation.z=-drive*R/(.19*heroScale);});
     paint.color.copy(dirty).lerp(blue,clean);paint.roughness=.45-.29*clean;
     carGlass.emissiveIntensity=mode==='vacuum'?.28+.06*Math.sin(time*1.9):0;
     carGlass.opacity=1-journey.cabinOpen*.88;car.roof.visible=journey.cabinOpen<.25;
@@ -339,7 +344,7 @@ function buildScene(){
     bubMat.uniforms.uT.value=time*.7;dummy.quaternion.identity();
     bubbleState.forEach((b,i)=>{const y=((b.y+time*b.rate+3)%12)-3;const life=(y+3)/12;const fade=Math.min(1,life*9,(1-life)*9);dummy.position.set(b.x+Math.sin(time*.3+b.phase)*.2,y,b.z);dummy.scale.setScalar(Math.max(.001,b.s*fade));dummy.updateMatrix();bubbles.setMatrixAt(i,dummy.matrix);});bubbles.instanceMatrix.needsUpdate=true;
     foam.visible=mode==='wash';
-    if(mode==='wash'){foamState.forEach((b,i)=>{const p=(time*.4+b.phase)%1;dummy.position.set(b.x+Math.sin(time*1.3+i)*.06,R+.2+p*.9,b.z+.1);dummy.scale.setScalar(b.s*Math.sin(p*Math.PI)*journey.foam);dummy.updateMatrix();foam.setMatrixAt(i,dummy.matrix);});foam.instanceMatrix.needsUpdate=true;}
+    if(mode==='wash'){foamState.forEach((b,i)=>{const p=(time*.4+b.phase)%1;dummy.position.set((b.x+Math.sin(time*1.3+i)*.06)*heroScale,R+.07+(.13+p*.9)*heroScale,.03+(b.z+.07)*heroScale);dummy.scale.setScalar(b.s*heroScale*Math.sin(p*Math.PI)*journey.foam);dummy.updateMatrix();foam.setMatrixAt(i,dummy.matrix);});foam.instanceMatrix.needsUpdate=true;}
     sparkMat.opacity=journey.detailShine*(.42+.12*Math.sin(time*1.2));sparkGroup.rotation.z=Math.sin(time*.2)*.1;
     mx+=(tx-mx)*(1-Math.exp(-dt*2.6));my+=(ty-my)*(1-Math.exp(-dt*2.6));camera.position.set(cameraBase.x+mx*.3,cameraBase.y+my*.2,cameraBase.z);camera.lookAt(look);
     renderer.render(scene,camera);
