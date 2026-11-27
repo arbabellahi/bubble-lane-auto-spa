@@ -11,6 +11,9 @@ const assetURL=name=>new URL(name,scriptURL).href;
 const vendorURL=assetURL('vendor/three-r128.min.js');
 const wordmarkURL=assetURL('bubble-lane-original-wordmark.webp');
 const logoURL=assetURL('bubble-lane-original-sign.webp');
+// The same page can be inspected in its lightweight renderer without changing
+// anyone's saved preferences: append ?scene=svg. Canonical content is unchanged.
+const requestedSVG=new URL(window.location&&window.location.href||scriptURL).searchParams.get('scene')==='svg';
 const TAU=Math.PI*2,ANG={arrival:-.75,express:0,full:1.25,detail:2.45,passes:3.55,visit:-.75};
 const clamp=n=>Math.max(0,Math.min(1,n));
 const ease=n=>{const p=clamp(n);return p*p*(3-2*p);};
@@ -20,7 +23,7 @@ const lerp=(a,b,p)=>a+(b-a)*p;
 // Service dwell comes from the timeline, never from delaying the visitor's input.
 const FOLLOW_TIME=.13;
 const chapters={
-  road:{at:.03,heading:'Life gets messy.',description:'Car wash, staffed interior cleaning and detailing in Addison.',price:'Washes from $9.99',request:'Not sure yet'},
+  road:{at:.03,heading:'Life gets messy.',description:'Exterior washes, interior cleaning by our team, and full detailing.',price:'Washes from $9.99',request:'Not sure yet'},
   wash:{at:.265,heading:'Bring on the bubbles.',description:'An exterior wash. You stay in the car.',price:'From $9.99',request:'Basic Express'},
   interior:{at:.53,heading:'We vacuum. You relax.',description:'Cabin care, done by our team.',price:'From $34.99',request:'Silver'},
   detail:{at:.745,heading:'Care in every corner.',description:'Full detail by appointment. Hand wash by quote.',price:'Full detail from $249.99',request:'Full Detail'},
@@ -36,7 +39,9 @@ const reduceQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
 const smallScreen=window.matchMedia('(max-width:760px), (max-height:500px)').matches;
 let reduce=reduceQuery.matches,targetProgress=0,visualProgress=0,chosenChapter=null,drive=-1.15,clean=0,elapsed=0;
 let renderer=null,THREE,loadStarted=false,inView=false,pageActive=true,frameID=0,last=0,scrollDirty=true,resizeDirty=false;
-let renderScene=()=>{},resizeScene=()=>{};
+let renderScene=()=>{},resizeScene=()=>{},restoreScene=()=>{},disposeScene=()=>{};
+let sceneSuspended=true,sceneGeneration=0,contextLost=false,restoreQueued=false,restoreAttempts=0;
+const MAX_CONTEXT_RESTORES=2,sceneDiagnostics=[];
 let seed=17;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 function timelineState(progress){
   const p=clamp(progress);
@@ -98,8 +103,54 @@ function paintState(){
  Object.entries(values).forEach(([key,value])=>{const v=value.toFixed(3);if(painted.values[key]!==v){root.style.setProperty(key,v);painted.values[key]=v;}});
  if(progressElement){const value=String(Math.round(state.progress*100));if(progressElement.getAttribute('aria-valuenow')!==value)progressElement.setAttribute('aria-valuenow',value);}
 }
-function draw(dt,delta){paintState();if(!inView||!pageActive||document.hidden)return;try{renderScene(dt,delta,elapsed,state);}catch(error){failScene(error);}}
-function failScene(error){if(error)console.error('Bubble Lane scene unavailable:',error);renderScene=()=>{};resizeScene=()=>{};if(renderer){try{renderer.dispose();}catch(_){}renderer=null;}root.classList.remove('planet-ready');root.classList.add('planet-unavailable');root.removeAttribute('aria-busy');}
+function recordSceneEvent(reason,outcome,error,operation){
+ const diagnostic={reason,outcome,operation:operation||null,stage:state.phase,stop:state.stop,
+  progress:Number(state.progress.toFixed(4)),mode:root.dataset.sceneRenderer||'svg',
+  viewport:{width:window.innerWidth||0,height:window.innerHeight||0,dpr:window.devicePixelRatio||1},
+  canvas:{width:stageHost.clientWidth||0,height:stageHost.clientHeight||0},
+  restoreAttempt:restoreAttempts,time:new Date().toISOString()};
+ if(error)diagnostic.error={name:String(error.name||'Error').slice(0,60),message:String(error.message||error).slice(0,240)};
+ sceneDiagnostics.push(diagnostic);if(sceneDiagnostics.length>8)sceneDiagnostics.shift();
+ // Local, bounded graphics-only diagnostics. Form/contact data and page
+ // URLs or query strings are never included in these records or transmitted.
+ root.dataset.sceneReason=reason;root.dataset.sceneDiagnostics=JSON.stringify(sceneDiagnostics);
+ if(outcome==='fallback'||outcome==='awaiting-context')console.warn('Bubble Lane scene:',diagnostic);
+ return diagnostic;
+}
+function releaseScene(){
+ sceneGeneration++;contextLost=false;restoreQueued=false;sceneSuspended=true;
+ try{disposeScene();}catch(_){}disposeScene=()=>{};renderScene=()=>{};resizeScene=()=>{};restoreScene=()=>{};
+ if(renderer){try{renderer.dispose();}catch(_){}renderer=null;}
+}
+function showFallback(){root.classList.remove('planet-ready');root.classList.add('planet-unavailable');root.removeAttribute('aria-busy');root.dataset.sceneRenderer='svg';paintState();}
+function failScene(reason,error,operation){
+ const canRestore=reason==='context-loss'&&renderer&&restoreAttempts<MAX_CONTEXT_RESTORES;
+ sceneSuspended=true;contextLost=Boolean(canRestore);
+ root.dataset.sceneState=canRestore?'awaiting-context':'fallback';
+ recordSceneEvent(reason,canRestore?'awaiting-context':'fallback',error,operation);
+ if(!canRestore)releaseScene();
+ showFallback();
+}
+function draw(dt,delta){paintState();if(sceneSuspended||!inView||!pageActive||document.hidden)return;try{renderScene(dt,delta,elapsed,state);}catch(error){failScene('render-exception',error,'frame');}}
+function resizeActiveScene(){if(sceneSuspended)return;try{resizeScene();}catch(error){failScene('render-exception',error,'resize');}}
+function restoreContext(){
+ if(!contextLost||!renderer||restoreQueued||restoreAttempts>=MAX_CONTEXT_RESTORES)return;
+ restoreQueued=true;const generation=sceneGeneration;
+ // Three's own restoration handler runs on this event too. Wait until every
+ // handler has completed before using the restored context and its caches.
+ queueMicrotask(()=>{
+  restoreQueued=false;if(generation!==sceneGeneration||!contextLost||!renderer)return;
+  contextLost=false;restoreAttempts++;root.dataset.sceneState='restoring';
+  try{
+   resizeScene(true);restoreScene();renderer.shadowMap.needsUpdate=true;
+   renderScene(0,0,elapsed,state); // A real frame must succeed before declaring recovery.
+   sceneSuspended=false;root.classList.remove('planet-unavailable');root.classList.add('planet-ready');
+   root.dataset.sceneRenderer='webgl';root.dataset.sceneState='ready';root.removeAttribute('aria-busy');
+   recordSceneEvent('context-restored','recovered');
+  }catch(error){failScene('render-exception',error,'context-restore');}
+  syncLoop();
+ });
+}
 function updateState(dt=0,immediate=false){
  const before=drive;
  if(immediate)visualProgress=targetProgress;
@@ -124,9 +175,9 @@ stepButtons.forEach(button=>button.addEventListener('click',event=>{
  const chapter=chapters[button.dataset.journeyStep];if(!chapter)return;event.preventDefault();
  const m=metrics();
  const top=(window.scrollY||document.documentElement.scrollTop||0)+m.rect.top+m.range*chapter.at;
- // The service choice updates immediately; its artwork glides into position.
- // A subsequent natural scroll releases that choice back to the care timeline.
- chosenChapter=button.dataset.journeyStep;targetProgress=chapter.at;draw(0,0);
+ // A direct choice lands on its own service stop, with text and artwork in
+ // agreement. Natural scrolling still follows the continuous eased journey.
+ chosenChapter=button.dataset.journeyStep;targetProgress=chapter.at;const delta=updateState(0,true);draw(0,delta);
  const scrollStyle=document.documentElement.style,previousBehavior=scrollStyle.scrollBehavior;
  try{scrollStyle.scrollBehavior='auto';window.scrollTo({top:Math.max(0,top),behavior:'auto'});}
  finally{scrollStyle.scrollBehavior=previousBehavior;}
@@ -139,7 +190,7 @@ if(action)action.addEventListener('click',event=>{
 });
 function frame(now){
  frameID=0;
- if(resizeDirty){resizeDirty=false;resizeScene();}
+ if(resizeDirty){resizeDirty=false;resizeActiveScene();}
  if(scrollDirty)readScroll();
  if(!animationsAllowed()){const delta=updateState(0,true);draw(0,delta);return;}
  const following=Math.abs(targetProgress-visualProgress)>.0001;
@@ -153,6 +204,14 @@ function buildScene(){
   const R=5,planetRadius=4.5,roadInner=planetRadius+.06,roadOuter=R+.055,roadFaceZ=.63,heroScale=1.35;
   const laneRadius=(roadInner+roadOuter)/2,C=h=>new THREE.Color(h).convertSRGBToLinear();
   const scene=new THREE.Scene();
+  const generation=sceneGeneration,resourceScenes=[scene],renderTargets=[];
+  let removePointerListeners=()=>{};
+  disposeScene=()=>{
+    removePointerListeners();const geometries=new Set(),materials=new Set(),textures=new Set();
+    resourceScenes.forEach(resourceScene=>resourceScene.traverse(object=>{if(object.geometry)geometries.add(object.geometry);if(object.material)(Array.isArray(object.material)?object.material:[object.material]).forEach(material=>materials.add(material));}));
+    materials.forEach(material=>{Object.values(material).forEach(value=>{if(value&&value.isTexture)textures.add(value);});if(material.uniforms)Object.values(material.uniforms).forEach(uniform=>{if(uniform.value&&uniform.value.isTexture)textures.add(uniform.value);});});
+    geometries.forEach(geometry=>geometry.dispose());materials.forEach(material=>material.dispose());textures.forEach(texture=>texture.dispose());renderTargets.forEach(target=>target.dispose());
+  };
   const camera=new THREE.PerspectiveCamera(42,1,.1,100);
   const stage=new THREE.Group();scene.add(stage);
   const world=new THREE.Group();world.name='BubbleLaneWorld';stage.add(world);
@@ -164,9 +223,20 @@ function buildScene(){
 
   // A cool studio environment keeps the cyan paint reflective without purple lighting.
   const envScene=new THREE.Scene();envScene.background=C('#ccefff');
+  resourceScenes.push(envScene);
   const lightPanel=new THREE.Mesh(box(18,.6,6),new THREE.MeshBasicMaterial({color:'#ffffff'}));lightPanel.position.set(-4,13,6);envScene.add(lightPanel);
   const bluePanel=new THREE.Mesh(box(16,14,.6),new THREE.MeshBasicMaterial({color:'#149ef2'}));bluePanel.position.set(0,1,-14);envScene.add(bluePanel);
-  const pm=new THREE.PMREMGenerator(renderer),envTarget=pm.fromScene(envScene,.12),env=envTarget.texture;pm.dispose();
+  const pm=new THREE.PMREMGenerator(renderer);let envTarget;try{envTarget=pm.fromScene(envScene,.12);}finally{pm.dispose();}renderTargets.push(envTarget);const env=envTarget.texture;
+  restoreScene=()=>{
+    // Render-target pixels do not survive context loss. Rebuild the small
+    // studio reflection map; canvas/photo textures and mesh buffers retain
+    // their CPU sources and are re-uploaded by Three on the next frame.
+    const previous=envTarget,generator=new THREE.PMREMGenerator(renderer);
+    try{envTarget=generator.fromScene(envScene,.12);}finally{generator.dispose();}
+    renderTargets[renderTargets.indexOf(previous)]=envTarget;
+    scene.traverse(object=>{if(object.material)(Array.isArray(object.material)?object.material:[object.material]).forEach(material=>{if(material.envMap===previous.texture){material.envMap=envTarget.texture;material.needsUpdate=true;}});});
+    previous.dispose();
+  };
   const hemisphere=new THREE.HemisphereLight('#e8fbff','#0c4770',.95);stage.add(hemisphere);
   const sun=new THREE.DirectionalLight('#ffffff',1.05);sun.position.set(-6,12,10);sun.target.position.set(0,0,0);stage.add(sun,sun.target);
   sun.castShadow=!smallScreen;sun.shadow.mapSize.set(512,512);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:32});sun.shadow.bias=-.0006;sun.shadow.normalBias=.025;
@@ -183,7 +253,7 @@ function buildScene(){
   function sign(text,bg,fg){return tex(1024,200,(g,w,h)=>{g.fillStyle=bg||'#06102e';g.fillRect(0,0,w,h);g.fillStyle=fg||'#ffffff';g.textAlign='center';g.textBaseline='middle';g.font='italic 800 88px Arial, sans-serif';g.fillText(text,w/2,h/2,w-65);g.fillStyle='#25c6ff';g.fillRect(0,h-12,w,12);});}
   function plane(texture,w,h,x,y,z,parent){return mk(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false}),x,y,z,parent);}
   const textureLoader=new THREE.TextureLoader();
-  function originalLogo(url){const t=textureLoader.load(url,()=>{if(inView)draw(0,0);});t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
+  function originalLogo(url){const t=textureLoader.load(url,()=>{if(generation!==sceneGeneration||!renderer)return;if(inView)draw(0,0);},undefined,()=>{if(generation!==sceneGeneration||!renderer)return;failScene('asset-load',new Error('A brand texture could not be loaded.'),'brand-texture');syncLoop();});t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
   const wordmark=originalLogo(wordmarkURL),originalSign=originalLogo(logoURL);
   const brick=tex(512,256,(g,w,h)=>{g.fillStyle='#0877c6';g.fillRect(0,0,w,h);g.strokeStyle='#0662a0';g.lineWidth=3;for(let row=0;row<8;row++){const y=row*32;g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();for(let x=(row%2)*32;x<w;x+=64){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+32);g.stroke();}}});
   const brickMat=std('#ffffff',{map:brick,roughness:.83});
@@ -352,10 +422,10 @@ function buildScene(){
   // viewport shape and avoids the previous shifted-target / clipped-globe camera.
   const cameraBase=new THREE.Vector3(),cameraDirection=new THREE.Vector3(0,.2,1).normalize(),look=new THREE.Vector3(0,0,0);
   let mx=0,my=0,tx=0,ty=0,layoutWidth=0,layoutHeight=0,layoutRatio=0;
-  function layout(){
+  function layout(force=false){
     const width=Math.max(1,stageHost.clientWidth),height=Math.max(1,stageHost.clientHeight);
     const ratio=Math.min(window.devicePixelRatio||1,width<600?1.25:1.5);
-    if(width===layoutWidth&&height===layoutHeight&&ratio===layoutRatio)return;
+    if(!force&&width===layoutWidth&&height===layoutHeight&&ratio===layoutRatio)return;
     layoutWidth=width;layoutHeight=height;layoutRatio=ratio;
     renderer.setPixelRatio(ratio);renderer.setSize(width,height,false);
     camera.aspect=width/height;camera.fov=42;
@@ -364,8 +434,10 @@ function buildScene(){
     cameraBase.copy(cameraDirection).multiplyScalar(distance);camera.far=Math.max(80,distance+20);camera.position.copy(cameraBase);camera.lookAt(look);camera.updateProjectionMatrix();
   }
   resizeScene=layout;layout();
-  stageHost.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse'||!animationsAllowed())return;const r=stageHost.getBoundingClientRect();tx=(event.clientX-r.left)/Math.max(1,r.width)-.5;ty=(event.clientY-r.top)/Math.max(1,r.height)-.5;},{passive:true});
-  stageHost.addEventListener('pointerleave',()=>{tx=ty=0;},{passive:true});
+  const pointerMove=event=>{if(sceneSuspended||event.pointerType!=='mouse'||!animationsAllowed())return;const r=stageHost.getBoundingClientRect();tx=(event.clientX-r.left)/Math.max(1,r.width)-.5;ty=(event.clientY-r.top)/Math.max(1,r.height)-.5;};
+  const pointerLeave=()=>{tx=ty=0;};
+  stageHost.addEventListener('pointermove',pointerMove,{passive:true});stageHost.addEventListener('pointerleave',pointerLeave,{passive:true});
+  removePointerListeners=()=>{stageHost.removeEventListener('pointermove',pointerMove);stageHost.removeEventListener('pointerleave',pointerLeave);};
   const dirty=C('#12619b'),blue=C('#0a84ff');
   // Mesh transforms that never move locally need not be rebuilt each frame.
   // Their parent groups still carry the globe, wheels and floating particles.
@@ -414,12 +486,14 @@ function buildScene(){
   };
 }
 function initializeThree(){
- if(!window.THREE){failScene();syncLoop();return;}THREE=window.THREE;
- try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'});renderer.outputEncoding=THREE.sRGBEncoding;buildScene();root.classList.remove('planet-unavailable');root.classList.add('planet-ready');draw(0,0);}catch(error){failScene(error);}
+ if(!window.THREE){failScene('asset-load',new Error('The 3D engine was not available after loading.'),'engine');syncLoop();return;}THREE=window.THREE;
+ root.dataset.sceneState='initializing';sceneGeneration++;
+ try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'});renderer.outputEncoding=THREE.sRGBEncoding;buildScene();sceneSuspended=false;root.classList.remove('planet-unavailable');root.classList.add('planet-ready');root.dataset.sceneRenderer='webgl';root.dataset.sceneState='ready';root.removeAttribute('aria-busy');draw(0,0);}catch(error){failScene('initialization',error,'initialize');}
  syncLoop();
 }
-function loadScene(){if(loadStarted)return;loadStarted=true;if(window.THREE){initializeThree();return;}const script=document.createElement('script');script.src=vendorURL;script.async=true;script.onload=initializeThree;script.onerror=()=>{failScene();syncLoop();};document.head.append(script);}
-canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();failScene();syncLoop();});
+function loadScene(){if(loadStarted)return;loadStarted=true;if(requestedSVG){root.dataset.sceneState='illustration';root.dataset.sceneReason='requested-svg';showFallback();return;}root.dataset.sceneState='loading';if(window.THREE){initializeThree();return;}const script=document.createElement('script');script.src=vendorURL;script.async=true;script.onload=initializeThree;script.onerror=()=>{failScene('asset-load',new Error('The 3D engine could not be loaded.'),'engine');syncLoop();};document.head.append(script);}
+canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();if(!renderer)return;failScene('context-loss',null,restoreAttempts>=MAX_CONTEXT_RESTORES?'recovery-limit':'graphics-context');syncLoop();});
+canvas.addEventListener('webglcontextrestored',restoreContext);
 if('IntersectionObserver'in window){new IntersectionObserver(entries=>{entries.forEach(entry=>{inView=entry.isIntersecting;root.classList.toggle('motion-region-active',inView);if(inView)loadScene();syncLoop();});},{rootMargin:'100px 0px',threshold:0}).observe(root);}else{inView=true;root.classList.add('motion-region-active');loadScene();}
 function resize(){resizeDirty=true;onScroll();}
 if('ResizeObserver'in window)new ResizeObserver(resize).observe(stageHost);

@@ -131,7 +131,10 @@
       try { result = await response.json(); } catch (error) { throw submissionError('invalid-response'); }
       var state = providerState(response.ok, result);
       if (state !== 'accepted') throw submissionError(state);
-      return { reference: payload.request_reference };
+      // A generic success flag is not proof that this request was saved. The
+      // backend echoes the durable identifier for new submissions and retries.
+      if (typeof result.reference !== 'string' || result.reference !== payload.request_reference) throw submissionError('invalid-response');
+      return { reference: result.reference };
     }());
     try {
       return await Promise.race([request, new Promise(function (resolve, reject) {
@@ -382,7 +385,8 @@
     var payload = buildSubmission(data, requestReference);
     submissionState = 'pending'; setPending(true); feedback('Sending your request securely…', false);
     try {
-      await sendBooking(payload);
+      var accepted = await sendBooking(payload);
+      requestReference = accepted.reference;
       acceptedData = data; submissionState = 'accepted'; setPending(false); showAccepted(true);
       if (window.BubbleLaneEvents) window.BubbleLaneEvents.record('request_success', { service: data.service });
     } catch (error) {

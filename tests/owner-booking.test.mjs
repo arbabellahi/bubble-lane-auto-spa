@@ -28,7 +28,7 @@ rawHook.deregister();
 
 // Exercise the production browser calculator alongside server validation without a DOM or network.
 const bookingClient = { exports: {} };
-runInNewContext(readFileSync(new URL('../site/assets/request-flow.js', import.meta.url), 'utf8'), { module: bookingClient });
+runInNewContext(readFileSync(new URL('../site/assets/request-flow.js', import.meta.url), 'utf8'), { module: bookingClient, AbortController, setTimeout, clearTimeout });
 const { getQuote } = bookingClient.exports;
 
 test('generic requests start with help, while explicit selections and service-specific links remain exact', () => {
@@ -560,6 +560,92 @@ test('concurrent duplicate submissions save once and notify once; changed retrie
   assert.match(label, /Email provider accepted — inbox receipt not confirmed/);
   assert.match(label, /Push provider accepted — device receipt not confirmed/);
   assert.equal((await handleRequest(request('/api/bookings', { method: 'POST', data: booking(), origin: 'https://evil.example' }), f.env, f.ctx)).status, 403);
+});
+
+test('customer success requires a matching backend reference, not a generic success flag', async () => {
+  const {sendBooking} = bookingClient.exports;
+  const payload = booking();
+  for (const result of [
+    {success:true},
+    {success:true,reference:'BL-SOMEONE-ELSE'},
+    {success:true,reference:123},
+  ]) {
+    await assert.rejects(sendBooking(payload, async () => Response.json(result)), error => error.code === 'invalid-response');
+  }
+  await assert.rejects(sendBooking(payload, async () => Response.json({success:true,reference:payload.request_reference},{status:503})), error => error.code === 'rejected');
+  await assert.rejects(sendBooking(payload, async () => new Response('upstream error')), error => error.code === 'invalid-response');
+  for (const status of [200,201]) {
+    const result = await sendBooking(payload, async () => Response.json({success:true,reference:payload.request_reference},{status}));
+    assert.equal(result.reference,payload.request_reference);
+  }
+});
+
+test('a response lost after storage can retry with the same reference without a duplicate or second notification', async t => {
+  const f = fixture(t), payload = booking({coupon:'BUBBLE10',notes:'Labeled local delivery test'});
+  let notifications = 0;
+  t.mock.method(globalThis,'fetch',async () => {notifications++;return Response.json({success:true});});
+  const transport = (_url, options) => handleRequest(request('/api/bookings',{method:'POST',body:options.body,headers:options.headers}),f.env,f.ctx);
+  const {sendBooking} = bookingClient.exports;
+  await assert.rejects(sendBooking(payload,async (url, options) => {
+    const response = await transport(url,options);
+    assert.equal(response.status,201);
+    throw new TypeError('Simulated network loss after persistence');
+  }), error => error.code === 'network');
+  await f.drain();
+  const retry = await sendBooking(payload,transport);
+  assert.equal(retry.reference,payload.request_reference);
+  await f.drain();
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n,1);
+  assert.equal(notifications,1);
+  const saved = f.sqlite.prepare('SELECT menu_estimate, notes FROM bookings').get();
+  assert.match(saved.menu_estimate,/\$49\.48/);
+  assert.match(saved.notes,/Labeled local delivery test/);
+  assert.match(saved.notes,/BUBBLE10/);
+  assert.equal(f.sqlite.prepare("SELECT count FROM conversion_counts WHERE event = 'request_success'").get().count,1);
+});
+
+test('database rejection never returns customer success or sends an owner notification', async t => {
+  const f = fixture(t);
+  let notifications = 0;
+  t.mock.method(globalThis,'fetch',async () => {notifications++;return Response.json({success:true});});
+  t.mock.method(console,'error',() => {});
+  const prepare = f.env.DB.prepare;
+  f.env.DB.prepare = sql => {
+    if (sql.startsWith('INSERT OR IGNORE INTO bookings')) throw new Error('Simulated storage failure');
+    return prepare(sql);
+  };
+  const response = await handleRequest(request('/api/bookings',{method:'POST',data:booking()}),f.env,f.ctx);
+  assert.equal(response.status,503);
+  assert.equal((await response.json()).success,undefined);
+  await f.drain();
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n,0);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM conversion_counts').get().n,0);
+  assert.equal(notifications,0);
+});
+
+test('one accepted push cannot mask a failed second device in the owner inbox', async t => {
+  const f = fixture(t);
+  await ownerSession(f);
+  const vapid = await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  f.env.VAPID_PUBLIC_KEY = Buffer.from(await crypto.subtle.exportKey('raw',vapid.publicKey)).toString('base64url');
+  f.env.VAPID_PRIVATE_KEY = (await crypto.subtle.exportKey('jwk',vapid.privateKey)).d;
+  const receiver = createECDH('prime256v1'); receiver.generateKeys();
+  for (const id of ['accepted-browser','expired-browser']) {
+    const subscription = {endpoint:'https://fcm.googleapis.com/fcm/send/'+id,expirationTime:null,
+      keys:{p256dh:receiver.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')}};
+    f.sqlite.prepare('INSERT INTO push_subscriptions (id, owner_id, subscription, created_at) VALUES (?, ?, ?, ?)')
+      .run(id,'owner-stable-id',JSON.stringify(subscription),new Date().toISOString());
+  }
+  t.mock.method(globalThis,'fetch',async url => url.startsWith('https://formsubmit.co/')
+    ? Response.json({success:true}) : new Response(null,{status:url.endsWith('accepted-browser') ? 201 : 410}));
+  const response = await handleRequest(request('/api/bookings',{method:'POST',data:booking()}),f.env,f.ctx);
+  assert.equal(response.status,201);
+  await f.drain();
+  assert.equal(f.sqlite.prepare('SELECT push_status FROM bookings').get().push_status,'partial');
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM push_subscriptions').get().n,1);
+  const inbox = await (await handleRequest(request('/api/admin/bookings',{owner:true}),f.env,f.ctx)).json();
+  assert.match(inbox.bookings[0].notificationStatus,/Push accepted for some devices; another device failed/);
+  assert.doesNotMatch(inbox.bookings[0].notificationStatus,/delivered/i);
 });
 
 test('a failed notification retains the booking and exposes failure to the owner', async t => {

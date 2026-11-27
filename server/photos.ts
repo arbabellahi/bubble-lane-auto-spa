@@ -39,14 +39,19 @@ const INITIAL: Photo[] = [
     caption: "Rear interior after detailing", alt: "A customer's rear interior after detailing at Bubble Lane Auto Spa",
     width: 1152, height: 1536, content_type: "image/jpeg", position: 1, published: 1, created_at: "2026-11-19T00:00:00Z" },
 ];
+// Correct this exact legacy label only. Custom descriptions and service scope
+// remain owner-authored; a vehicle trim never supplies an inferred make/model.
+function correctPhotoLabel(value: string) {
+  return /^full[ \t]+detailed$/i.test(value.trim()) ? "Full Detail" : value;
+}
 function photoTextField(data: Record<string, unknown>, key: string, required = false) {
   // Multipart textareas use CRLF on the wire; count and store each line break once.
   const value = typeof data[key] === "string" ? data[key].replace(/\r\n?/g, "\n") : data[key];
-  return textField({ [key]: value }, key, MAX_PHOTO_TEXT, required ? 1 : 0);
+  return correctPhotoLabel(textField({ [key]: value }, key, MAX_PHOTO_TEXT, required ? 1 : 0));
 }
 function photoJSON(row: Photo, admin = false, optimized: PhotoVariants | null = null) {
   return { id: row.id, url: row.asset_path || "/media/" + row.id,
-    caption: row.caption, alt: row.alt, width: row.width, height: row.height, position: row.position,
+    caption: correctPhotoLabel(row.caption), alt: correctPhotoLabel(row.alt), width: row.width, height: row.height, position: row.position,
     ...(optimized ? { sources: optimized.variants.map(v => ({url: "/media/" + row.id + "?size=" + v.edge, width: v.width, height: v.height})),
       ...(admin ? {optimized:true,originalBytes:optimized.originalBytes,displayBytes:Math.max(...optimized.variants.map(v => v.bytes))} : {}) } : {}),
     ...(admin ? { published: !!row.published, createdAt: row.created_at } : {}) };
@@ -54,10 +59,10 @@ function photoJSON(row: Photo, admin = false, optimized: PhotoVariants | null = 
 export async function publicPhotos(env: Env) {
   const initialized = await env.DB.prepare("SELECT value FROM settings WHERE key = 'photos_initialized'").first();
   const rows = initialized
-    ? (await env.DB.prepare("SELECT * FROM photos WHERE published = 1 ORDER BY position, created_at").all<Photo>()).results
+    ? (await env.DB.prepare("SELECT * FROM photos WHERE published = 1 ORDER BY position, created_at, id").all<Photo>()).results
     : INITIAL;
   const variants = await variantCatalogue(env);
-  return json({ photos: rows.map(row => photoJSON(row, false, variants.get(row.id))) });
+  return json({ coverId: rows[0]?.id || null, photos: rows.map(row => photoJSON(row, false, variants.get(row.id))) });
 }
 async function initializePhotos(env: Env) {
   await env.DB.batch([
@@ -70,9 +75,9 @@ async function initializePhotos(env: Env) {
 }
 export async function listPhotos(env: Env) {
   await initializePhotos(env);
-  const rows = (await env.DB.prepare("SELECT * FROM photos ORDER BY position, created_at").all<Photo>()).results;
+  const rows = (await env.DB.prepare("SELECT * FROM photos ORDER BY position, created_at, id").all<Photo>()).results;
   const variants = await variantCatalogue(env);
-  return json({ photos: rows.map(p => photoJSON(p, true, variants.get(p.id))) });
+  return json({ coverId: rows.find(p => p.published)?.id || null, photos: rows.map(p => photoJSON(p, true, variants.get(p.id))) });
 }
 export function imageInfo(bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -290,7 +295,7 @@ export async function servePhoto(request: Request, id: string, env: Env) {
   if (firstPhoto) {
     const initialized = await env.DB.prepare("SELECT value FROM settings WHERE key = 'photos_initialized'").first();
     row = initialized
-      ? await env.DB.prepare("SELECT * FROM photos WHERE published = 1 ORDER BY position, created_at LIMIT 1").first<Photo>()
+      ? await env.DB.prepare("SELECT * FROM photos WHERE published = 1 ORDER BY position, created_at, id LIMIT 1").first<Photo>()
       : INITIAL[0];
   } else row = await env.DB.prepare("SELECT * FROM photos WHERE id = ?").bind(id).first<Photo>();
   if (!row) throw new ApiError(404, "Photo not found.");
@@ -311,6 +316,7 @@ export async function servePhoto(request: Request, id: string, env: Env) {
     headers.set("Vary", "Cookie");
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("Content-Disposition", "inline");
+    headers.set("X-Gallery-Photo-Id", row.id);
     if (matchesPhotoETag(request, headers.get("ETag"))) return new Response(null, {status:304,headers});
     return new Response(request.method === "HEAD" ? null : asset.body, {headers});
   }
@@ -334,7 +340,7 @@ export async function servePhoto(request: Request, id: string, env: Env) {
     "Content-Type": selected?.contentType || row.content_type,
     "Cache-Control": row.published ? "private, no-cache, max-age=0, must-revalidate" : "private, no-store",
     "X-Content-Type-Options":"nosniff", "Content-Disposition":"inline", "ETag":object.httpEtag,
-    "Vary":"Cookie",
+    "Vary":"Cookie", "X-Gallery-Photo-Id":row.id,
   };
   // Revalidate only after the current publication/owner checks. A hidden or deleted
   // photo can never be resurrected from a shared cache or a matching old ETag.

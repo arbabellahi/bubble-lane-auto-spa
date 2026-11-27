@@ -42,9 +42,12 @@
     if (!url) return null;
     var text = typeof photo.caption === 'string' ? photo.caption.trim() : '';
     var alt = typeof photo.alt === 'string' ? photo.alt.trim() : '';
+    // One exact legacy grammar correction; never rewrite a custom description.
+    if (/^full[ \t]+detailed$/i.test(text)) text = 'Full Detail';
+    if (/^full[ \t]+detailed$/i.test(alt)) alt = 'Full Detail';
     // Translate only the existing short owner labels. Longer, custom captions
     // and descriptions remain verbatim, including line breaks and punctuation.
-    var vehicles = {trd:'Toyota TRD','toyota trd':'Toyota TRD',bmw:'BMW',cadillac:'Cadillac',porsche:'Porsche',lexus:'Lexus',mercedes:'Mercedes'};
+    var vehicles = {trd:'TRD','toyota trd':'Toyota TRD',bmw:'BMW',cadillac:'Cadillac',porsche:'Porsche',lexus:'Lexus',mercedes:'Mercedes'};
     var vehicle = Object.prototype.hasOwnProperty.call(vehicles, text.toLowerCase()) ? vehicles[text.toLowerCase()] : '';
     var service = /^(silver)\s*[-–—]\s*clean$/i.exec(alt) || /^(gold|diamond)\s*[-–—]\s*deep\s*clean$/i.exec(alt);
     if (vehicle && service && !/[\r\n]/.test(alt)) {

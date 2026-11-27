@@ -281,7 +281,9 @@ async function notifyBooking(booking: Booking, env: Env) {
     })(),
     (async () => {
       const result = await sendPushToOwner(env, "booking", booking.id);
-      const status = result.accepted ? "accepted" : result.failed ? "failed" : "not_enabled";
+      // One accepted browser must not hide a failure on another device. Neither
+      // state is a delivery receipt; only the device can confirm the alert arrived.
+      const status = result.accepted && result.failed ? "partial" : result.accepted ? "accepted" : result.failed ? "failed" : "not_enabled";
       await env.DB.prepare("UPDATE bookings SET push_status = ? WHERE id = ?").bind(status, booking.id).run();
     })(),
   ]);
@@ -298,7 +300,8 @@ export async function listBookings(env: Env) {
         row.email_status === "rate_limited" ? "Email rate-limited by provider (429) — request is saved" :
         row.email_status === "activation_required" ? "Email activation required — check your business inbox and spam folder" :
         row.email_status === "failed" ? "Email needs attention" : "Email pending") +
-      " · " + (row.push_status === "accepted" ? "Push provider accepted — device receipt not confirmed" : row.push_status === "failed" ? "Push alert needs attention" :
+      " · " + (row.push_status === "accepted" ? "Push provider accepted — device receipt not confirmed" :
+        row.push_status === "partial" ? "Push accepted for some devices; another device failed — check your intended device" : row.push_status === "failed" ? "Push alert needs attention" :
         row.push_status === "not_enabled" ? "Push alerts not enabled" : "Push alert pending"),
   })),counts:{new:counts?.count || 0}});
 }

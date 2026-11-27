@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import test from 'node:test';
+import { listPhotos, publicPhotos, reorderPhotos, servePhoto, updatePhoto } from '../server/photos.ts';
+
+// Exercise publication and the cover alias against the real handlers, without
+// production data, browser automation, external requests or owner credentials.
+function fixture(t) {
+  const db = new DatabaseSync(':memory:');
+  const migrations = new URL('../drizzle/', import.meta.url);
+  db.exec(readdirSync(migrations).filter(name => name.endsWith('.sql')).sort()
+    .map(name => readFileSync(new URL(name, migrations), 'utf8')).join('\n'));
+  db.exec("INSERT INTO settings (key,value) VALUES ('photos_initialized','1')");
+  t.after(() => db.close());
+  function statement(sql, args = []) {
+    return {
+      bind(...values) { return statement(sql, values); },
+      async first() { const row = db.prepare(sql).get(...args); return row ? {...row} : null; },
+      async all() { return {results:db.prepare(sql).all(...args).map(row => ({...row}))}; },
+      async run() { return {meta:{changes:Number(db.prepare(sql).run(...args).changes)}}; },
+    };
+  }
+  const env = {
+    DB: {prepare:statement, async batch(items) { return Promise.all(items.map(item => item.run())); }},
+    BUCKET: {async get(key) { return {body:new TextEncoder().encode(key),size:key.length,httpEtag:'"'+key+'"'}; }},
+    ASSETS: {async fetch() { throw new Error('This fixture uses uploaded originals.'); }},
+  };
+  function add(id, caption, alt, position, published = 1) {
+    db.prepare('INSERT INTO photos (id,object_key,caption,alt,width,height,content_type,position,published,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .run(id,'object-'+id,caption,alt,1200,900,'image/jpeg',position,published,'2026-11-27T12:00:00Z');
+  }
+  const request = (path, data) => new Request('https://bubblelaneautospa.com'+path,
+    data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {});
+  return {db, env, add, request};
+}
+
+test('saved order, owner cover ID, public cover ID and initial image agree through reorder and hiding', async t => {
+  const f=fixture(t);
+  f.add('photo-trd','TRD','Diamond - Deep Clean',0);
+  f.add('photo-mercedes','Mercedes','Full Detailed',1);
+  for(let i=2;i<17;i++) f.add('photo-customer-'+String(i).padStart(2,'0'),'Customer vehicle','',i);
+  const inspect=async expected => {
+    const owner=await (await listPhotos(f.env)).json(), catalog=await (await publicPhotos(f.env)).json();
+    const initial=await servePhoto(f.request('/media/gallery-first'),'gallery-first',f.env);
+    assert.equal(owner.coverId,expected);
+    assert.equal(owner.photos.find(photo=>photo.published).id,expected);
+    assert.equal(catalog.coverId,expected);
+    assert.equal(catalog.photos[0].id,expected);
+    assert.equal(initial.headers.get('X-Gallery-Photo-Id'),expected);
+    assert.equal(await initial.text(),'object-'+expected);
+    return {owner,catalog};
+  };
+  const before=await inspect('photo-trd');
+  assert.equal(before.owner.photos.length,17);
+  assert.equal(before.catalog.photos.length,17);
+  const ids=['photo-mercedes',...before.owner.photos.filter(photo=>photo.id!=='photo-mercedes').map(photo=>photo.id)];
+  assert.equal((await reorderPhotos(f.request('/api/admin/photos/reorder',{ids}),f.env)).status,200);
+  await inspect('photo-mercedes');
+  assert.equal((await updatePhoto(f.request('/api/admin/photos/photo-mercedes',{published:false}),'photo-mercedes',f.env)).status,200);
+  const hidden=await inspect('photo-trd');
+  assert.equal(hidden.owner.photos.length,17,'Hiding never deletes the owner’s photo');
+  assert.equal(hidden.catalog.photos.length,16);
+  assert.equal((await updatePhoto(f.request('/api/admin/photos/photo-mercedes',{published:true}),'photo-mercedes',f.env)).status,200);
+  const restored=await inspect('photo-mercedes');
+  assert.equal(restored.catalog.photos.length,17);
+});
+
+test('cover ordering has a deterministic tie-breaker and label cleanup changes only the exact legacy phrase', async t => {
+  const f=fixture(t);
+  // Concurrent uploads can share a position and timestamp. Both queries must
+  // still select the same deterministic first visible photo.
+  f.add('photo-z-last','Full Detailed','Full Detailed',0);
+  f.add('photo-a-first','TRD','Full Detailed',0);
+  f.add('photo-hidden','Hidden','',-1,0);
+  const owner=await (await listPhotos(f.env)).json(), catalog=await (await publicPhotos(f.env)).json();
+  const initial=await servePhoto(f.request('/media/gallery-first'),'gallery-first',f.env);
+  assert.equal(owner.coverId,'photo-a-first');
+  assert.equal(catalog.coverId,owner.coverId);
+  assert.equal(initial.headers.get('X-Gallery-Photo-Id'),owner.coverId);
+  assert.equal(catalog.photos[0].caption,'TRD','A trim does not supply an inferred make or model');
+  assert.equal(catalog.photos[0].alt,'Full Detail');
+  assert.equal(owner.photos.find(photo=>photo.id==='photo-z-last').caption,'Full Detail');
+  assert.equal(f.db.prepare('SELECT alt FROM photos WHERE id = ?').get('photo-a-first').alt,'Full Detailed','Read formatting does not mutate saved owner data');
+  const exact='Full Detailed is the owner’s draft\nKeep this complete custom wording.';
+  let response=await updatePhoto(f.request('/api/admin/photos/photo-a-first',{caption:'Full Detailed',alt:exact}),'photo-a-first',f.env);
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).photo.caption,'Full Detail');
+  assert.equal(f.db.prepare('SELECT caption FROM photos WHERE id = ?').get('photo-a-first').caption,'Full Detail');
+  assert.equal(f.db.prepare('SELECT alt FROM photos WHERE id = ?').get('photo-a-first').alt,exact);
+  response=await updatePhoto(f.request('/api/admin/photos/photo-a-first',{caption:'Custom caption',alt:' full detailed '}),'photo-a-first',f.env);
+  assert.equal((await response.json()).photo.alt,'Full Detail');
+});

@@ -246,6 +246,9 @@
     });
     container.replaceChildren(fragment);
     $('photo-count').textContent = `${state.photos.length} of ${maxPhotos()} photos · ${published.length} visible`;
+    if ($('photo-cover-summary')) $('photo-cover-summary').textContent = published.length
+      ? `Current cover: ${published[0].caption || defaultCaption}. New page loads start here. Already-open pages keep their selected photo when you reorder.`
+      : 'There is no published cover yet.';
     if ($('optimize-photos')) {
       const pending = state.photos.filter(photo => !photo.optimized && String(photo.url).startsWith('/media/')).length;
       $('optimize-photos').textContent = pending ? `Optimize ${pending} photo${pending === 1 ? '' : 's'}` : 'Gallery optimized';
@@ -293,7 +296,7 @@
     const target = action === 'cover' ? 0 : index + (action === 'up' ? -1 : 1);
     if (index < 0 || target < 0 || target >= ids.length || index === target) return;
     ids.splice(index, 1); ids.splice(target, 0, String(photo.id));
-    await mutatePhoto(() => api('/api/admin/photos/reorder', { method: 'POST', json: { ids } }), action === 'cover' ? 'Cover photo updated.' : 'Slideshow order saved.', String(photo.id));
+    await mutatePhoto(() => api('/api/admin/photos/reorder', { method: 'POST', json: { ids } }), action === 'cover' ? 'Cover photo updated. Fresh visitors will see it first.' : 'Gallery order saved.', String(photo.id));
   }
   function renderQueue() {
     // Keep typing and focus stable while other photos finish preparing or describing.

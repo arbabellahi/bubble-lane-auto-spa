@@ -1,4 +1,5 @@
 import ownerHTML from "../site/admin/owner.html?raw";
+import notFoundHTML from "../site/404.html?raw";
 import { ApiError, SIGN_IN, checkCSRF, csrfToken, json, readJSON, requireOwner, sha256, type Env } from "./security.ts";
 import { MAX_IMAGE_BYTES, MAX_PHOTOS, listPhotos, publicPhotos, reorderPhotos, servePhoto, updatePhoto, uploadPhoto, uploadPhotoVariants } from "./photos.ts";
 import { createBooking, listBookings, recordPublicEvent, rateLimit, sendPushToOwner, updateBooking } from "./bookings.ts";
@@ -36,10 +37,25 @@ function loginPage(status: number) {
     (denied ? "Sign out and switch account" : "Sign in with ChatGPT") + '</a></p><p><a href="/">Back to the website</a></p></main></body></html>';
   return new Response(body, {status,headers:ADMIN_HEADERS});
 }
+function missingPage(request: Request) {
+  return new Response(request.method === "HEAD" ? null : notFoundHTML, {status:404,headers:{
+    "Content-Type":"text/html; charset=utf-8",
+    "Cache-Control":"no-cache",
+    "X-Content-Type-Options":"nosniff",
+    "Referrer-Policy":"strict-origin-when-cross-origin",
+    "X-Robots-Tag":"noindex, follow",
+  }});
+}
 async function assets(request: Request, env: Env, pathname?: string) {
   const url = new URL(request.url);
   if (pathname) url.pathname = pathname;
   const response = await env.ASSETS.fetch(new Request(url, request));
+  // Keep missing scripts, images and other resources as resource failures. A
+  // missing document gets useful navigation without turning its 404 into a 200.
+  if (response.status === 404 && !url.pathname.startsWith("/assets/") &&
+      (!/\.[^/]+$/.test(url.pathname) || /\.html$/i.test(url.pathname))) {
+    return missingPage(request);
+  }
   const headers = new Headers(response.headers);
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
@@ -150,6 +166,7 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
     }
     if (path.startsWith("/api/") || path.startsWith("/admin/")) throw new ApiError(404, "Page not found.");
     if (!["GET","HEAD"].includes(request.method)) throw new ApiError(405, "This method is not supported.");
+    if (path === "/404.html") return missingPage(request);
     let canonicalPath = path;
     if (path === "/index.html") canonicalPath = "/";
     if (path === "/privacy.html" || path === "/privacy/" || path === "/privacy/index.html") canonicalPath = "/privacy";
