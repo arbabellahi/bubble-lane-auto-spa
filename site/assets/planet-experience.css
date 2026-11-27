@@ -1,7 +1,7 @@
 /* A compact, interactive Bubble Lane world. Existing prices, care and requests stay native. */
 .planet-site .site-header{background:#dcf4f1f5}
-.planet-site .header-cta{white-space:nowrap}
-.planet-site .header-cta>.request-suffix{display:inline}
+.planet-site .header-cta{display:inline-block;white-space:nowrap}
+.planet-site .header-cta>.request-suffix{display:inline;font-size:inherit;line-height:inherit}
 .planet-experience{--planet-night:#071b37;--planet-lime:#d2f51b;background:radial-gradient(ellipse at 78% 26%,#164da6 0%,#102e65 28%,#081d3b 60%,#06162e 100%);color:#f0fcff;overflow:hidden}
 .planet-experience,.planet-experience.is-cinematic{height:auto}
 .planet-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.15fr);align-items:center;max-width:1620px;margin:auto;padding:142px var(--pad) 30px;gap:0 18px;position:relative}
