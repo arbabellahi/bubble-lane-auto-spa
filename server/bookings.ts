@@ -218,7 +218,9 @@ async function sendEmailBackup(booking: Booking) {
     const response = await fetch("https://formsubmit.co/ajax/info@bubblelaneautospa.com", {
       method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json",
         "Referer":"https://bubblelaneautospa.com/","Origin":"https://bubblelaneautospa.com"},
-      body:JSON.stringify(payload), signal:controller.signal, redirect:"error",
+      // Workers rejects redirect:"error" before sending. Manual preserves the
+      // no-redirect policy: every non-2xx response below, including 3xx, fails.
+      body:JSON.stringify(payload), signal:controller.signal, redirect:"manual",
     });
     let data: {success?:boolean|string;message?:string};
     try { data = await response.json() as typeof data; }

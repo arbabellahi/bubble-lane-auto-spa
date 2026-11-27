@@ -74,7 +74,7 @@ test('encrypts a private booking alert and signs valid VAPID authentication', as
   t.mock.method(globalThis, 'fetch', async (url, request) => {
     called += 1;
     assert.equal(url, fixture.subscription.endpoint);
-    assert.equal(request.redirect, 'error');
+    assert.equal(request.redirect, 'manual');
     assert.equal(request.method, 'post');
     assert.equal(request.headers.ttl, '3600');
     assert.equal(request.headers.urgency, 'normal');
@@ -171,8 +171,11 @@ test('accepts real browser push-service host patterns', async () => {
 
 test('marks 404 and 410 subscriptions expired without exposing provider errors', async (t) => {
   const fixture = await createFixture();
-  for (const status of [404, 410, 429, 503]) {
-    t.mock.method(globalThis, 'fetch', async () => new Response('PRIVATE ENDPOINT TOKEN', { status }));
+  for (const status of [301, 302, 303, 307, 308, 404, 410, 429, 503]) {
+    t.mock.method(globalThis, 'fetch', async (_url, request) => {
+      assert.equal(request.redirect, 'manual');
+      return new Response('PRIVATE ENDPOINT TOKEN', { status, headers:{Location:'https://private.example/redirect-target'} });
+    });
     const result = await sendOwnerPush(fixture.subscription, fixture.env, { kind: 'test' });
     assert.equal(result.ok, false);
     assert.equal(result.status, status);

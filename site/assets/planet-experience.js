@@ -16,6 +16,9 @@ const clamp=n=>Math.max(0,Math.min(1,n));
 const ease=n=>{const p=clamp(n);return p*p*(3-2*p);};
 const between=(p,a,b)=>ease((p-a)/(b-a));
 const lerp=(a,b,p)=>a+(b-a)*p;
+// Seconds-based follow motion stays consistent on 30/60/120 Hz displays. Limit
+// the globe's turn rate so a wheel tick or fast swipe cannot skip visibly ahead.
+const FOLLOW_TIME=.3,MAX_TURN_RATE=2.4;
 const chapters={
   road:{at:.03,kicker:'BUBBLE LANE · ADDISON, IL',heading:'Life gets messy.',description:'Car wash, staffed interior cleaning and detailing in Addison.',price:'Washes from $9.99',action:'See prices',section:'#services',request:'Not sure yet'},
   wash:{at:.265,kicker:'THROUGH THE TUNNEL',heading:'Bring on the bubbles.',description:'An exterior wash. You stay in the car.',price:'From $9.99',action:'See wash prices',section:'#services',package:'basic',request:'Basic Express'},
@@ -29,7 +32,7 @@ const fallbackWorld=root.querySelector('#planet-fallback-world');
 const sticky=root.querySelector('.journey-stage')||stageHost;
 const reduceQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
 const smallScreen=window.matchMedia('(max-width:760px), (max-height:500px)').matches;
-let reduce=reduceQuery.matches,targetProgress=0,drive=-1.15,clean=0,elapsed=0;
+let reduce=reduceQuery.matches,targetProgress=0,visualProgress=0,chosenChapter=null,drive=-1.15,clean=0,elapsed=0;
 let renderer=null,THREE,loadStarted=false,inView=false,pageActive=true,frameID=0,last=0;
 let renderScene=()=>{},resizeScene=()=>{};
 let seed=17;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -56,18 +59,21 @@ function animationsAllowed(){return pageActive&&!document.hidden&&!reduce&&inVie
  !document.body.classList.contains('motion-paused')&&!document.documentElement.classList.contains('motion-paused')&&
  !document.body.classList.contains('page-hidden')&&!document.body.classList.contains('bubble-dialog-open')&&
  !document.body.classList.contains('bubble-save-data')&&!document.querySelector('dialog[open]');}
-const painted={transform:'',phase:'',treatment:'',values:{}};
+const painted={transform:'',phase:'',worldPhase:'',treatment:'',values:{}};
+const activeChapter=()=>chosenChapter||state.phase;
 function setText(id,text){const element=root.querySelector(id);if(element&&element.textContent!==text)element.textContent=text;}
 function paintState(){
  if(fallbackWorld&&!root.classList.contains('planet-ready')){const transform='rotate('+(drive*180/Math.PI).toFixed(3)+' 400 400)';if(transform!==painted.transform){fallbackWorld.setAttribute('transform',transform);painted.transform=transform;}}
- if(painted.phase!==state.phase){
-   painted.phase=state.phase;const chapter=chapters[state.phase];
-   root.dataset.journeyPhase=state.phase;root.dataset.mode=state.phase;
+ if(painted.worldPhase!==state.phase){painted.worldPhase=state.phase;root.dataset.journeyPhase=state.phase;}
+ const phase=activeChapter();
+ if(painted.phase!==phase){
+   painted.phase=phase;const chapter=chapters[phase];
+   root.dataset.mode=phase;
    setText('#journey-kicker',chapter.kicker);setText('#showcase-heading',chapter.heading);setText('#planet-stop-description',chapter.description);setText('#planet-stop-price',chapter.price);
-   setText('#journey-step-label',{road:'On the road',wash:'Tunnel wash',interior:'Inside & out',detail:'Hand care',finish:'Fresh again'}[state.phase]);
+   setText('#journey-step-label',{road:'On the road',wash:'Tunnel wash',interior:'Inside & out',detail:'Hand care',finish:'Fresh again'}[phase]);
    if(action){action.textContent=chapter.action;if(action.tagName==='A')action.setAttribute('href',chapter.section);}
-   if(book){book.toggleAttribute('data-request-generic',state.phase==='road');book.dataset.request=chapter.request;if(chapter.coupon)book.dataset.coupon=chapter.coupon;else delete book.dataset.coupon;book.textContent=state.phase==='road'?'Help me choose':state.phase==='finish'?'Request this pass':'Request a time';}
-   stepButtons.forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.journeyStep===state.phase));if(button.dataset.journeyStep===state.phase)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
+   if(book){book.toggleAttribute('data-request-generic',phase==='road');book.dataset.request=chapter.request;if(chapter.coupon)book.dataset.coupon=chapter.coupon;else delete book.dataset.coupon;book.textContent=phase==='road'?'Help me choose':phase==='finish'?'Request this pass':'Request a time';}
+   stepButtons.forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.journeyStep===phase));if(button.dataset.journeyStep===phase)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
  }
  if(painted.treatment!==state.treatment){painted.treatment=state.treatment;root.dataset.planetTreatment=state.treatment;root.dataset.planetPhase=state.treatment==='idle'?'idle':'care';root.classList.toggle('planet-fallback-washing',state.treatment==='wash');}
  const values={'--journey-progress':state.progress,'--exterior-dirt':state.exteriorDirt,'--interior-dirt':state.interiorDirt,'--wash-foam':state.foam,'--detail-shine':state.detailShine,'--cabin-open':state.cabinOpen};
@@ -76,33 +82,56 @@ function paintState(){
 }
 function draw(dt,delta){paintState();try{renderScene(dt,delta,elapsed,state);}catch(_){failScene();}}
 function failScene(){renderScene=()=>{};resizeScene=()=>{};if(renderer){try{renderer.dispose();}catch(_){}renderer=null;}root.classList.remove('planet-ready');root.classList.add('planet-unavailable');root.removeAttribute('aria-busy');}
-function updateState(){const before=drive;state=timelineState(targetProgress);drive=state.angle;clean=1-state.exteriorDirt;return drive-before;}
+function updateState(dt=0,immediate=false){
+ const before=drive;
+ if(immediate)visualProgress=targetProgress;
+ else if(dt>0){
+   // Small time steps keep the speed limit consistent through the timeline's
+   // service stops, including on lower-refresh phones, without extra rendering.
+   const steps=Math.max(1,Math.ceil(dt*120)),stepTime=dt/steps;
+   for(let step=0;step<steps;step++){
+     const angle=timelineState(visualProgress).angle;
+     const next=lerp(visualProgress,targetProgress,1-Math.exp(-stepTime/FOLLOW_TIME));
+     const turn=Math.abs(timelineState(next).angle-angle),limit=MAX_TURN_RATE*stepTime;
+     if(turn>limit){
+       // Dirt, tunnel foam and staffed cleaning stay aligned with the car.
+       let low=0,high=1;
+       for(let i=0;i<12;i++){const mid=(low+high)/2;if(Math.abs(timelineState(lerp(visualProgress,next,mid)).angle-angle)>limit)high=mid;else low=mid;}
+       visualProgress=lerp(visualProgress,next,low);
+     }else visualProgress=next;
+   }
+   if(Math.abs(targetProgress-visualProgress)<.00002)visualProgress=targetProgress;
+ }
+ state=timelineState(visualProgress);drive=state.angle;clean=1-state.exteriorDirt;
+ if(chosenChapter&&Math.abs(targetProgress-visualProgress)<.002)chosenChapter=null;
+ return drive-before;
+}
 function syncLoop(){
  if(animationsAllowed()){if(!frameID){last=performance.now();frameID=requestAnimationFrame(frame);}}
- else{if(frameID)cancelAnimationFrame(frameID);frameID=0;const delta=updateState();draw(0,delta);}
+ else{if(frameID)cancelAnimationFrame(frameID);frameID=0;const delta=updateState(0,true);draw(0,delta);}
 }
 function metrics(){const rect=root.getBoundingClientRect();const stickyHeight=sticky.getBoundingClientRect().height||window.innerHeight||1;return{rect,range:Math.max(0,rect.height-stickyHeight)};}
-function onScroll(){const m=metrics();if(m.range>1)targetProgress=clamp(-m.rect.top/m.range);syncLoop();}
+function onScroll(){const m=metrics();if(m.range>1)targetProgress=clamp(-m.rect.top/m.range);if(chosenChapter&&Math.abs(targetProgress-chapters[chosenChapter].at)>.003)chosenChapter=null;syncLoop();}
 window.addEventListener('scroll',onScroll,{passive:true});
 stepButtons.forEach(button=>button.addEventListener('click',event=>{
  const chapter=chapters[button.dataset.journeyStep];if(!chapter)return;event.preventDefault();
  const m=metrics();
  const top=(window.scrollY||document.documentElement.scrollTop||0)+m.rect.top+m.range*chapter.at;
- // Direct chapter navigation must settle its booking choice immediately.
- // Natural scrolling still drives the complete animated journey.
- targetProgress=chapter.at;const delta=updateState();draw(0,delta);
+ // The service choice updates immediately; its artwork glides into position.
+ // A subsequent natural scroll releases that choice back to the care timeline.
+ chosenChapter=button.dataset.journeyStep;targetProgress=chapter.at;draw(0,0);
  const scrollStyle=document.documentElement.style,previousBehavior=scrollStyle.scrollBehavior;
  try{scrollStyle.scrollBehavior='auto';window.scrollTo({top:Math.max(0,top),behavior:'auto'});}
  finally{scrollStyle.scrollBehavior=previousBehavior;}
  syncLoop();
 }));
 if(action)action.addEventListener('click',event=>{
- event.preventDefault();const chapter=chapters[state.phase];
+ event.preventDefault();const chapter=chapters[activeChapter()];
  if(chapter.package){document.dispatchEvent(new CustomEvent('bubblelane:package-chosen',{detail:{key:chapter.package}}));if(window.BubbleLanePackages)window.BubbleLanePackages.select(chapter.package);}
  const target=document.querySelector(chapter.section);if(target)target.scrollIntoView({behavior:animationsAllowed()?'smooth':'auto',block:'start'});
  const heading=chapter.package?document.querySelector('#package-title'):target&&target.querySelector('h2');if(heading){if(!heading.hasAttribute('tabindex'))heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}
 });
-function frame(now){frameID=0;if(!animationsAllowed())return;const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;elapsed+=dt;const delta=updateState();draw(dt,delta);if(animationsAllowed())frameID=requestAnimationFrame(frame);}
+function frame(now){frameID=0;if(!animationsAllowed())return;const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;elapsed+=dt;const delta=updateState(dt);draw(dt,delta);if(animationsAllowed())frameID=requestAnimationFrame(frame);}
 function buildScene(){
   const R=5, C=h=>new THREE.Color(h).convertSRGBToLinear();
   const scene=new THREE.Scene();
@@ -263,7 +292,7 @@ function buildScene(){
   const bubMat=new THREE.ShaderMaterial({uniforms:{uT:{value:0}},vertexShader:'varying vec3 n;varying vec3 v;void main(){vec4 p=vec4(position,1.0);vec3 nn=normal;\n#ifdef USE_INSTANCING\np=instanceMatrix*p;nn=mat3(instanceMatrix)*nn;\n#endif\nvec4 mv=modelViewMatrix*p;n=normalize(normalMatrix*nn);v=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',fragmentShader:'uniform float uT;varying vec3 n;varying vec3 v;void main(){vec3 N=normalize(n);vec3 V=normalize(v);float f=1.0-abs(dot(N,V));float rim=pow(f,2.1);vec3 col=mix(vec3(.28,.79,1.0),vec3(.92,.99,1.0),rim);col+=.035*cos(vec3(0.,1.9,3.6)+f*8.+uT*.1);float shine=pow(max(dot(reflect(-normalize(vec3(-.4,.8,.7)),N),V),0.),42.);gl_FragColor=vec4(col+shine*.8,clamp(rim*.68+.035+shine*.65,0.,.92));}',transparent:true,depthWrite:false});
   const sphere=new THREE.SphereGeometry(1,18,14);
   const count=smallScreen?11:17,bubbles=new THREE.InstancedMesh(sphere,bubMat,count);bubbles.frustumCulled=false;stage.add(bubbles);
-  const bubbleState=Array.from({length:count},(_,i)=>({x:(rnd()-.5)*13,y:-3+rnd()*10,z:1+rnd()*2.6,s:.11+rnd()*.22,phase:rnd()*TAU,rate:.15+rnd()*.13}));
+  const bubbleState=Array.from({length:count},(_,i)=>({x:(rnd()-.5)*13,y:-3+rnd()*10,z:1+rnd()*2.6,s:.11+rnd()*.22,phase:rnd()*TAU,rate:.1+rnd()*.08}));
   const foamN=smallScreen?20:32,foam=new THREE.InstancedMesh(sphere,bubMat,foamN);foam.frustumCulled=false;stage.add(foam);
   const foamState=Array.from({length:foamN},()=>({phase:rnd(),x:(rnd()-.5)*1.8,z:(rnd()-.5)*.9,s:.045+rnd()*.07}));
   const sparkGroup=new THREE.Group();sparkGroup.position.set(0,R+.3,.4);stage.add(sparkGroup);
@@ -292,27 +321,27 @@ function buildScene(){
     world.rotation.z=drive;
     car.wheels.forEach(w=>{w.rotation.z=-drive*R/.19;});
     paint.color.copy(dirty).lerp(blue,clean);paint.roughness=.45-.29*clean;
-    carGlass.emissiveIntensity=mode==='vacuum'?.28+.08*Math.sin(time*3):0;
+    carGlass.emissiveIntensity=mode==='vacuum'?.28+.06*Math.sin(time*1.9):0;
     carGlass.opacity=1-journey.cabinOpen*.88;car.roof.visible=journey.cabinOpen<.25;
     exteriorMud.visible=journey.exteriorDirt>.001;dirtMat.opacity=journey.exteriorDirt;
     interiorMud.visible=journey.interiorDirt>.001;interiorMudMat.opacity=journey.interiorDirt;
-    garageWorkers.forEach((arm,i)=>{arm.rotation.z=mode==='detail'?Math.sin(time*3+i)*.25:0;});
-    garageCloths.forEach((rag,i)=>{rag.position.z=.52+(mode==='detail'?Math.sin(time*3+i)*.08:0);});
-    brushSpeed+=((mode==='wash'?10:0)-brushSpeed)*(1-Math.exp(-dt*5));brushes.forEach((b,i)=>{b.rotation.y+=brushSpeed*dt*(i%2?-1:1);});
+    garageWorkers.forEach((arm,i)=>{arm.rotation.z=mode==='detail'?Math.sin(time*1.9+i)*.25:0;});
+    garageCloths.forEach((rag,i)=>{rag.position.z=.52+(mode==='detail'?Math.sin(time*1.9+i)*.08:0);});
+    brushSpeed+=((mode==='wash'?6.4:0)-brushSpeed)*(1-Math.exp(-dt*4));brushes.forEach((b,i)=>{b.rotation.y+=brushSpeed*dt*(i%2?-1:1);});
     vacuum.visible=arm.visible=dust.visible=mode==='vacuum';wipe.visible=mode==='detail';
     if(mode==='vacuum'){
-      nozzle.position.x=-.12+Math.sin(time*3.8)*.17;nozzle.position.y=.54+Math.sin(time*2.2)*.035;nozzle.rotation.z=Math.sin(time*3.8)*.08;
-      staff.rotation.z=Math.sin(time*1.9)*.025;
+      nozzle.position.x=-.12+Math.sin(time*2.1)*.17;nozzle.position.y=.54+Math.sin(time*1.4)*.03;nozzle.rotation.z=Math.sin(time*2.1)*.08;
+      staff.rotation.z=Math.sin(time*1.25)*.02;
       armEnd.copy(nozzle.position);armEnd.z+=.1;armDelta.subVectors(armEnd,armStart);arm.position.copy(armStart).addScaledVector(armDelta,.5);arm.scale.y=armDelta.length();arm.quaternion.setFromUnitVectors(up,armDelta.normalize());
-      for(let i=0;i<dustN;i++){const p=(time*.7+i/dustN)%1;dummy.position.set(-.05-p*1.07,.4+Math.sin(p*Math.PI)*.44,.35+p*.4);dummy.scale.setScalar(Math.sin(p*Math.PI)*.9+.1);dummy.quaternion.identity();dummy.updateMatrix();dust.setMatrixAt(i,dummy.matrix);}dust.instanceMatrix.needsUpdate=true;
+      for(let i=0;i<dustN;i++){const p=(time*.45+i/dustN)%1;dummy.position.set(-.05-p*1.07,.4+Math.sin(p*Math.PI)*.44,.35+p*.4);dummy.scale.setScalar(Math.sin(p*Math.PI)*.9+.1);dummy.quaternion.identity();dummy.updateMatrix();dust.setMatrixAt(i,dummy.matrix);}dust.instanceMatrix.needsUpdate=true;
     }
-    if(mode==='detail'){cloth.position.x=.47+Math.sin(time*3)*.25;cloth.position.z=.31+Math.cos(time*3)*.11;wipeHand.position.copy(cloth.position);wipeHand.position.y+=.055;cloth.rotation.y=Math.sin(time*2.1)*.2;}
-    pin.position.y=.9+(reduce?0:Math.sin(time*1.4)*.035);
-    bubMat.uniforms.uT.value=time;dummy.quaternion.identity();
-    bubbleState.forEach((b,i)=>{const y=((b.y+time*b.rate+3)%12)-3;const life=(y+3)/12;const fade=Math.min(1,life*9,(1-life)*9);dummy.position.set(b.x+Math.sin(time*.55+b.phase)*.24,y,b.z);dummy.scale.setScalar(Math.max(.001,b.s*fade));dummy.updateMatrix();bubbles.setMatrixAt(i,dummy.matrix);});bubbles.instanceMatrix.needsUpdate=true;
+    if(mode==='detail'){cloth.position.x=.47+Math.sin(time*1.9)*.25;cloth.position.z=.31+Math.cos(time*1.9)*.11;wipeHand.position.copy(cloth.position);wipeHand.position.y+=.055;cloth.rotation.y=Math.sin(time*1.4)*.2;}
+    pin.position.y=.9+(reduce?0:Math.sin(time*.85)*.028);
+    bubMat.uniforms.uT.value=time*.7;dummy.quaternion.identity();
+    bubbleState.forEach((b,i)=>{const y=((b.y+time*b.rate+3)%12)-3;const life=(y+3)/12;const fade=Math.min(1,life*9,(1-life)*9);dummy.position.set(b.x+Math.sin(time*.3+b.phase)*.2,y,b.z);dummy.scale.setScalar(Math.max(.001,b.s*fade));dummy.updateMatrix();bubbles.setMatrixAt(i,dummy.matrix);});bubbles.instanceMatrix.needsUpdate=true;
     foam.visible=mode==='wash';
-    if(mode==='wash'){foamState.forEach((b,i)=>{const p=(time*.65+b.phase)%1;dummy.position.set(b.x+Math.sin(time*2+i)*.07,R+.2+p*.9,b.z+.1);dummy.scale.setScalar(b.s*Math.sin(p*Math.PI)*journey.foam);dummy.updateMatrix();foam.setMatrixAt(i,dummy.matrix);});foam.instanceMatrix.needsUpdate=true;}
-    sparkMat.opacity=journey.detailShine*(.42+.15*Math.sin(time*2));sparkGroup.rotation.z=Math.sin(time*.3)*.12;
+    if(mode==='wash'){foamState.forEach((b,i)=>{const p=(time*.4+b.phase)%1;dummy.position.set(b.x+Math.sin(time*1.3+i)*.06,R+.2+p*.9,b.z+.1);dummy.scale.setScalar(b.s*Math.sin(p*Math.PI)*journey.foam);dummy.updateMatrix();foam.setMatrixAt(i,dummy.matrix);});foam.instanceMatrix.needsUpdate=true;}
+    sparkMat.opacity=journey.detailShine*(.42+.12*Math.sin(time*1.2));sparkGroup.rotation.z=Math.sin(time*.2)*.1;
     mx+=(tx-mx)*(1-Math.exp(-dt*2.6));my+=(ty-my)*(1-Math.exp(-dt*2.6));camera.position.set(cameraBase.x+mx*.3,cameraBase.y+my*.2,cameraBase.z);camera.lookAt(look);
     renderer.render(scene,camera);
   };
@@ -331,5 +360,5 @@ window.addEventListener('resize',resize,{passive:true});document.addEventListene
 window.addEventListener('pagehide',()=>{pageActive=false;syncLoop();});window.addEventListener('pageshow',()=>{pageActive=true;onScroll();syncLoop();});
 reduceQuery.addEventListener('change',()=>{reduce=reduceQuery.matches;onScroll();syncLoop();});
 if('MutationObserver'in window){const observer=new MutationObserver(syncLoop);observer.observe(document.body,{attributes:true,attributeFilter:['class']});observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});document.querySelectorAll('dialog').forEach(dialog=>observer.observe(dialog,{attributes:true,attributeFilter:['open']}));}
-onScroll();updateState();paintState();
+onScroll();updateState(0,true);paintState();
 }());

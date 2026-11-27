@@ -48,7 +48,9 @@ async function generateDescription(image: Uint8Array, env: Env): Promise<Descrip
   const timeout = setTimeout(() => controller.abort(), 30000);
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST", redirect: "error", signal: controller.signal,
+      // Do not follow redirects with the API key. Workers supports manual mode;
+      // the existing non-2xx guard below rejects all 3xx responses.
+      method: "POST", redirect: "manual", signal: controller.signal,
       headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY!.trim(), "Content-Type": "application/json" },
       body: JSON.stringify({
         model: MODEL, store: false, reasoning: { effort: "none" }, max_output_tokens: 300,

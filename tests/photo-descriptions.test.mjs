@@ -180,6 +180,7 @@ test('descriptions use a private image request and return text without publishin
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, 'https://api.openai.com/v1/responses');
     assert.equal(options.method, 'POST');
+    assert.equal(options.redirect, 'manual');
     assert.equal(new Headers(options.headers).get('Authorization'), `Bearer ${API_KEY}`);
     const body = JSON.parse(options.body);
     assert.equal(body.model, 'gpt-6-luna');

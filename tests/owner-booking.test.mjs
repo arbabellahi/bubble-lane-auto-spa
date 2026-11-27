@@ -492,6 +492,7 @@ test('concurrent duplicate submissions save once and notify once; changed retrie
     assert.equal(url, 'https://formsubmit.co/ajax/info@bubblelaneautospa.com');
     assert.equal(options.headers.Referer, ORIGIN + '/');
     assert.equal(options.headers.Origin, ORIGIN);
+    assert.equal(options.redirect, 'manual');
     assert.equal(JSON.parse(options.body).menu_estimate, '$54.98');
     notifications++;
     return Response.json({ success: 'true', message: 'The form was submitted successfully.' });
@@ -524,6 +525,7 @@ test('a failed notification retains the booking and exposes failure to the owner
 
 test('email diagnostics expose only a fixed reason and HTTP status, never provider or customer content', async t => {
   const cases = [
+    ['http-rejected', 307, () => Response.json({success:true,message:'PRIVATE_PROVIDER_BODY'}, {status:307,headers:{Location:'https://private.example/redirect-target'}})],
     ['http-rejected', 403, () => Response.json({success:false,message:'PRIVATE_PROVIDER_BODY'}, {status:403})],
     ['activation-required', 200, () => Response.json({success:false,message:'Activate PRIVATE_PROVIDER_BODY'})],
     ['provider-rejected', 200, () => Response.json({success:false,message:'PRIVATE_PROVIDER_BODY'})],

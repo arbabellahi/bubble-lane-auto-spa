@@ -245,7 +245,9 @@ export async function sendOwnerPush(
   try {
     const response = await fetch(subscription.endpoint, {
       ...request,
-      redirect: 'error',
+      // Workers supports manual, not error. Non-2xx responses below are rejected;
+      // no Location is followed and VAPID credentials stay on the allowed host.
+      redirect: 'manual',
       signal: controller.signal,
     });
     // Provider response bodies may contain the endpoint; do not store or log them.

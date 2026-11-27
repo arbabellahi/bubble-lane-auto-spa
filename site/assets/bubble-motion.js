@@ -8,8 +8,8 @@
   function surface(bubble, index, lift, sway, duration) {
     bubble.style.setProperty('--orb-lift', (lift || 70) + 'px');
     bubble.style.setProperty('--orb-sway', (sway || 28) + 'px');
-    bubble.style.setProperty('--orb-duration', (duration || 14) + 's');
-    bubble.style.setProperty('--orb-delay', (-2.3 - index * 2.7) + 's');
+    bubble.style.setProperty('--orb-duration', (duration || 24) + 's');
+    bubble.style.setProperty('--orb-delay', (-4.2 - index * 3.1) + 's');
     var shell = document.createElement('span');
     shell.className = 'bubble-shell';
     bubble.append(shell);
@@ -22,7 +22,7 @@
     orbits.append(bubble);
   });
   orbits.querySelectorAll('.hero-bubble').forEach(function (bubble, index) {
-    surface(bubble, index, [90, 64, 78, 104, 76, 58, 86][index], [34, -27, 20, -35, 24, -20, 30][index], [14, 11, 13, 16, 12, 10, 15][index]);
+    surface(bubble, index, [76, 58, 64, 86, 66, 50, 72][index], [24, -20, 18, -24, 20, -16, 22][index], [24, 22, 26, 28, 25, 23, 27][index]);
   });
   }
   // The scroll journey has its own floating field, behind the car and copy.
@@ -32,12 +32,12 @@
     var journeyField = document.createElement('div');
     journeyField.className = 'ambient-bubble-field bubble-field-light journey-bubble-field';
     journeyField.setAttribute('aria-hidden', 'true');
-    [[3,58,100,140],[36,25,62,110],[41,81,110,170],[90,24,92,125],[94,65,60,150],[15,84,46,145],[63,12,34,90]].forEach(function (spec,index) {
+    [[3,58,100,112],[36,25,62,92],[41,81,110,130],[90,24,92,105],[94,65,60,120],[15,84,46,116],[63,12,34,76]].forEach(function (spec,index) {
       var bubble = document.createElement('span');
       bubble.className = 'ambient-bubble';
       bubble.style.setProperty('--orb-size', spec[2]+'px');
       bubble.style.left = spec[0]+'%'; bubble.style.top = spec[1]+'%';
-      surface(bubble,index,spec[3],index%2?-30:30,9+index*.6);
+      surface(bubble,index,spec[3],index%2?-24:24,22+index*1.1);
       journeyField.append(bubble);
     });
     journey.prepend(journeyField);
