@@ -15,8 +15,8 @@
   if (!image || !stage || !caption || !controls || !previous || !next) return;
 
   var photos = [
-    { id: 'initial-front', url: '/assets/front-after.jpg', caption: 'Front interior after cleaning.', alt: 'Driver area after cleaning, with vacuumed carpet and original seat', width: 1536, height: 1152, position: 0 },
-    { id: 'initial-rear', url: '/assets/rear-after.jpg', caption: 'Rear interior after cleaning.', alt: 'Rear footwell after cleaning, photographed from a different angle between the seats', width: 1152, height: 1536, position: 1 }
+    { id: 'initial-front', url: '/assets/front-after-1600.webp', caption: 'Front interior after cleaning.', alt: 'Driver area after cleaning, with vacuumed carpet and original seat', width: 1536, height: 1152, position: 0 },
+    { id: 'initial-rear', url: '/assets/rear-after-1600.webp', caption: 'Rear interior after cleaning.', alt: 'Rear footwell after cleaning, photographed from a different angle between the seats', width: 1152, height: 1536, position: 1 }
   ];
   var activeIndex = 0, targetIndex = 0, renderRevision = 0, swipeStart = null, hasInteracted = false;
   function fullURL(value) {
@@ -48,9 +48,20 @@
   }
   function clearError() { if (errorNote) { errorNote.hidden = true; errorNote.textContent = ''; } }
   function comparableText(value) { return value.trim().replace(/\s+/g, ' ').toLowerCase(); }
+  function setPhotoSource(target, photo) {
+    // Only the bundled fallback has responsive variants. Uploaded photo URLs
+    // remain exactly as supplied by the owner's catalogue.
+    var sources = photo.url === fullURL('/assets/front-after-1600.webp')
+      ? '/assets/front-after-800.webp 800w, /assets/front-after-1600.webp 1536w'
+      : photo.url === fullURL('/assets/rear-after-1600.webp')
+        ? '/assets/rear-after-800.webp 600w, /assets/rear-after-1600.webp 1152w' : '';
+    target.sizes = image.sizes || '(max-width:800px) 90vw, 700px';
+    target.srcset = sources;
+    target.src = photo.url;
+  }
   function commitPhoto(photo, index, speak) {
     activeIndex = targetIndex = index;
-    image.src = photo.url;
+    setPhotoSource(image, photo);
     // The full text is in figcaption; keep the image alternative concise.
     image.alt = photo.alt.length <= 180 ? photo.alt : photo.caption.length <= 180 ? photo.caption : 'Customer vehicle at Bubble Lane Auto Spa';
     image.width = photo.width;
@@ -79,7 +90,7 @@
       }
       preload.onload = function () { finish(preload.naturalWidth > 0); };
       preload.onerror = function () { finish(false); };
-      preload.src = photo.url;
+      setPhotoSource(preload, photo);
       if (preload.complete) finish(preload.naturalWidth > 0);
     });
   }
@@ -96,7 +107,7 @@
       if (errorNote) { errorNote.hidden = false; errorNote.textContent = 'That photo couldn’t load. Try another photo.'; }
     });
   }
-  function selectPhoto(index) { hasInteracted = true; showPhoto(index, true); }
+  function selectPhoto(index) { activateGallery(); hasInteracted = true; showPhoto(index, true); }
   function step(amount) { if (photos.length > 1) selectPhoto(targetIndex + amount); }
   previous.addEventListener('click', function () { step(-1); });
   next.addEventListener('click', function () { step(1); });
@@ -128,11 +139,28 @@
   stage.addEventListener('pointercancel', function () { swipeStart = null; });
   updateControls();
 
-  // Published owner photos enhance the real-photo fallback; failed loads leave it usable.
-  if (typeof window.fetch !== 'function') return;
-  var controller = typeof AbortController === 'function' ? new AbortController() : null;
-  var catalogTimer = window.setTimeout(function () { if (controller) controller.abort(); }, 8000);
-  window.fetch('/api/hero-photos', { headers: { Accept: 'application/json' }, cache: 'no-store', signal: controller ? controller.signal : undefined })
+  // Wait until the customer reaches the real-work section. Avoid paying for
+  // either the fallback image or the owner cover during the cinematic hero.
+  var activated = false, galleryObserver;
+  function activateGallery() {
+    if (activated) return;
+    activated = true;
+    if (galleryObserver) galleryObserver.disconnect();
+    image.loading = 'eager';
+    var deferredSource = typeof image.getAttribute === 'function' ? image.getAttribute('data-src') : null;
+    if (deferredSource) {
+      var source = fullURL(deferredSource);
+      if (source) {
+        var deferredSet = image.getAttribute('data-srcset');
+        if (deferredSet) image.srcset = deferredSet;
+        image.src = source;
+      }
+    }
+    // Published owner photos enhance the fallback; failures leave it usable.
+    if (typeof window.fetch !== 'function') return;
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var catalogTimer = window.setTimeout(function () { if (controller) controller.abort(); }, 8000);
+    window.fetch('/api/hero-photos', { headers: { Accept: 'application/json' }, cache: 'no-store', signal: controller ? controller.signal : undefined })
     .then(function (response) { if (!response.ok) throw new Error('Photos unavailable'); return response.json(); })
     .then(function (result) {
       if (!result || !Array.isArray(result.photos)) return;
@@ -150,4 +178,11 @@
       });
     }).catch(function () { /* Original customer photos remain available. */ })
     .finally(function () { window.clearTimeout(catalogTimer); });
+  }
+  if (typeof window.IntersectionObserver === 'function') {
+    galleryObserver = new window.IntersectionObserver(function (entries) {
+      if (entries.some(function (entry) { return entry.isIntersecting; })) activateGallery();
+    }, { rootMargin: '300px 0px' });
+    galleryObserver.observe(gallery);
+  } else activateGallery();
 }());

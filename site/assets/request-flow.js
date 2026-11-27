@@ -322,4 +322,18 @@
     form.reset(); monthlyInterest = ''; removedCoupon = ''; setPending(false); clearFeedback(); refreshDateMinimum(); updateEstimate(); showStep(0, true);
   });
   refreshDateMinimum(); updateEstimate(); showStep(0, false);
+  // Service pages reuse this form, its service registry, and its offer rules.
+  // A deep link preselects the request only; it never submits customer details.
+  var requestParams = new URLSearchParams(window.location.search);
+  var linkedService = clean(requestParams.get('service'));
+  if (window.location.hash === '#request' && owns(services, linkedService)) {
+    var linkedTrigger = document.createElement('button');
+    linkedTrigger.setAttribute('data-request', linkedService);
+    var linkedCoupon = clean(requestParams.get('coupon')).toUpperCase();
+    if (couponsForService(linkedService).includes(linkedCoupon)) linkedTrigger.setAttribute('data-coupon', linkedCoupon);
+    requestAnimationFrame(function () {
+      openRequest(linkedTrigger);
+      opener = document.querySelector('.header-cta');
+    });
+  }
 }());

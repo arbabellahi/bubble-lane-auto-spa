@@ -5,6 +5,13 @@ import { createBooking, listBookings, rateLimit, sendPushToOwner, updateBooking 
 import { isPushConfigured, normalizePushSubscription } from "./push.ts";
 import { describePhoto, isPhotoDescriptionConfigured } from "./photo-descriptions.ts";
 
+// Only these public service pages use a friendly, extension-free URL.
+const PUBLIC_SERVICE_PAGES = new Set([
+  "/express-wash", "/inside-out-car-wash", "/auto-detailing", "/ceramic-coating",
+  "/window-tint", "/paint-protection-film", "/remote-starters", "/engine-wash",
+  "/memberships", "/dealers",
+]);
+
 const ADMIN_HEADERS = {
   "Content-Type":"text/html; charset=utf-8",
   "Cache-Control":"no-store",
@@ -120,6 +127,8 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
     }
     if (path.startsWith("/api/") || path.startsWith("/admin/")) throw new ApiError(404, "Page not found.");
     if (!["GET","HEAD"].includes(request.method)) throw new ApiError(405, "This method is not supported.");
+    const servicePath = path.replace(/\/$/, "");
+    if (PUBLIC_SERVICE_PAGES.has(servicePath)) return await assets(request, env, servicePath + "/index.html");
     return await assets(request, env, path === "/" ? "/index.html" : undefined);
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 503;

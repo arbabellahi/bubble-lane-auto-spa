@@ -392,6 +392,40 @@
   function jpegBlob(canvas, quality) {
     return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Couldn’t prepare this photo. Try a smaller JPEG image.')), 'image/jpeg', quality));
   }
+  function uploadImageBlob(canvas, type, quality) {
+    return new Promise((resolve, reject) => {
+      try {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Couldn’t prepare this photo. Choose a JPEG or WebP copy.')), type, quality);
+      } catch (error) { reject(error); }
+    });
+  }
+  async function optimizedUploadBlob(img, canvas) {
+    const byteLimit = Math.min(250000, maxUploadBytes());
+    let type = 'image/webp';
+    // Keep the entire photo and discard source metadata. Reduce resolution only
+    // when a detailed image cannot meet the budget at a useful quality level.
+    for (const longEdge of [1600, 1280, 1024, 800]) {
+      const scale = Math.min(1, longEdge / Math.max(img.naturalWidth, img.naturalHeight));
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Your browser couldn’t prepare this photo. Try a smaller image.');
+      context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(img, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.82, 0.74, 0.66, 0.58]) {
+        let blob;
+        try { blob = await uploadImageBlob(canvas, type, quality); }
+        catch (error) { if (type !== 'image/webp') throw error; type = 'image/jpeg'; }
+        // Browsers without WebP encoding commonly return a PNG instead.
+        if (!blob || (type === 'image/webp' && blob.type !== 'image/webp')) {
+          type = 'image/jpeg'; blob = await uploadImageBlob(canvas, type, quality);
+        }
+        if (blob.type !== type) throw new Error('Your browser couldn’t prepare a supported photo. Try a JPEG copy.');
+        if (blob.size <= byteLimit) return blob;
+      }
+    }
+    throw new Error('This photo couldn’t be reduced enough for the website. Choose a smaller copy.');
+  }
   function readyMessage() {
     if (state.preparing || state.describing || state.uploading) return;
     const ready = readyUploads().length;
@@ -403,7 +437,7 @@
   }
   async function descriptionImage(item) {
     if (item.descriptionFile) return item.descriptionFile;
-    // The prepared JPEG has no original EXIF. Send a smaller copy for descriptions.
+    // The prepared photo has no original EXIF. Send a smaller copy for descriptions.
     const img = await decodePhoto(item.file);
     const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
     const canvas = document.createElement('canvas');
@@ -492,18 +526,11 @@
           const img = await decodePhoto(original);
           if (!state.queue.includes(item)) continue;
           if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth * img.naturalHeight > 64000000) throw new Error('This photo is too large to prepare on your device. Choose a smaller copy.');
-          const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
           canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.naturalWidth * scale); canvas.height = Math.round(img.naturalHeight * scale);
-          const context = canvas.getContext('2d');
-          if (!context) throw new Error('Your browser couldn’t prepare this photo. Try a smaller image.');
-          context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(img, 0, 0, canvas.width, canvas.height);
-          let blob = await jpegBlob(canvas, 0.88);
-          if (blob.size > maxUploadBytes()) blob = await jpegBlob(canvas, 0.7);
+          const blob = await optimizedUploadBlob(img, canvas);
           if (!state.queue.includes(item)) continue;
-          if (blob.size > maxUploadBytes()) throw new Error('This photo is still larger than 8 MB. Choose a smaller copy.');
           const stem = original.name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]/gi, '-').slice(0, 65) || 'bubble-lane-photo';
-          item.file = new File([blob], stem + '.jpg', { type: 'image/jpeg' });
+          item.file = new File([blob], stem + (blob.type === 'image/webp' ? '.webp' : '.jpg'), { type: blob.type });
           item.url = URL.createObjectURL(blob); item.status = 'ready'; item.error = '';
         } catch (error) { if (state.queue.includes(item)) { item.status = 'invalid'; item.error = error.message; } }
         finally { if (canvas) { canvas.width = 1; canvas.height = 1; } item.original = null; }

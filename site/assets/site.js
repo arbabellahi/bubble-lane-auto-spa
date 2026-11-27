@@ -88,8 +88,13 @@
     var list = q('#package-inclusions'); list.replaceChildren(); data.includes.forEach(function (text) { var li = document.createElement('li'); li.textContent = text; list.append(li); });
     q('#vehicle-select').hidden = data.category !== 'full';
     q('#package-scope').textContent = data.category === 'full' ? 'Maintenance clean. Non-member size pricing.' : data.category === 'express' ? 'Exterior only. For interiors, choose Inside & out.' : 'By arrangement. Final price and time confirmed by our team.';
-    var choose = q('#choose-package'); choose.dataset.request = data.name; choose.replaceChildren(); var arrow = document.createElement('span'); arrow.innerHTML = '<svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg>'; arrow.setAttribute('aria-hidden','true'); choose.append(currentPackage === 'hand' ? 'Request a hand wash quote' : 'Request a booking', arrow);
+    var choose = q('#choose-package'); choose.dataset.request = data.name; choose.replaceChildren(); var arrow = document.createElement('span'); arrow.innerHTML = '<svg class="arrow-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg>'; arrow.setAttribute('aria-hidden','true'); choose.append(currentPackage === 'hand' ? 'Request a hand wash quote' : 'Request a time', arrow);
     if (window.BubbleLaneCareGuide) window.BubbleLaneCareGuide.update(currentPackage, data);
+    var tourPrice = q('#care-guide-price'), tourNote = q('#care-guide-price-note'), tourChoose = q('#tour-choose-package');
+    if (tourPrice) tourPrice.textContent = total === null ? 'By quote' : (data.from ? 'From ' : '') + money(total);
+    if (tourNote) tourNote.textContent = q('#price-description').textContent;
+    if (tourChoose) { tourChoose.dataset.selectService = currentPackage; tourChoose.textContent = 'Choose ' + data.name; }
+    document.dispatchEvent(new CustomEvent('bubblelane:package-selected', { detail: { key: currentPackage } }));
   }
   function selectCategory(button, focus) {
     currentCategory = button.dataset.category; currentPackage = categoryDefaults[currentCategory];
@@ -109,6 +114,11 @@
     });
   });
   if (vehicleSize) vehicleSize.addEventListener('change', function () { renderPackage(true); });
+  window.BubbleLanePackages = { select: function (key) {
+    var data = packages[key]; if (!data || currentPackage === key) return;
+    if (currentCategory !== data.category) selectCategory(q('[data-category="' + data.category + '"]'), false);
+    currentPackage = key; renderPackage(true);
+  } };
   if (q('#package-options')) renderPackage(true);
   var compareSelect = q('#compare-vehicle-size');
   if (compareSelect) compareSelect.addEventListener('change', function () { vehicleSize.value = compareSelect.value; renderPackage(true); });
@@ -116,6 +126,7 @@
     button.addEventListener('click', function (event) {
       event.preventDefault();
       var key = button.dataset.selectService, data = packages[key]; if (!data) return;
+      document.dispatchEvent(new CustomEvent('bubblelane:package-chosen', { detail: { key: key } }));
       selectCategory(q('[data-category="' + data.category + '"]'), false);
       currentPackage = key; renderPackage(true);
       var target = q('#menu-panel');
@@ -128,7 +139,7 @@
   });
 
   var views={front:{area:'Front interior',before:'assets/front-before.jpg',after:'assets/front-after.jpg',beforeAlt:'Driver seat and footwell before cleaning, with dirt and debris visible',afterAlt:'Driver area after cleaning, with vacuumed carpet and original seat',beforeSize:[1152,1536],afterSize:[1536,1152]},rear:{area:'Rear interior',before:'assets/rear-before.jpg',after:'assets/rear-after.jpg',beforeAlt:'Rear seat and rear footwell before cleaning, with dirt and debris visible',afterAlt:'Rear footwell after cleaning, photographed from a different angle between the seats',beforeSize:[1152,1536],afterSize:[1152,1536]}};
-  qa('[data-view]').forEach(function(button){button.addEventListener('click',function(){var data=views[button.dataset.view];if(!data)return;['before','after'].forEach(function(type){var img=q('#'+type+'-photo'),link=q('#'+type+'-photo-link');img.src=data[type];img.alt=data[type+'Alt'];img.width=data[type+'Size'][0];img.height=data[type+'Size'][1];link.href=data[type];link.setAttribute('aria-label','Open original '+data.area.toLowerCase()+' '+type+' photo');});qa('[data-photo-area]').forEach(function(el){el.textContent=data.area;});qa('[data-view]').forEach(function(el){var active=el===button;el.classList.toggle('active',active);el.setAttribute('aria-pressed',String(active));});});});
+  qa('[data-view]').forEach(function(button){button.addEventListener('click',function(){var data=views[button.dataset.view];if(!data)return;['before','after'].forEach(function(type){var img=q('#'+type+'-photo'),link=q('#'+type+'-photo-link');img.src=data[type].replace('.jpg','-1600.webp');img.srcset=data[type].replace('.jpg','-800.webp')+' '+(data[type+'Size'][0]>data[type+'Size'][1]?800:600)+'w, '+img.src+' '+data[type+'Size'][0]+'w';img.sizes='(max-width:640px) 45vw, 44vw';img.alt=data[type+'Alt'];img.width=data[type+'Size'][0];img.height=data[type+'Size'][1];link.href=data[type];link.setAttribute('aria-label','Open original '+data.area.toLowerCase()+' '+type+' photo');});qa('[data-photo-area]').forEach(function(el){el.textContent=data.area;});qa('[data-view]').forEach(function(el){var active=el===button;el.classList.toggle('active',active);el.setAttribute('aria-pressed',String(active));});});});
 
   var photoDialog=q('#photo-dialog'),opener,photoSavedOverflow='';
   function openDialog(dialog,trigger){if(!dialog||typeof dialog.showModal!=='function')return false;opener=trigger||document.activeElement;photoSavedOverflow=document.body.style.overflow;dialog.showModal();document.body.style.overflow='hidden';return true;}
