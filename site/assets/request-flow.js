@@ -248,7 +248,7 @@
     write('#request-coupon-label', isMonthly ? 'New-member offer' : 'First wash or detail offer');
     write('#request-coupon-help', isMonthly ? 'BUBBLE20 takes 20% off your first month. The regular monthly rate applies afterward. Eligibility and activation are confirmed at the spa.' : 'BUBBLE10 takes 10% off your first Express, Silver, Gold or Diamond wash, or Full Detail. Excludes hand washes, add-ons and other offers. Eligibility is confirmed at the spa.');
     var quote = getQuote(serviceSelect.value, sizeSelect ? sizeSelect.value : '0', couponInput ? couponInput.value : '');
-    write('#request-estimate-price', quote.display); write('#request-estimate-label', quote.qualifier); write('#request-estimate-scope', quote.scope);
+    write('#request-estimate-price', quote.display); write('#request-estimate-label', quote.qualifier); write('#request-estimate-scope', quote.service === 'Engine Wash' ? 'Quoted separately and performed at the vehicle owner’s risk.' : quote.scope);
     var offerSummary = quote.discount ? quote.coupon + (isMonthly ? ' · 20% off your first month' : ' · 10% off your first wash or detail') : removedCoupon ? removedCoupon + ' was removed after the service changed. ' + (quote.amount === null ? '' : 'The regular price is shown. ') + (eligibleCoupons.length ? 'Select an eligible offer above if you qualify.' : '') : '';
     writeOptional('#request-offer-summary', quote.couponError || offerSummary);
     writeOptional('#request-renewal-summary', quote.renewalDisplay);
@@ -406,7 +406,9 @@
   // A deep link preselects the request only; it never submits customer details.
   var requestParams = new URLSearchParams(window.location.search);
   var linkedService = clean(requestParams.get('service'));
-  if (window.location.hash === '#request' && owns(services, linkedService)) {
+  if (window.location.hash === '#request' && owns(services, linkedService) && services[linkedService].kind === 'express') {
+    window.location.replace('/#visit');
+  } else if (window.location.hash === '#request' && owns(services, linkedService)) {
     var linkedTrigger = document.createElement('button');
     linkedTrigger.setAttribute('data-request', linkedService);
     var linkedCoupon = clean(requestParams.get('coupon')).toUpperCase();

@@ -13,7 +13,10 @@ const wordmarkURL=assetURL('bubble-lane-original-wordmark.webp');
 const logoURL=assetURL('bubble-lane-original-sign.webp');
 // The same page can be inspected in its lightweight renderer without changing
 // anyone's saved preferences: append ?scene=svg. Canonical content is unchanged.
-const requestedSVG=new URL(window.location&&window.location.href||scriptURL).searchParams.get('scene')==='svg';
+const scenePreference=new URL(window.location&&window.location.href||scriptURL).searchParams.get('scene');
+// The SVG has the approved storefront and land geometry. Keep one visual
+// throughout the public journey until the WebGL artwork matches it.
+const requestedSVG=scenePreference==='svg';
 const TAU=Math.PI*2,ANG={arrival:-.75,express:0,full:1.25,detail:2.45,passes:3.55,visit:-.75};
 const clamp=n=>Math.max(0,Math.min(1,n));
 const ease=n=>{const p=clamp(n);return p*p*(3-2*p);};
@@ -24,13 +27,14 @@ const lerp=(a,b,p)=>a+(b-a)*p;
 const FOLLOW_TIME=.13;
 const chapters={
   road:{at:.03,heading:'Life gets messy.',description:'Exterior washes, interior cleaning by our team, and full detailing.',price:'Washes from $9.99',request:'Not sure yet'},
-  wash:{at:.265,heading:'Bring on the bubbles.',description:'An exterior wash. You stay in the car.',price:'From $9.99',request:'Basic Express'},
+  wash:{at:.265,heading:'Bring on the bubbles.',description:'Stay in your car. No appointment needed.',price:'From $9.99',request:'Basic Express'},
   interior:{at:.53,heading:'We vacuum. You relax.',description:'Cabin care, done by our team.',price:'From $34.99',request:'Silver'},
   detail:{at:.745,heading:'Care in every corner.',description:'Full detail by appointment. Hand wash by quote.',price:'Full detail from $249.99',request:'Full Detail'},
   finish:{at:.96,heading:'Keep that clean feeling.',description:'20% off your first membership month.',price:'Monthly from $19.99',request:'Basic Monthly',coupon:'BUBBLE20'}
 };
 const stepButtons=Array.from(root.querySelectorAll('[data-journey-step]'));
 const action=root.querySelector('#planet-stop-action'),book=root.querySelector('#journey-book');
+const washVisit=root.querySelector('#journey-wash-visit');
 const fallbackWorld=root.querySelector('#planet-fallback-world');
 const fallbackWheels=Array.from(root.querySelectorAll('.journey-wheel')).map(element=>({element,base:element.getAttribute('transform')||''}));
 const progressElement=root.querySelector('#journey-progress');
@@ -95,7 +99,8 @@ function paintState(){
    // The service/location line and price shortcut stay fixed while the story changes.
    setText('#showcase-heading',chapter.heading);setText('#planet-stop-description',chapter.description);setText('#planet-stop-price',chapter.price);
    setText('#journey-step-label',{road:'On the road',wash:'Tunnel wash',interior:'Inside & out',detail:'Hand care',finish:'Fresh again'}[phase]);
-   if(book){book.toggleAttribute('data-request-generic',phase==='road');book.dataset.request=chapter.request;if(chapter.coupon)book.dataset.coupon=chapter.coupon;else delete book.dataset.coupon;book.textContent=phase==='road'?'Help me choose':phase==='finish'?'Request this pass':'Request a time';}
+   if(washVisit)washVisit.hidden=phase!=='wash';
+   if(book){book.hidden=phase==='wash';book.toggleAttribute('data-request-generic',phase==='road');book.dataset.request=chapter.request;if(chapter.coupon)book.dataset.coupon=chapter.coupon;else delete book.dataset.coupon;book.textContent=phase==='road'?'Help me choose':phase==='finish'?'Request this pass':'Request a time';}
    stepButtons.forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.journeyStep===phase));if(button.dataset.journeyStep===phase)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
  }
  if(painted.treatment!==state.treatment){painted.treatment=state.treatment;root.dataset.planetTreatment=state.treatment;root.dataset.planetPhase=state.treatment==='idle'?'idle':'care';root.classList.toggle('planet-fallback-washing',state.treatment==='wash');}
@@ -198,7 +203,7 @@ function frame(now){
  if(now-last<interval-.5){frameID=requestAnimationFrame(frame);return;}
  const dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;elapsed+=dt;
  const delta=updateState(dt);draw(dt,delta);
- if(animationsAllowed())frameID=requestAnimationFrame(frame);
+ if(animationsAllowed()&&(!sceneSuspended||Math.abs(targetProgress-visualProgress)>.0001))frameID=requestAnimationFrame(frame);
 }
 function buildScene(){
   const R=5,planetRadius=4.5,roadInner=planetRadius+.06,roadOuter=R+.055,roadFaceZ=.63,heroScale=1.35;
@@ -488,18 +493,22 @@ function buildScene(){
 function initializeThree(){
  if(!window.THREE){failScene('asset-load',new Error('The 3D engine was not available after loading.'),'engine');syncLoop();return;}THREE=window.THREE;
  root.dataset.sceneState='initializing';sceneGeneration++;
- try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'});renderer.outputEncoding=THREE.sRGBEncoding;buildScene();sceneSuspended=false;root.classList.remove('planet-unavailable');root.classList.add('planet-ready');root.dataset.sceneRenderer='webgl';root.dataset.sceneState='ready';root.removeAttribute('aria-busy');draw(0,0);}catch(error){failScene('initialization',error,'initialize');}
+ try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'});renderer.outputEncoding=THREE.sRGBEncoding;buildScene();renderScene(0,0,elapsed,state);sceneSuspended=false;root.classList.remove('planet-unavailable');root.classList.add('planet-ready');root.dataset.sceneRenderer='webgl';root.dataset.sceneState='ready';root.removeAttribute('aria-busy');}catch(error){failScene('initialization',error,'initialize');}
  syncLoop();
+}
+function loadPreferredScene(){
+ if(scenePreference==='webgl'&&!reduce&&!window.navigator?.connection?.saveData)loadScene();
+ else{root.dataset.sceneState='illustration';root.dataset.sceneRenderer='svg';if(requestedSVG)root.dataset.sceneReason='requested-svg';}
 }
 function loadScene(){if(loadStarted)return;loadStarted=true;if(requestedSVG){root.dataset.sceneState='illustration';root.dataset.sceneReason='requested-svg';showFallback();return;}root.dataset.sceneState='loading';if(window.THREE){initializeThree();return;}const script=document.createElement('script');script.src=vendorURL;script.async=true;script.onload=initializeThree;script.onerror=()=>{failScene('asset-load',new Error('The 3D engine could not be loaded.'),'engine');syncLoop();};document.head.append(script);}
 canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();if(!renderer)return;failScene('context-loss',null,restoreAttempts>=MAX_CONTEXT_RESTORES?'recovery-limit':'graphics-context');syncLoop();});
 canvas.addEventListener('webglcontextrestored',restoreContext);
-if('IntersectionObserver'in window){new IntersectionObserver(entries=>{entries.forEach(entry=>{inView=entry.isIntersecting;root.classList.toggle('motion-region-active',inView);if(inView)loadScene();syncLoop();});},{rootMargin:'100px 0px',threshold:0}).observe(root);}else{inView=true;root.classList.add('motion-region-active');loadScene();}
+if('IntersectionObserver'in window){new IntersectionObserver(entries=>{entries.forEach(entry=>{inView=entry.isIntersecting;root.classList.toggle('motion-region-active',inView);if(inView)loadPreferredScene();syncLoop();});},{rootMargin:'100px 0px',threshold:0}).observe(root);}else{inView=true;root.classList.add('motion-region-active');loadPreferredScene();}
 function resize(){resizeDirty=true;onScroll();}
 if('ResizeObserver'in window)new ResizeObserver(resize).observe(stageHost);
 window.addEventListener('resize',resize,{passive:true});document.addEventListener('visibilitychange',syncLoop);
 window.addEventListener('pagehide',()=>{pageActive=false;syncLoop();});window.addEventListener('pageshow',()=>{pageActive=true;onScroll();syncLoop();});
 reduceQuery.addEventListener('change',()=>{reduce=reduceQuery.matches;onScroll();syncLoop();});
 if('MutationObserver'in window){const observer=new MutationObserver(syncLoop);observer.observe(document.body,{attributes:true,attributeFilter:['class']});observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});document.querySelectorAll('dialog').forEach(dialog=>observer.observe(dialog,{attributes:true,attributeFilter:['open']}));}
-onScroll();updateState(0,true);paintState();
+readScroll();updateState(0,true);paintState();
 }());

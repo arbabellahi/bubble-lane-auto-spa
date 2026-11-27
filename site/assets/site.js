@@ -82,8 +82,11 @@
     q('#price-description').textContent = data.category === 'full' ? (vehicleSize.value === '0' ? 'sedan' : vehicleSize.value === '499' ? 'SUV / crossover' : '3-row / pickup / van') + ' · per visit' : data.category === 'express' ? 'exterior · per visit' : data.from ? 'by appointment' : 'quoted for your vehicle';
     var list = q('#package-inclusions'); list.replaceChildren(); data.includes.forEach(function (text) { var li = document.createElement('li'); li.textContent = text; list.append(li); });
     q('#vehicle-select').hidden = data.category !== 'full';
-    q('#package-scope').textContent = data.category === 'full' ? 'Maintenance clean. Non-member size pricing.' : data.category === 'express' ? 'Exterior only. For interiors, choose Inside & out.' : 'By arrangement. Final price and time confirmed by our team.';
-    var choose = q('#choose-package'); choose.dataset.request = data.name; choose.textContent = currentPackage === 'hand' ? 'Request a hand wash quote' : 'Request ' + data.name;
+    q('#package-scope').textContent = data.category === 'full' ? 'Maintenance clean. Non-member size pricing.' : data.category === 'express' ? 'Drive in during opening hours. No appointment needed.' : 'By arrangement. Final price and time confirmed by our team.';
+    var choose = q('#choose-package');
+    choose.hidden = data.category === 'express';
+    q('#express-package-visit').hidden = !choose.hidden;
+    choose.dataset.request = data.name; choose.textContent = currentPackage === 'hand' ? 'Request a hand wash quote' : 'Request ' + data.name;
     if (window.BubbleLaneCareGuide) window.BubbleLaneCareGuide.update(currentPackage, data);
     var tourPrice = q('#care-guide-price'), tourNote = q('#care-guide-price-note'), tourChoose = q('#tour-choose-package');
     if (tourPrice) tourPrice.textContent = total === null ? 'By quote' : (data.from ? 'From ' : '') + money(total);

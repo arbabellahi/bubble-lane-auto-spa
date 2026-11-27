@@ -36,8 +36,11 @@
     root.querySelector('#offer-regular-price').textContent = (starting ? 'From ' : '') + money(quote.regularAmount);
     root.querySelector('#offer-price').textContent = (starting ? 'From ' : '') + money(quote.amount);
     root.querySelector('#offer-savings').textContent = 'Save ' + money(quote.discount) + (starting ? ' on base price' : '');
-    root.querySelector('#offer-vehicle-note').textContent = starting ? 'Starting-price example. Your final detailing scope and price are agreed before work.' : quote.kind === 'express' ? 'Exterior wash. No full-service vehicle-size supplement.' : 'Sedan example. The booking form adjusts for your vehicle size.';
-    root.querySelector('#use-first-visit-offer').setAttribute('data-request', quote.service);
+    root.querySelector('#offer-vehicle-note').textContent = starting ? 'Starting-price example. Your final detailing scope and price are agreed before work.' : quote.kind === 'express' ? 'Drive in during opening hours and mention BUBBLE10 before service.' : 'Sedan example. The booking form adjusts for your vehicle size.';
+    var request = root.querySelector('#use-first-visit-offer');
+    request.setAttribute('data-request', quote.service);
+    request.hidden = quote.kind === 'express';
+    root.querySelector('#visit-first-visit-offer').hidden = !request.hidden;
   }
   planButtons.forEach(function (button) { button.addEventListener('click', function () { selectedPlan = button.dataset.monthlyPlan; updatePlan(); }); });
   offerService.addEventListener('change', updateOffer);
