@@ -10,7 +10,7 @@
     'Monthly passes': { price: null, kind: 'inquiry' }, 'Dealer / fleet care': { price: null, kind: 'inquiry' }, 'Not sure yet': { price: null, kind: 'help' }
   };
   var sizes = { '0': { label: 'Sedan', supplement: 0 }, '499': { label: 'SUV / crossover', supplement: 499 }, '999': { label: '3-row / pickup / van', supplement: 999 } };
-  var windows = { flexible: 'Flexible', morning: '10am–12pm', afternoon: '12pm–3pm', late: '3pm–6pm' };
+  var windows = { flexible: 'Flexible', morning: '9am–12pm', afternoon: '12pm–3pm', late: '3pm–5pm' };
   function owns(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
   function clean(value) { return String(value == null ? '' : value).trim(); }
   function money(cents) { return '$' + (cents / 100).toFixed(2); }

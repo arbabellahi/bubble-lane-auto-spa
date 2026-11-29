@@ -22,7 +22,7 @@ The earlier separate service finder, long introduction, detail feature, monthly 
 | Address | 731 Addison Road, Addison, IL 60101 |
 | Telephone | (224) 323-6938 |
 | Email | info@bubblelaneautospa.com |
-| Regular hours | Monday and Wednesday–Sunday, 10am–6pm; Tuesday closed |
+| Regular hours | Monday and Wednesday–Sunday, 9am–5pm; Tuesday closed |
 | Business domain | https://bubblelaneautospa.com — connected, with www and HTTPS active |
 
 | Service | Menu price | Scope summary |

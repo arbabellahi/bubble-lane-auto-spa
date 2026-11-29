@@ -15,7 +15,7 @@ const SERVICES: Record<string, { price: number | null; kind: string; plan?: "ext
   "Not sure yet":{price:null,kind:"help"},
 };
 const SIZES: Record<string, string> = {"0":"Sedan","499":"SUV / crossover","999":"3-row / pickup / van"};
-const WINDOWS: Record<string, string> = {flexible:"Flexible",morning:"10am–12pm",afternoon:"12pm–3pm",late:"3pm–6pm"};
+const WINDOWS: Record<string, string> = {flexible:"Flexible",morning:"9am–12pm",afternoon:"12pm–3pm",late:"3pm–5pm"};
 const owns = (object: object, key: string) => Object.prototype.hasOwnProperty.call(object, key);
 const money = (cents: number) => "$" + (cents / 100).toFixed(2);
 export function chicagoDay(now = new Date()) {
@@ -165,9 +165,18 @@ export async function createBooking(request: Request, env: Env, ctx: {waitUntil(
   sameOrigin(request);
   const booking = validateBooking(await readJSON(request));
   const fingerprint = await sha256(JSON.stringify(booking));
+  // Pre-change requests were fingerprinted with the previous display hours.
+  async function matchesStoredFingerprint(stored: string) {
+    if (stored === fingerprint) return true;
+    const previousWindow = booking.preferredTime === WINDOWS.morning + " (Chicago time)" ? "10am–12pm"
+      : booking.preferredTime === WINDOWS.late + " (Chicago time)" ? "3pm–6pm" : null;
+    return previousWindow !== null && stored === await sha256(JSON.stringify({
+      ...booking, preferredTime:previousWindow + " (Chicago time)",
+    }));
+  }
   const existing = await env.DB.prepare("SELECT fingerprint FROM bookings WHERE id = ?").bind(booking.id).first<{fingerprint:string}>();
   if (existing) {
-    if (existing.fingerprint !== fingerprint) throw new ApiError(409, "This reference already belongs to another request. Reload the form.");
+    if (!await matchesStoredFingerprint(existing.fingerprint)) throw new ApiError(409, "This reference already belongs to another request. Reload the form.");
     return json({success:true,reference:booking.id,message:"Request saved. Our team will confirm your visit."});
   }
   const client = request.headers.get("CF-Connecting-IP");
@@ -180,7 +189,7 @@ export async function createBooking(request: Request, env: Env, ctx: {waitUntil(
       env.BOOKING_EMAIL_MODE === "gmail_reconciliation" ? "queued_gmail" : "pending").run();
   if (!result.meta.changes) {
     const concurrent = await env.DB.prepare("SELECT fingerprint FROM bookings WHERE id = ?").bind(booking.id).first<{fingerprint:string}>();
-    if (concurrent?.fingerprint !== fingerprint) throw new ApiError(409, "This reference already belongs to another request. Reload the form.");
+    if (!concurrent || !await matchesStoredFingerprint(concurrent.fingerprint)) throw new ApiError(409, "This reference already belongs to another request. Reload the form.");
   } else {
     // Only a newly persisted request counts. Safe retries and rejected forms do not.
     ctx.waitUntil(incrementMetric(env, "request_success", "/").catch(() => {
