@@ -8,7 +8,7 @@
     photoDrafts: new Map(), photoExpanded: new Set(), bookingExpanded: new Set(),
     queue: [], preparing: false, uploading: false, uploadProgress: '',
     describing: false, descriptionProgress: '', autoDescriptions: true, optimizing: false,
-    activeTab: 'photos', deleteId: null, alertBusy: false, subscribed: false,
+    activeTab: 'bookings', deleteId: null, alertBusy: false, subscribed: false,
     subscription: null, registration: null, installPrompt: null, toastTimer: null
   };
   const statusLabels = { new: 'New request', contacted: 'Contacted', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
@@ -106,7 +106,7 @@
     } finally { window.clearTimeout(timer); }
   }
   function switchTab(name, focus = false) {
-    if (!['photos', 'bookings', 'alerts'].includes(name)) name = 'photos';
+    if (!['photos', 'bookings', 'alerts'].includes(name)) name = 'bookings';
     state.activeTab = name;
     for (const tab of document.querySelectorAll('[data-tab]')) {
       const selected = tab.dataset.tab === name;
@@ -708,7 +708,7 @@
       card.dataset.bookingId = id;
       const main = node('div', 'booking-card-main');
       const top = node('div', 'booking-card-top'); const person = node('div', 'booking-person');
-      person.append(node('h3', '', booking.name || 'Customer'), node('p', 'booking-created', 'Received ' + createdDate(booking.createdAt)));
+      person.append(node('h3', '', booking.name || 'Customer'), node('p', 'booking-created', 'Received ' + createdDate(booking.createdAt) + ' · ' + id));
       top.append(person, node('span', 'status-chip status-' + status, statusLabels[status])); main.append(top);
       const facts = node('dl', 'booking-facts');
       facts.append(fact('Service', booking.service, booking.menuEstimate), fact('Requested visit', preferredDate(booking.preferredDate), booking.preferredTime || 'Flexible time'), fact('Vehicle', booking.vehicle, booking.vehicleSize));

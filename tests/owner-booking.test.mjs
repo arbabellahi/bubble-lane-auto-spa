@@ -1012,3 +1012,8 @@ test('overlong photo captions and descriptions are rejected without creating or 
     assert.deepEqual(Buffer.from(f.objects.get(before.object_key)), queueImage);
   }
 });
+
+test('customer date validation uses the same one-year limit as the server', () => {
+  assert.equal(bookingClient.exports.validatePreferredDate('2027-11-28', '2026-11-28'), '');
+  assert.match(bookingClient.exports.validatePreferredDate('2027-11-29', '2026-11-28'), /within the next year/);
+});

@@ -83,6 +83,9 @@
     if (day.getUTCFullYear() !== parts[0] || day.getUTCMonth() !== parts[1] - 1 || day.getUTCDate() !== parts[2]) return 'Choose a valid date.';
     if (value < (today || chicagoDay())) return 'Choose today or a future date.';
     if (day.getUTCDay() === 2) return 'We’re closed Tuesdays. Choose Monday or Wednesday–Sunday.';
+    var latest = new Date((today || chicagoDay()) + 'T12:00:00Z');
+    latest.setUTCFullYear(latest.getUTCFullYear() + 1);
+    if (day > latest) return 'Choose a date within the next year.';
     return '';
   }
   function readableDate(value) {
@@ -129,6 +132,7 @@
       });
       var result;
       try { result = await response.json(); } catch (error) { throw submissionError('invalid-response'); }
+      if (response.status === 429) throw submissionError('rate-limited');
       var state = providerState(response.ok, result);
       if (state !== 'accepted') throw submissionError(state);
       // A generic success flag is not proof that this request was saved. The
@@ -153,6 +157,7 @@
   var deliberateSelection = null;
   function rememberSelection(service, size, coupon) {
     service = serviceName(service);
+    if (services[service].kind === 'express') service = 'Not sure yet';
     deliberateSelection = { service: service, size: owns(sizes, String(size)) ? String(size) : '0', coupon: couponsForService(service).includes(clean(coupon).toUpperCase()) ? clean(coupon).toUpperCase() : '' };
     Array.from(document.querySelectorAll('[data-request-generic]')).forEach(function (button) {
       button.textContent = service === 'Not sure yet' ? 'Help me choose' : 'Request a time';
@@ -311,7 +316,13 @@
     writeOptional('#booking-success-renewal', quote.renewalDisplay);
     if (focus && dialog.open) { var heading = dialog.querySelector('#booking-success-heading'); if (heading) heading.focus({ preventScroll: true }); dialog.scrollTop = 0; }
   }
-  function refreshDateMinimum() { if (dateInput) dateInput.min = chicagoDay(); }
+  function refreshDateMinimum() {
+    if (!dateInput) return;
+    dateInput.min = chicagoDay();
+    var latest = new Date(dateInput.min + 'T12:00:00Z');
+    latest.setUTCFullYear(latest.getUTCFullYear() + 1);
+    dateInput.max = latest.toISOString().slice(0, 10);
+  }
   function validateStep(index) {
     var step = steps[index]; if (!step) return true;
     refreshDateMinimum();
@@ -392,6 +403,7 @@
     } catch (error) {
       submissionState = 'error'; setPending(false);
       var message = error.code === 'activation-required' ? 'Online requests are temporarily unavailable. Please call (224) 323-6938 to arrange your visit.' : error.code === 'timeout' || error.code === 'network' || error.code === 'invalid-response' ? 'We couldn’t confirm whether your request arrived. Please call (224) 323-6938 before sending again so we can check for duplicates.' : 'Your request could not be confirmed. Your details are still here. Please try again or call (224) 323-6938.';
+      if (error.code === 'rate-limited') message = 'Too many requests were sent recently. Please call (224) 323-6938 or try again in an hour.';
       feedback(message + ' Reference: ' + requestReference + '.', true);
       if (dialog.open && status) { status.focus({ preventScroll: true }); status.scrollIntoView({ block: 'nearest', behavior: 'auto' }); }
     }
