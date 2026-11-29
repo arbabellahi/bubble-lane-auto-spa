@@ -309,7 +309,7 @@
     write('#booking-success-service', quote.service + ' · ' + quote.display);
     write('#booking-success-vehicle', acceptedData.service === 'Dealer / fleet care' ? (acceptedData.vehicle_volume || 'Fleet inquiry') : acceptedData.vehicle + ' · ' + quote.sizeLabel);
     writeOptional('#booking-success-business', acceptedData.business_name || '');
-    write('#booking-success-time', readableDate(acceptedData.date) + ' · ' + timeWindow(acceptedData.window) + ' (Chicago time)');
+    write('#booking-success-time', [acceptedData.date && readableDate(acceptedData.date), timeWindow(acceptedData.window)].filter(Boolean).join(' · ') + ' (Chicago time)');
     var successOffer = quote.discount ? quote.coupon + ' included in your request: ' + (quote.kind === 'monthly' ? '20% off your first membership month.' : '10% off your first wash or detail. Staff confirms first-visit eligibility at the spa.') : '';
     if (quote.kind === 'monthly') successOffer += (successOffer ? ' ' : '') + quote.planTerms + ' ' + (quote.sizeQualification ? quote.sizeQualification + ' ' : '') + 'Your membership is not activated yet. Eligibility, activation and payment are confirmed at the spa.';
     writeOptional('#booking-success-offer', successOffer);
