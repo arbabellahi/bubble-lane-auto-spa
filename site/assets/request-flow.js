@@ -4,6 +4,8 @@
     'Basic Express': { price: 999, kind: 'express' }, 'Ultimate Express': { price: 1999, kind: 'express' },
     'Silver': { price: 3499, kind: 'full' }, 'Gold': { price: 4999, kind: 'full' }, 'Diamond': { price: 6999, kind: 'full' },
     'Full Detail': { price: 24999, kind: 'detail' }, 'Hand Wash': { price: null, kind: 'quote' },
+    'Mini Headlight Polish': { price: 4999, kind: 'headlights', scope: 'Exterior polish for light haze. No UV coating is included.' },
+    'Regular Headlight Restoration': { price: 5999, kind: 'headlights', scope: 'Exterior sanding and polishing for heavier haze. No UV coating is included.' },
     'Basic Monthly': { price: 1999, kind: 'monthly', category: 'exterior' }, 'Ultimate Monthly': { price: 3499, kind: 'monthly', category: 'exterior' },
     'Silver Monthly': { price: 8999, kind: 'monthly', category: 'inside-out' }, 'Gold Monthly': { price: 12999, kind: 'monthly', category: 'inside-out' }, 'Diamond Monthly': { price: 17999, kind: 'monthly', category: 'inside-out' },
     'Window Tint': { price: null, kind: 'inquiry' }, 'Ceramic Coating': { price: null, kind: 'inquiry' }, 'Paint Protection Film': { price: null, kind: 'inquiry' }, 'Remote Starter': { price: null, kind: 'inquiry' }, 'Engine Wash': { price: null, kind: 'inquiry' },
@@ -44,6 +46,10 @@
     } else if (data.kind === 'express') {
       qualifier = 'Exterior wash · per visit'; summary = 'Menu price: ' + money(amount) + ' per visit';
       scope = 'Exterior service. Inside & out care is a separate package.';
+    } else if (data.kind === 'headlights') {
+      qualifier = 'Both front headlights';
+      summary = name + ': ' + money(amount) + ' for the pair';
+      scope = data.scope;
     } else if (data.kind === 'detail') {
       qualifier = 'Starting price · by appointment'; summary = 'Full Detail starting price: from ' + money(amount);
       scope = 'Final price and scope depend on your vehicle and condition.';

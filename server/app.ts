@@ -10,7 +10,7 @@ import { describePhoto, isPhotoDescriptionConfigured } from "./photo-description
 const PUBLIC_SERVICE_PAGES = new Set([
   "/express-wash", "/inside-out-car-wash", "/auto-detailing", "/ceramic-coating",
   "/window-tint", "/paint-protection-film", "/remote-starters", "/engine-wash",
-  "/memberships", "/dealers",
+  "/memberships", "/dealers", "/headlight-restoration",
 ]);
 
 const ADMIN_HEADERS = {

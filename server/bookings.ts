@@ -12,6 +12,8 @@ const SERVICES: Record<string, { price: number | null; kind: string; plan?: "ext
   "Window Tint":{price:null,kind:"inquiry"}, "Ceramic Coating":{price:null,kind:"inquiry"},
   "Paint Protection Film":{price:null,kind:"inquiry"}, "Remote Starter":{price:null,kind:"inquiry"},
   "Engine Wash":{price:null,kind:"inquiry"},
+  "Mini Headlight Polish": {price:4999,kind:"headlights"},
+  "Regular Headlight Restoration": {price:5999,kind:"headlights"},
   "Not sure yet":{price:null,kind:"help"},
 };
 const SIZES: Record<string, string> = {"0":"Sedan","499":"SUV / crossover","999":"3-row / pickup / van"};
@@ -58,6 +60,7 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
       service === "Dealer / fleet care" ? "Business care inquiry" : definition.kind === "help" ? "We’ll help you choose" : "Appointment care inquiry"
     : (startingPrice ? "From " : "") + money(price) + (definition.kind === "monthly" ? "/month" : "");
   let notes = textField(data, "notes", 2000);
+  if (definition.kind === "headlights") menuEstimate += " for both headlights";
   if (isDealer) {
     const fields: Array<[string, string, number]> = [
       ["business_name", "Business", 160], ["vehicle_volume", "Vehicle volume", 120],
@@ -138,7 +141,7 @@ export async function rateLimit(env: Env, key: string, maximum: number, seconds:
 }
 const METRIC_PAGES = new Set([
   "/", "/express-wash/", "/inside-out-car-wash/", "/auto-detailing/", "/memberships/",
-  "/ceramic-coating/", "/window-tint/", "/paint-protection-film/", "/remote-starters/", "/engine-wash/", "/dealers/", "/privacy/",
+  "/ceramic-coating/", "/window-tint/", "/paint-protection-film/", "/remote-starters/", "/engine-wash/", "/headlight-restoration/", "/dealers/", "/privacy/",
 ]);
 function metricPage(value: unknown) {
   // Store a known page path only. Never persist query strings or customer input.

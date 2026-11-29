@@ -144,6 +144,24 @@ function booking(overrides = {}) {
 }
 
 const dollars = cents => '$' + (cents / 100).toFixed(2);
+test('headlight package links, form prices and stored estimates agree for both lenses', () => {
+  const page = readFileSync(new URL('../site/headlight-restoration/index.html', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  for (const [service, amount] of [['Mini Headlight Polish', 4999], ['Regular Headlight Restoration', 5999]]) {
+    assert.ok(page.includes('/?service=' + encodeURIComponent(service) + '#request'));
+    assert.ok(home.includes('<option value="' + service + '">'));
+    for (const size of ['0', '499', '999']) {
+      assert.equal(getQuote(service, size).amount, amount);
+      assert.equal(getQuote(service, size).qualifier, 'Both front headlights');
+      const input = booking({service, size, menu_estimate:'$0.00'});
+      assert.equal(validateBooking(input).menuEstimate, dollars(amount) + ' for both headlights');
+      for (const coupon of ['BUBBLE10','BUBBLE20']) {
+        assert.ok(getQuote(service, size, coupon).couponError);
+        assert.throws(() => validateBooking({...input, coupon}), error => error.status === 400);
+      }
+    }
+  }
+});
 // Fixed cent values cover all eligible services and vehicle sizes; totals are not derived from application helpers.
 const singleVisitOfferCases = [
   ['Basic Express', '0', 999, 100, 899],

@@ -1,0 +1,10 @@
+.headlight-intro { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: clamp(1.5rem, 4vw, 4rem); }
+.headlight-start { font-size: 1.1rem; margin: 0 0 1.4rem; }
+.headlight-start strong { font-size: 1.6em; }
+.headlight-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; scroll-margin-top: 6rem; }
+.headlight-pair figure { margin: 0; border-radius: .85rem; overflow: hidden; background: #071d36; color: #f4faff; }
+.headlight-pair img { display: block; width: 100%; height: auto; }
+.headlight-pair figcaption { padding: .5rem .8rem; font-size: 1rem; font-weight: 700; }
+#options { scroll-margin-top: 6rem; }
+#options .price-card > p:not(.card-price) { color: var(--muted); line-height: 1.65; margin: 0 0 1.5rem; }
+@media (max-width: 800px) { .headlight-intro { grid-template-columns: minmax(0, 1fr); } }
