@@ -160,8 +160,8 @@
     if (services[service].kind === 'express') service = 'Not sure yet';
     deliberateSelection = { service: service, size: owns(sizes, String(size)) ? String(size) : '0', coupon: couponsForService(service).includes(clean(coupon).toUpperCase()) ? clean(coupon).toUpperCase() : '' };
     Array.from(document.querySelectorAll('[data-request-generic]')).forEach(function (button) {
-      button.textContent = service === 'Not sure yet' ? 'Help me choose' : 'Request a time';
-      button.setAttribute('aria-label', service === 'Not sure yet' ? 'Help me choose a service' : 'Request ' + service);
+      button.textContent = 'Request a time';
+      button.setAttribute('aria-label', service === 'Not sure yet' ? 'Request a time' : 'Request ' + service);
     });
     document.dispatchEvent(new CustomEvent('bubblelane:selection-changed', { detail: { service: service } }));
   }
@@ -267,7 +267,7 @@
     var data = collect(), quote = getQuote(data.service, data.size, data.coupon), validDate = !validatePreferredDate(data.date, chicagoDay());
     write('#booking-review-service', quote.service); write('#booking-review-vehicle', data.service === 'Dealer / fleet care' ? (data.vehicle_volume || 'Fleet inquiry') : (data.vehicle ? data.vehicle + ' · ' : '') + quote.sizeLabel);
     writeOptional('#booking-review-business', data.business_name || '');
-    write('#booking-review-time', (validDate ? readableDate(data.date) : 'Choose a valid date') + ' · ' + timeWindow(data.window));
+    write('#booking-review-time', [data.date && (validDate ? readableDate(data.date) : 'Choose a valid date'), timeWindow(data.window)].filter(Boolean).join(' · '));
     var qualifier = quote.kind === 'monthly' ? (quote.discount ? 'BUBBLE20 · first-month offer. ' : '') + quote.planTerms + ' ' + (quote.sizeQualification ? quote.sizeQualification + ' ' : '') + 'Activation and payment at the spa.' : quote.discount ? quote.coupon + ' · 10% off your first wash or detail · eligibility confirmed at the spa' : quote.kind === 'full' ? 'Non-member estimate · additional care priced separately' : quote.qualifier;
     write('#booking-review-price', quote.display); write('#booking-review-qualifier', qualifier);
     writeOptional('#booking-review-renewal', quote.renewalDisplay);
@@ -383,7 +383,16 @@
   if (sizeSelect) sizeSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); rememberFormSelection(); });
   if (couponInput) couponInput.addEventListener('change', function () { removedCoupon = ''; clearFeedback(); updateEstimate(); rememberFormSelection(); });
   form.addEventListener('input', function (event) { if (event.target && typeof event.target.setCustomValidity === 'function') event.target.setCustomValidity(''); clearFeedback(); if (currentStep === steps.length - 1) updateReview(); });
-  if (dateInput) dateInput.addEventListener('change', function () { dateInput.setCustomValidity(validatePreferredDate(dateInput.value, chicagoDay())); updateReview(); });
+  function updateDateFeedback() {
+    var message = validatePreferredDate(dateInput.value, chicagoDay());
+    dateInput.setCustomValidity(message);
+    dateInput.setAttribute('aria-invalid', String(Boolean(message)));
+    var note = document.querySelector('#booking-date-error');
+    note.textContent = message;
+    note.hidden = !message;
+    updateReview();
+  }
+  if (dateInput) dateInput.addEventListener('change', updateDateFeedback);
   if (timeSelect) timeSelect.addEventListener('change', updateReview);
   form.addEventListener('submit', async function (event) {
     event.preventDefault();
@@ -411,7 +420,7 @@
   if (newRequestButton) newRequestButton.addEventListener('click', function () {
     if (submissionState !== 'accepted') return;
     submissionState = 'idle'; acceptedData = null; requestReference = ''; requestSignature = '';
-    form.reset(); monthlyInterest = ''; removedCoupon = ''; setPending(false); clearFeedback(); refreshDateMinimum(); updateEstimate(); showStep(0, true);
+    form.reset(); updateDateFeedback(); monthlyInterest = ''; removedCoupon = ''; setPending(false); clearFeedback(); refreshDateMinimum(); updateEstimate(); showStep(0, true);
   });
   refreshDateMinimum(); updateEstimate(); showStep(0, false);
   // Service pages reuse this form, its service registry, and its offer rules.

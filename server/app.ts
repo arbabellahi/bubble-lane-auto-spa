@@ -59,6 +59,10 @@ async function assets(request: Request, env: Env, pathname?: string) {
   const headers = new Headers(response.headers);
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  if (url.pathname.endsWith(".html")) {
+    headers.append("Content-Security-Policy", "script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'");
+    headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  }
   if (/\.(?:js|css|html|webmanifest)$/.test(url.pathname)) headers.set("Cache-Control", "no-cache");
   if (url.pathname === "/admin/sw.js") {
     headers.set("Content-Type", "text/javascript; charset=utf-8");

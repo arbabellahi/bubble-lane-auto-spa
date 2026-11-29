@@ -49,7 +49,7 @@
     // and descriptions remain verbatim, including line breaks and punctuation.
     var vehicles = {trd:'TRD','toyota trd':'Toyota TRD',bmw:'BMW',cadillac:'Cadillac',porsche:'Porsche',lexus:'Lexus',mercedes:'Mercedes'};
     var vehicle = Object.prototype.hasOwnProperty.call(vehicles, text.toLowerCase()) ? vehicles[text.toLowerCase()] : '';
-    var service = /^(silver)\s*[-–—]\s*clean$/i.exec(alt) || /^(gold|diamond)\s*[-–—]\s*deep\s*clean$/i.exec(alt);
+    var service = /^(silver)\s*[-–—]\s*clean$/i.exec(alt) || /^(gold|diamond)\s*[-–—]\s*(?:extra\s+)?deep\s*clean$/i.exec(alt);
     if (vehicle && service && !/[\r\n]/.test(alt)) {
       var packageName = service[1].charAt(0).toUpperCase() + service[1].slice(1).toLowerCase();
       text = vehicle + ' · ' + packageName + ' inside & out';

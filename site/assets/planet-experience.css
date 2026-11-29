@@ -69,3 +69,22 @@
 @media(max-width:760px){.journey-visit{grid-row:5;margin:3px 0 0;column-gap:9px;font-size:.8125rem}.journey-experience #showcase-heading{max-width:18ch}.journey-experience .planet-stage{min-height:0}}
 @media(max-width:345px){.journey-stage{padding-inline:12px}.journey-visit{column-gap:5px}}
 @media(orientation:landscape) and (max-height:500px){.journey-visit{margin:0}.journey-experience .journey-stage{min-height:420px}.journey-experience{min-height:600px}}
+
+/* The illustrated hero participates in ordinary document scrolling. */
+.journey-experience:not(.webgl-preview) { height: auto; min-height: 0; }
+.journey-experience:not(.webgl-preview) .journey-stage { position: relative; }
+@media (min-width:761px) and (min-height:621px) {
+  .journey-experience:not(.webgl-preview) .journey-stage { height: clamp(620px, 86svh, 920px); }
+}
+@media (max-width:760px) and (orientation:portrait) {
+  .journey-experience:not(.webgl-preview) .journey-stage {
+    height: auto;
+    grid-template-rows: auto auto auto;
+    padding-bottom: 24px;
+  }
+  .journey-experience:not(.webgl-preview) .planet-stage {
+    height: clamp(240px, 34svh, 390px);
+  }
+  .journey-experience #showcase-heading { letter-spacing: -.035em; }
+  .journey-experience #planet-stop-description { font-size: 1rem; }
+}
