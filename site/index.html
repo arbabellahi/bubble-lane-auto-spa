@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="/assets/booking.css?v=29">
 <link rel="stylesheet" href="/assets/planet-experience.css?v=39">
 <link rel="stylesheet" href="/assets/bubble-motion.css?v=32">
+<link rel="stylesheet" href="/assets/pricing-emphasis.css">
 <link rel="preload" href="assets/fonts/roboto-black-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script src="/assets/site-shell.js?v=32" defer></script>
 <script src="/assets/site-events.js?v=25" defer></script>
@@ -34,7 +35,7 @@
 <script src="/assets/request-flow.js?v=41" defer></script>
 <script src="/assets/owner-showcase.js?v=39" defer></script>
 <script src="/assets/review-rotator.js?v=29" defer></script>
-<script src="/assets/monthly-offers.js?v=36" defer></script>
+<script src="/assets/monthly-offers.js?v=42" defer></script>
 <script src="/assets/bubble-motion.js?v=32" defer></script>
 <script src="/assets/planet-orbit.js?v=39" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"AutoWash","@id":"https://bubblelaneautospa.com/#business","name":"Bubble Lane Auto Spa","alternateName":"DLC Auto Spa","url":"https://bubblelaneautospa.com/","description":"Car wash and auto detailing in Addison, Illinois, with express washes, staff-serviced interior cleaning, heated detailing bays and hand wash options.","telephone":"+1-224-323-6938","email":"info@bubblelaneautospa.com","address":{"@type":"PostalAddress","streetAddress":"731 Addison Road","addressLocality":"Addison","addressRegion":"IL","postalCode":"60101","addressCountry":"US"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"09:00","closes":"17:00"}],"image":"https://bubblelaneautospa.com/assets/bubble-lane-logo.jpeg","hasOfferCatalog":{"@type":"OfferCatalog","name":"Wash and detailing menu","itemListElement":[{"@type":"Offer","price":"9.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Basic Express"}},{"@type":"Offer","price":"19.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Ultimate Express"}},{"@type":"Offer","price":"34.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Silver — sedan"}},{"@type":"Offer","price":"49.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Gold — sedan"}},{"@type":"Offer","price":"69.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Diamond — sedan"}}]},"geo":{"@type":"GeoCoordinates","latitude":41.913568,"longitude":-87.9879056},"hasMap":"https://www.google.com/maps/search/?api=1&query=Bubble+Lane+Auto+Spa&query_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI","areaServed":["Addison","Lombard","Villa Park","Bensenville","Elmhurst"],"logo":"https://bubblelaneautospa.com/assets/bubble-lane-original-wordmark.webp","priceRange":"$9.99–$249.99+","sameAs":["https://www.google.com/maps/search/?api=1&query=Bubble+Lane+Auto+Spa&query_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI"]}</script>
@@ -55,7 +56,7 @@
       <h1 class="journey-kicker" id="journey-service-description">Car wash &amp; detailing in Addison, IL</h1>
       <h2 id="showcase-heading">Life gets messy. We clean the inside too.</h2>
       <p id="planet-stop-description">Staffed vacuums, hand washes and heated detailing bays.</p>
-      <strong id="planet-stop-price">Inside &amp; Out from $34.99</strong>
+      <strong id="planet-stop-price">Inside &amp; Out from <b>$34.99</b></strong>
       <div class="journey-actions"><a class="button" id="planet-stop-action" href="#services">See prices</a></div>
       <div class="journey-visit"><a href="https://www.google.com/maps/dir/?api=1&amp;destination=731+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener">731 Addison Rd · Directions</a><span>9am–5pm · Closed Tuesdays</span></div>
     </div>
@@ -246,9 +247,9 @@
 <section class="services section-pad" id="services" aria-labelledby="services-heading">
 <div class="section-heading"><div><h2 id="services-heading">Services &amp; <em>prices.</em></h2></div><p>Stay in your car for Express, let our team clean the interior, or book a detail in our heated bays.</p></div>
 <div class="category-tabs" role="tablist" aria-label="Service categories">
-<button type="button" id="tab-express" role="tab" aria-selected="false" aria-controls="menu-panel" data-category="express" tabindex="-1">Express wash <span>Exterior · from $9.99</span></button>
-<button type="button" id="tab-full" role="tab" aria-selected="true" aria-controls="menu-panel" data-category="full">Inside &amp; out <span>We clean it · from $34.99</span></button>
-<button type="button" id="tab-detail" role="tab" aria-selected="false" aria-controls="menu-panel" data-category="detail" tabindex="-1">Detail &amp; hand wash <span>Full Detail from $249.99 · Hand wash by quote</span></button></div>
+<button type="button" id="tab-express" role="tab" aria-selected="false" aria-controls="menu-panel" data-category="express" tabindex="-1">Express wash <span>Exterior · from <b class="price-figure">$9.99</b></span></button>
+<button type="button" id="tab-full" role="tab" aria-selected="true" aria-controls="menu-panel" data-category="full">Inside &amp; out <span>We clean it · from <b class="price-figure">$34.99</b></span></button>
+<button type="button" id="tab-detail" role="tab" aria-selected="false" aria-controls="menu-panel" data-category="detail" tabindex="-1">Detail &amp; hand wash <span>Full Detail from <b class="price-figure">$249.99</b> · Hand wash by quote</span></button></div>
 <div class="wash-builder">
 <div id="menu-panel" class="menu-panel" role="tabpanel" aria-labelledby="tab-full">
 <div id="package-options" class="package-options" role="group" aria-label="Choose a package"><button class="package-option" data-package="silver" type="button" aria-pressed="false"><span>Silver</span><small>$34.99</small></button><button class="package-option selected" data-package="gold" type="button" aria-pressed="true"><span>Gold</span><small>$49.99</small></button><button class="package-option" data-package="diamond" type="button" aria-pressed="false"><span>Diamond</span><small>$69.99</small></button></div>
@@ -266,7 +267,7 @@
 
 
     <article class="offer-card" id="first-visit-offer" aria-labelledby="offer-card-title">
-      <h3 id="offer-card-title">First visit? Take 10% off.</h3>
+      <h3 id="offer-card-title">First visit? Take <b class="price-figure">10%</b> off.</h3>
       <p>Use <strong>BUBBLE10</strong> on your first eligible wash or Full Detail.</p>
       <details class="offer-calculator"><summary>Preview your first-visit price</summary><div class="offer-calculator-content">      <label for="offer-service">Service<select id="offer-service"><option value="Basic Express">Basic Express · exterior wash</option><option value="Ultimate Express">Ultimate Express · extra exterior care</option><option value="Silver">Silver · the everyday refresh</option><option value="Gold" selected>Gold · a deeper clean</option><option value="Diamond">Diamond · extra care</option><option value="Full Detail">Full Detail · by appointment</option></select></label>
       <div class="offer-price-row" aria-live="polite" aria-atomic="true"><span><span class="offer-price-label">Regular</span><s id="offer-regular-price">$49.99</s></span><span><span class="offer-price-label">With BUBBLE10</span><strong id="offer-price">$44.99</strong></span><span id="offer-savings">Save $5.00</span></div>
@@ -297,7 +298,7 @@
         <button type="button" data-monthly-plan="Diamond Monthly" aria-pressed="false"><span>Diamond</span><b>$179.99<small>/month</small></b></button>
       </div>
       </div><div class="membership-summary"><div class="membership-selection" aria-live="polite" aria-atomic="true"><h4 id="monthly-selected-name">Basic Exterior</h4><p id="monthly-benefits">Presoak, soft-cloth wash and power air dry. Up to one exterior wash per day.</p></div>
-      <div class="membership-price" aria-live="polite" aria-atomic="true"><span>FIRST MONTH WITH BUBBLE20</span><strong id="monthly-first-price">$15.99</strong><p id="monthly-renewal-price">Then $19.99/month</p></div>
+      <div class="membership-price" aria-live="polite" aria-atomic="true"><span>FIRST MONTH WITH BUBBLE20</span><strong id="monthly-first-price">$15.99</strong><p id="monthly-renewal-price">Then <b class="price-figure">$19.99</b>/month</p></div>
       <button type="button" class="button monthly-request" id="monthly-request" data-request="Basic Monthly" data-coupon="BUBBLE20" aria-label="Request Basic Exterior pass" aria-describedby="monthly-start-note">Request this pass</button>
       <p class="monthly-start-note" id="monthly-start-note">Request online. Activate and pay at the spa.</p>
 

@@ -1,0 +1,68 @@
+/* Reserve the strongest accents for figures that help customers compare prices. */
+:root {
+  --price-ink: #0047aa;
+  --price-highlight: #c9f632;
+}
+
+.journey-experience #planet-stop-price {
+  color: var(--navy);
+}
+
+#planet-stop-price b {
+  font-size: 1.28em;
+  white-space: nowrap;
+}
+
+.hero-price,
+.card-price,
+.price-figure,
+#planet-stop-price b,
+.category-tabs .price-figure,
+.services .package-option .package-option-price,
+.package-price #price-amount,
+.monthly-plan-options button b,
+.membership-price #monthly-first-price,
+.membership-price .price-figure,
+.first-month > strong,
+.first-month > small .price-figure,
+#request-dialog #request-estimate:not(.is-quote) #request-estimate-price,
+#request-dialog #booking-review-price {
+  color: var(--price-ink);
+  font-weight: 900;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.card-price {
+  font-size: clamp(2rem, 4vw, 2.65rem);
+}
+
+.offer-card .offer-price-row #offer-price,
+.offer-card .offer-price-row #offer-savings {
+  color: var(--price-highlight);
+  font-weight: 900;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.offer-card .offer-price-row #offer-price {
+  font-size: clamp(2rem, 4.5vw, 3.1rem);
+  line-height: 1.05;
+  letter-spacing: -.04em;
+}
+
+.offer-card h3 .price-figure {
+  color: var(--price-highlight);
+}
+
+.category-tabs button[aria-selected="true"] .price-figure {
+  color: #efffa1;
+}
+
+.membership-badge {
+  color: #193500;
+  background: #e5f8a3;
+  border-color: #bdd775;
+}
+
+#request-dialog #booking-review-price {
+  font-size: 1.45rem;
+}

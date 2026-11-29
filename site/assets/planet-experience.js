@@ -97,7 +97,16 @@ function paintState(){
    painted.phase=phase;const chapter=chapters[phase];
    root.dataset.mode=phase;
    // The service/location line and price shortcut stay fixed while the story changes.
-   setText('#showcase-heading',chapter.heading);setText('#planet-stop-description',chapter.description);setText('#planet-stop-price',chapter.price);
+   setText('#showcase-heading',chapter.heading);setText('#planet-stop-description',chapter.description);
+   const price = root.querySelector('#planet-stop-price');
+   const figure = price?.querySelector('b');
+   if (figure) {
+     const [label, amount] = chapter.price.split('$');
+     price.firstChild.textContent = label;
+     figure.textContent = '$' + amount;
+   } else {
+     setText('#planet-stop-price', chapter.price);
+   }
    setText('#journey-step-label',{road:'On the road',wash:'Tunnel wash',interior:'Inside & out',detail:'Hand care',finish:'Fresh again'}[phase]);
    if(washVisit)washVisit.hidden=phase!=='wash';
    if(book){book.hidden=phase==='wash';book.toggleAttribute('data-request-generic',phase==='road');book.dataset.request=chapter.request;if(chapter.coupon)book.dataset.coupon=chapter.coupon;else delete book.dataset.coupon;book.textContent=phase==='road'?'Help me choose':phase==='finish'?'Request this pass':'Request a time';}

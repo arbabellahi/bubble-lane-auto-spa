@@ -22,7 +22,10 @@
     root.querySelector('#monthly-selected-name').textContent = plan.title;
     root.querySelector('#monthly-benefits').textContent = plan.benefits;
     root.querySelector('#monthly-first-price').textContent = money(quote.amount);
-    root.querySelector('#monthly-renewal-price').textContent = quote.renewalDisplay;
+    var renewal = root.querySelector('#monthly-renewal-price');
+    var renewalFigure = renewal.querySelector('.price-figure');
+    if (renewalFigure) renewalFigure.textContent = money(quote.regularAmount);
+    else renewal.textContent = quote.renewalDisplay;
     root.querySelector('#monthly-saving').textContent = 'Save ' + money(quote.discount) + ' on your first month.';
     root.querySelector('#monthly-value-note').textContent = 'At 4 visits, save ' + money(plan.single * 4 - quote.regularAmount) + ' versus paying per wash' + (selectedPlan === 'Basic Monthly' || selectedPlan === 'Ultimate Monthly' ? '.' : ' (sedan).');
     var request = root.querySelector('#monthly-request');
