@@ -1017,3 +1017,38 @@ test('customer date validation uses the same one-year limit as the server', () =
   assert.equal(bookingClient.exports.validatePreferredDate('2027-11-28', '2026-11-28'), '');
   assert.match(bookingClient.exports.validatePreferredDate('2027-11-29', '2026-11-28'), /within the next year/);
 });
+
+test('hourly Gmail mode persists one queue entry at save time and records an owner-verified receipt separately', async t => {
+  const f = fixture(t);
+  f.env.BOOKING_EMAIL_MODE = 'gmail_reconciliation';
+  let outbound = 0;
+  t.mock.method(globalThis, 'fetch', async () => { outbound++; throw new Error('Unexpected relay'); });
+  const submit = () => handleRequest(request('/api/bookings', {method:'POST', data:booking()}), f.env, f.ctx);
+  assert.equal((await submit()).status, 201);
+  const status = () => f.sqlite.prepare('SELECT email_status AS state FROM bookings').get().state;
+  assert.equal(status(), 'queued_gmail');
+  assert.equal((await submit()).status, 200);
+  await f.drain();
+  assert.equal(outbound, 0);
+  const receipt = '/api/admin/bookings/' + booking().request_reference + '/email-receipt';
+  assert.notEqual((await handleRequest(request(receipt, {method:'POST',data:{}}), f.env, f.ctx)).status, 200);
+  assert.equal(status(), 'queued_gmail');
+  const csrf = await ownerSession(f);
+  assert.equal((await handleRequest(request(receipt, {method:'POST', owner:true, csrf, data:{}}), f.env, f.ctx)).status, 200);
+  assert.equal(status(), 'owner_confirmed');
+  assert.equal(f.sqlite.prepare('SELECT status FROM bookings').get().status, 'new');
+});
+
+test('the owner can page past 200 requests created at the same time without losing a reference', async t => {
+  const f = fixture(t);
+  const insert = f.sqlite.prepare("INSERT INTO bookings (id,fingerprint,created_at,status,name,phone,email,service,vehicle,vehicle_size,preferred_date,preferred_time,menu_estimate,notes,email_status,push_status) VALUES (?,?,'2026-11-28T20:00:00.000Z','new','','','','','','','','','','','pending','pending')");
+  for (let i=0; i<203; i++) { const id = 'BL-PAGE-' + String(i).padStart(8,'0'); insert.run(id,id); }
+  await ownerSession(f);
+  const page = async suffix => (await handleRequest(request('/api/admin/bookings' + suffix, {owner:true}), f.env, f.ctx)).json();
+  const first = await page('');
+  const second = await page('?' + new URLSearchParams(first.nextCursor));
+  assert.equal(first.bookings.length,200);
+  assert.equal(second.bookings.length,3);
+  assert.equal(second.nextCursor,null);
+  assert.equal(new Set([...first.bookings,...second.bookings].map(b=>b.id)).size,203);
+});

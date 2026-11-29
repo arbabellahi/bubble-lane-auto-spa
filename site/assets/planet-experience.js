@@ -26,7 +26,7 @@ const lerp=(a,b,p)=>a+(b-a)*p;
 // Service dwell comes from the timeline, never from delaying the visitor's input.
 const FOLLOW_TIME=.13;
 const chapters={
-  road:{at:.03,heading:'Life gets messy.',description:'Exterior washes, interior cleaning by our team, and full detailing.',price:'Washes from $9.99',request:'Not sure yet'},
+  road:{at:.03,heading:'Life gets messy. We clean the inside too.',description:'Staffed vacuums, hand washes and heated detailing bays.',price:'Inside & Out from $34.99',request:'Not sure yet'},
   wash:{at:.265,heading:'Bring on the bubbles.',description:'Stay in your car. No appointment needed.',price:'From $9.99',request:'Basic Express'},
   interior:{at:.53,heading:'We vacuum. You relax.',description:'Cabin care, done by our team.',price:'From $34.99',request:'Silver'},
   detail:{at:.745,heading:'Care in every corner.',description:'Full detail by appointment. Hand wash by quote.',price:'Full detail from $249.99',request:'Full Detail'},

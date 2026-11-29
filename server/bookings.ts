@@ -174,9 +174,10 @@ export async function createBooking(request: Request, env: Env, ctx: {waitUntil(
   await rateLimit(env, "booking:" + await privateHash(client || "shared-network", env), client ? 5 : 30, 3600);
   const result = await env.DB.prepare(
     "INSERT OR IGNORE INTO bookings (id, fingerprint, created_at, status, name, phone, email, service, vehicle, vehicle_size, preferred_date, preferred_time, menu_estimate, notes, email_status, push_status) " +
-    "VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending')")
+    "VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')")
     .bind(booking.id, fingerprint, new Date().toISOString(), booking.name, booking.phone, booking.email,
-      booking.service, booking.vehicle, booking.vehicleSize, booking.preferredDate, booking.preferredTime, booking.menuEstimate, booking.notes).run();
+      booking.service, booking.vehicle, booking.vehicleSize, booking.preferredDate, booking.preferredTime, booking.menuEstimate, booking.notes,
+      env.BOOKING_EMAIL_MODE === "gmail_reconciliation" ? "queued_gmail" : "pending").run();
   if (!result.meta.changes) {
     const concurrent = await env.DB.prepare("SELECT fingerprint FROM bookings WHERE id = ?").bind(booking.id).first<{fingerprint:string}>();
     if (concurrent?.fingerprint !== fingerprint) throw new ApiError(409, "This reference already belongs to another request. Reload the form.");
@@ -276,8 +277,9 @@ export async function sendPushToOwner(env: Env, kind: "booking"|"test", bookingI
 async function notifyBooking(booking: Booking, env: Env) {
   await Promise.all([
     (async () => {
+      if (env.BOOKING_EMAIL_MODE === "gmail_reconciliation") return;
       const state = await sendEmailBackup(booking);
-      await env.DB.prepare("UPDATE bookings SET email_status = ? WHERE id = ?").bind(state, booking.id).run();
+      await env.DB.prepare("UPDATE bookings SET email_status = ? WHERE id = ? AND email_status = 'pending'").bind(state, booking.id).run();
     })(),
     (async () => {
       const result = await sendPushToOwner(env, "booking", booking.id);
@@ -288,22 +290,40 @@ async function notifyBooking(booking: Booking, env: Env) {
     })(),
   ]);
 }
-export async function listBookings(env: Env) {
-  const rows = (await env.DB.prepare("SELECT * FROM bookings ORDER BY created_at DESC LIMIT 200").all<BookingRow>()).results;
+export async function listBookings(env: Env, url: URL) {
+  const at = url.searchParams.get("before"), id = url.searchParams.get("id");
+  if ((at !== null || id !== null) && (!at || !id || at.length > 40 || !Number.isFinite(Date.parse(at)) || !/^BL-[A-Z0-9-]{8,61}$/.test(id))) {
+    throw new ApiError(400, "Invalid booking page.");
+  }
+  const order = " ORDER BY created_at DESC, id DESC LIMIT 201";
+  const query = at && id ? env.DB.prepare("SELECT * FROM bookings WHERE (created_at, id) < (?, ?)" + order).bind(at, id)
+    : env.DB.prepare("SELECT * FROM bookings" + order);
+  const page = (await query.all<BookingRow>()).results;
+  const rows = page.slice(0, 200);
+  const last = rows.at(-1);
+  const nextCursor = page.length > rows.length && last ? {before:last.created_at, id:last.id} : null;
   const counts = await env.DB.prepare("SELECT COUNT(*) AS count FROM bookings WHERE status = 'new'").first<{count:number}>();
   return json({bookings:rows.map(row => ({
     id:row.id,createdAt:row.created_at,status:row.status,name:row.name,phone:row.phone,email:row.email,
     service:row.service,vehicle:row.vehicle,vehicleSize:row.vehicle_size,preferredDate:row.preferred_date,
     preferredTime:row.preferred_time,menuEstimate:row.menu_estimate,notes:row.notes,
+    emailReceiptConfirmed:row.email_status === "owner_confirmed",
     notificationStatus:
-      (row.email_status === "accepted" ? "Email provider accepted — inbox receipt not confirmed" :
+      (row.email_status === "queued_gmail" ? "Queued for the hourly business Gmail check. Inbox receipt has not been verified here." :
+        row.email_status === "owner_confirmed" ? "Inbox receipt confirmed by the owner" :
+        row.email_status === "accepted" ? "Email provider accepted — inbox receipt not confirmed" :
         row.email_status === "rate_limited" ? "Email rate-limited by provider (429) — request is saved" :
         row.email_status === "activation_required" ? "Email activation required — check your business inbox and spam folder" :
         row.email_status === "failed" ? "Email needs attention" : "Email pending") +
       " · " + (row.push_status === "accepted" ? "Push provider accepted — device receipt not confirmed" :
         row.push_status === "partial" ? "Push accepted for some devices; another device failed — check your intended device" : row.push_status === "failed" ? "Push alert needs attention" :
         row.push_status === "not_enabled" ? "Push alerts not enabled" : "Push alert pending"),
-  })),counts:{new:counts?.count || 0}});
+  })),nextCursor,counts:{new:counts?.count || 0}});
+}
+export async function confirmEmailReceipt(id: string, env: Env) {
+  const result = await env.DB.prepare("UPDATE bookings SET email_status = 'owner_confirmed' WHERE id = ?").bind(id).run();
+  if (!result.meta.changes) throw new ApiError(404, "This request was not found.");
+  return json({success:true});
 }
 export async function updateBooking(request: Request, id: string, env: Env) {
   const data = await readJSON(request);

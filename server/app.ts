@@ -2,7 +2,7 @@ import ownerHTML from "../site/admin/owner.html?raw";
 import notFoundHTML from "../site/404.html?raw";
 import { ApiError, SIGN_IN, checkCSRF, csrfToken, json, readJSON, requireOwner, sha256, type Env } from "./security.ts";
 import { MAX_IMAGE_BYTES, MAX_PHOTOS, listPhotos, publicPhotos, reorderPhotos, servePhoto, updatePhoto, uploadPhoto, uploadPhotoVariants } from "./photos.ts";
-import { createBooking, listBookings, recordPublicEvent, rateLimit, sendPushToOwner, updateBooking } from "./bookings.ts";
+import { confirmEmailReceipt, createBooking, listBookings, recordPublicEvent, rateLimit, sendPushToOwner, updateBooking } from "./bookings.ts";
 import { isPushConfigured, normalizePushSubscription } from "./push.ts";
 import { describePhoto, isPhotoDescriptionConfigured } from "./photo-descriptions.ts";
 
@@ -128,7 +128,9 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
       if (variants && request.method === "POST") return await uploadPhotoVariants(request, variants[1], env);
       const photo = /^\/api\/admin\/photos\/([A-Za-z0-9-]{8,80})$/.exec(path);
       if (photo && ["PATCH","DELETE"].includes(request.method)) return await updatePhoto(request, photo[1], env);
-      if (path === "/api/admin/bookings" && request.method === "GET") return await listBookings(env);
+      if (path === "/api/admin/bookings" && request.method === "GET") return await listBookings(env, new URL(request.url));
+      const receipt = /^\/api\/admin\/bookings\/(BL-[A-Z0-9-]{8,61})\/email-receipt$/.exec(path);
+      if (receipt && request.method === "POST") return await confirmEmailReceipt(receipt[1], env);
       const booking = /^\/api\/admin\/bookings\/(BL-[A-Z0-9-]{8,61})$/.exec(path);
       if (booking && request.method === "PATCH") return await updateBooking(request, booking[1], env);
       if (path === "/api/admin/push/subscribe" && request.method === "POST") {

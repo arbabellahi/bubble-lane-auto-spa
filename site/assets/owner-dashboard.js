@@ -721,6 +721,21 @@
         details.append(node('summary', '', booking.notes ? 'Customer note & notification status' : 'Notification status'));
         if (booking.notes) details.append(node('p', '', booking.notes));
         if (booking.notificationStatus) details.append(node('p', 'delivery-note', 'Owner notifications: ' + booking.notificationStatus));
+        const mail = node('a', 'contact-link', 'Find this reference in business Gmail');
+        mail.href = 'https://mail.google.com/mail/?authuser=info%40bubblelaneautospa.com#search/' + encodeURIComponent('in:anywhere subject:"' + id + '"');
+        mail.target = '_blank'; mail.rel = 'noopener noreferrer'; details.append(mail);
+        if (!booking.emailReceiptConfirmed) {
+          const confirm = node('button', 'button', 'I verified this alert in the owner inbox');
+          confirm.type = 'button';
+          confirm.addEventListener('click', async () => {
+            confirm.disabled = true;
+            try {
+              await api('/api/admin/bookings/' + encodeURIComponent(id) + '/email-receipt', {method:'POST', json:{}});
+              await loadBookings();
+            } catch (error) { confirm.disabled = false; notice('booking-error', error.message); }
+          });
+          details.append(confirm);
+        }
         details.addEventListener('toggle', () => { if (details.open) state.bookingExpanded.add(id); else state.bookingExpanded.delete(id); });
         main.append(details);
       }
@@ -736,7 +751,6 @@
     $('booking-empty').hidden = shown.length > 0;
     $('booking-empty-title').textContent = filter === 'all' ? 'You’re all caught up.' : 'No ' + (filter === 'new' ? 'new requests' : filter + ' bookings') + '.';
     $('booking-empty-copy').textContent = filter === 'all' ? 'New website booking requests will appear here.' : 'Choose another filter to see your other booking requests.';
-    $('booking-limit-note').hidden = state.bookings.length < 200;
   }
   async function loadBookings(silent = false) {
     if (state.bookingRequest) return state.bookingRequest;
@@ -747,8 +761,15 @@
       notice('booking-error', '');
       try {
         const data = await api('/api/admin/bookings');
-        if (!Array.isArray(data.bookings)) throw new Error('Couldn’t read your bookings. Please refresh.');
-        state.bookings = data.bookings;
+        const bookings = [];
+        let page = data;
+        for (;;) {
+          if (!Array.isArray(page.bookings)) throw new Error('Couldn’t read your bookings. Please refresh.');
+          bookings.push(...page.bookings);
+          if (!page.nextCursor) break;
+          page = await api('/api/admin/bookings?' + new URLSearchParams(page.nextCursor));
+        }
+        state.bookings = bookings;
         const fresh = Number.isFinite(Number(data.counts?.new)) ? Number(data.counts.new) : state.bookings.filter((booking) => booking.status === 'new').length;
         $('new-booking-count').textContent = String(fresh); $('booking-badge').textContent = fresh > 99 ? '99+' : String(fresh); $('booking-badge').hidden = fresh < 1;
         $('booking-updated').textContent = 'Updated ' + chicagoTime.format(new Date()) + ' CT';
