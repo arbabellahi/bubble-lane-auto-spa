@@ -70,7 +70,7 @@ parts += [
     lettering("bubblelaneautospa.com", 61, 541, 28, "#0b2240"),
     lettering("731 Addison Road · Addison, IL 60101", 63, 582, 20, "#284d60"),
     lettering("(224) 323-6938", 821, 541, 29, "#0b2240"),
-    lettering("9am–5pm · Closed Tuesdays", 821, 582, 17, "#284d60"),
+    lettering("9:30am–5:30pm · Closed Tuesdays", 821, 582, 17, "#284d60"),
     "</svg>",
 ]
 svg = ASSETS / "bubble-lane-social.svg"
