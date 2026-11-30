@@ -36,3 +36,10 @@
 @media(min-width:1280px){.header-phone{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;color:var(--link);font-size:.9375rem;font-weight:700}}
 .offer-card{background:linear-gradient(125deg,#123a59,var(--navy));border-color:#7686a1}
 .offer-card .offer-calculator>summary,.offer-card .offer-terms>summary{color:#fff;min-height:44px}
+
+.hand-wash-example{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;align-items:center;margin:24px 0 0;padding-top:24px;border-top:1px solid var(--line,#A8CBDD)}
+.hand-wash-example[hidden]{display:none}
+.hand-wash-example img{display:block;width:100%;height:auto;max-height:380px;object-fit:contain;border-radius:12px}
+.hand-wash-example figcaption{font-size:1rem;line-height:1.7;color:var(--muted,#344F69)}
+.hand-wash-example figcaption a{display:block;margin-top:12px;text-decoration:underline}
+@media(max-width:700px){.hand-wash-example{grid-template-columns:1fr;gap:14px}}

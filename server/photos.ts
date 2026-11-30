@@ -57,6 +57,7 @@ function photoJSON(row: Photo, admin = false, optimized: PhotoVariants | null = 
     ...(admin ? { published: !!row.published, createdAt: row.created_at } : {}) };
 }
 export async function publicPhotos(env: Env) {
+  await publishMercedesInterior(env);
   const initialized = await env.DB.prepare("SELECT value FROM settings WHERE key = 'photos_initialized'").first();
   const rows = initialized
     ? (await env.DB.prepare("SELECT * FROM photos WHERE published = 1 ORDER BY position, created_at, id").all<Photo>()).results
@@ -71,6 +72,31 @@ async function initializePhotos(env: Env) {
       "SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, ? WHERE NOT EXISTS (SELECT 1 FROM settings WHERE key = 'photos_initialized')")
       .bind(p.id, p.asset_path, p.caption, p.alt, p.width, p.height, p.content_type, p.position, p.created_at)),
     env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('photos_initialized', '1')"),
+  ]);
+  await publishMercedesInterior(env);
+}
+// One-time owner-approved gallery addition. The durable marker lets later owner
+// edits, hiding, reordering and deletion take precedence on every future visit.
+async function publishMercedesInterior(env: Env) {
+  const marker = "gallery_mercedes_gt_20261129";
+  if (await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(marker).first()) return;
+  const id = "mercedes-amg-gt-interior-20261129";
+  const trdId = "948c66ec-0172-4a8d-96bf-268cd1137222";
+  await env.DB.batch([
+    env.DB.prepare(
+      "INSERT OR IGNORE INTO photos (id, asset_path, caption, alt, width, height, content_type, position, published, created_at) " +
+      "SELECT ?, ?, ?, ?, 900, 1200, 'image/webp', position + 1, 1, ? FROM photos WHERE id = ? " +
+      "AND NOT EXISTS (SELECT 1 FROM settings WHERE key = ?) AND (SELECT COUNT(*) FROM photos) < ?")
+      .bind(id, "/assets/mercedes-amg-gt-interior-900.webp", "Mercedes-AMG GT · Diamond — deep detail",
+        "Mercedes-AMG GT dashboard, center console and leather interior after cleaning at Bubble Lane Auto Spa",
+        "2026-11-30T00:00:00Z", trdId, marker, MAX_PHOTOS),
+    env.DB.prepare(
+      "UPDATE photos SET position = position + 1 WHERE id != ? " +
+      "AND position >= (SELECT position FROM photos WHERE id = ?) " +
+      "AND NOT EXISTS (SELECT 1 FROM settings WHERE key = ?)").bind(id, id, marker),
+    env.DB.prepare(
+      "INSERT OR IGNORE INTO settings (key, value) SELECT ?, '1' WHERE EXISTS (SELECT 1 FROM photos WHERE id = ?)")
+      .bind(marker, id),
   ]);
 }
 export async function listPhotos(env: Env) {

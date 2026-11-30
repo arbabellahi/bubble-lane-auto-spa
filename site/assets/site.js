@@ -87,6 +87,8 @@
     choose.hidden = data.category === 'express';
     q('#express-package-visit').hidden = !choose.hidden;
     choose.dataset.request = data.name; choose.textContent = currentPackage === 'hand' ? 'Request a hand wash quote' : 'Request ' + data.name;
+    var handWashPhoto = q('#hand-wash-example');
+    if (handWashPhoto) handWashPhoto.hidden = currentPackage !== 'hand';
     if (window.BubbleLaneCareGuide) window.BubbleLaneCareGuide.update(currentPackage, data);
     var tourPrice = q('#care-guide-price'), tourNote = q('#care-guide-price-note'), tourChoose = q('#tour-choose-package');
     if (tourPrice) tourPrice.textContent = total === null ? 'By quote' : (data.from ? 'From ' : '') + money(total);

@@ -35,6 +35,42 @@ function fixture(t) {
   return {db, env, add, request};
 }
 
+test('approved Mercedes photo is inserted once after TRD and owner edits, hiding and removal survive refresh', async t => {
+  const f = fixture(t);
+  const trd = '948c66ec-0172-4a8d-96bf-268cd1137222';
+  const mercedes = 'mercedes-amg-gt-interior-20261129';
+  f.add('earlier-photo', 'Original cover', 'Original description', 0);
+  f.add(trd, 'TRD', 'Diamond - Deep Clean', 1);
+  f.add('later-photo', 'BMW', 'Owner text', 2);
+  const before = f.db.prepare('SELECT id, caption, alt, published FROM photos ORDER BY position').all();
+  let catalog = await (await publicPhotos(f.env)).json();
+  assert.deepEqual(catalog.photos.map(photo => photo.id), ['earlier-photo', trd, mercedes, 'later-photo']);
+  assert.deepEqual(f.db.prepare('SELECT id, caption, alt, published FROM photos WHERE id != ? ORDER BY position').all(mercedes), before);
+  const firstPositions = f.db.prepare('SELECT id, position FROM photos ORDER BY position').all();
+  await Promise.all([publicPhotos(f.env), listPhotos(f.env), publicPhotos(f.env)]);
+  assert.deepEqual(f.db.prepare('SELECT id, position FROM photos ORDER BY position').all(), firstPositions);
+  const request = f.request('/api/admin/photos/' + mercedes, {caption:'Owner edited caption', published:false});
+  await updatePhoto(request, mercedes, f.env);
+  catalog = await (await publicPhotos(f.env)).json();
+  assert.equal(catalog.photos.length, 3);
+  const owner = await (await listPhotos(f.env)).json();
+  assert.equal(owner.photos.find(photo => photo.id === mercedes).caption, 'Owner edited caption');
+  await updatePhoto(new Request('https://bubblelaneautospa.com/api/admin/photos/' + mercedes, {method:'DELETE'}), mercedes, f.env);
+  await listPhotos(f.env);
+  await publicPhotos(f.env);
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM photos WHERE id = ?').get(mercedes).count, 0);
+});
+
+test('Mercedes import respects gallery capacity and never inserts without the saved TRD anchor', async t => {
+  const f = fixture(t);
+  f.add('different-cover', 'TRD', 'Owner photo', 0);
+  assert.equal((await (await publicPhotos(f.env)).json()).photos.length, 1);
+  f.add('948c66ec-0172-4a8d-96bf-268cd1137222', 'TRD', '', 1);
+  for (let i = 2; i < 30; i++) f.add('saved-photo-' + i, 'Saved photo', '', i);
+  assert.equal((await (await listPhotos(f.env)).json()).photos.length, 30);
+  assert.equal(f.db.prepare("SELECT COUNT(*) AS count FROM settings WHERE key = 'gallery_mercedes_gt_20261129'").get().count, 0);
+});
+
 test('saved order, owner cover ID, public cover ID and initial image agree through reorder and hiding', async t => {
   const f=fixture(t);
   f.add('photo-trd','TRD','Diamond - Deep Clean',0);

@@ -101,3 +101,11 @@
 
 @media(max-width:760px){.service-site{padding-top:72px}}
 @media(orientation:landscape) and (max-height:500px){.service-site{padding-top:60px}}
+
+/* Owner-supplied customer photographs. */
+.customer-work-photo{margin:0;min-width:0}
+.customer-work-photo figcaption{margin-top:12px;color:var(--muted,#344F69);font-size:.875rem;line-height:1.6}
+.engine-work{align-items:start;gap:28px}
+.engine-work-intro{grid-column:1/-1}
+.engine-work figure{height:100%;box-sizing:border-box}
+#hand-wash{scroll-margin-top:110px}
