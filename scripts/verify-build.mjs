@@ -51,7 +51,7 @@ try {
   assert.equal(image.status, 200);
   await image.arrayBuffer();
   const www = await mf.dispatchFetch("https://www.bubblelaneautospa.com/?source=check", {redirect:"manual"});
-  assert.equal(www.status, 308);
+  assert.equal(www.status, 301);
   assert.equal(www.headers.get("location"), "https://bubblelaneautospa.com/?source=check");
   console.log("Built Worker verified: homepage, photo API, owner access, private shell, service worker, original image and www redirect.");
 } finally {

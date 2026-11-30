@@ -9,8 +9,8 @@ const groups:Record<string,string[]> = {
 const pages:Record<string,string[]> = {
   "express-wash":groups.express, "inside-out-car-wash":groups.inside,"memberships":groups.monthly,
   "auto-detailing":groups.detail,"headlight-restoration":groups.headlights,"engine-wash":["Engine Wash"],
-  "window-tint":["Window Tint"],"ceramic-coating":["Ceramic Coating"],"paint-protection-film":["Paint Protection Film"],
-  "remote-starters":["Remote Starter"],"dealers":["Dealer / fleet care"]
+  "window-tint":["Window Tint"],"ceramic-coating":["Spray-on Ceramic Finish"],
+  "dealers":["Dealer / fleet care"]
 };
 const dayNames=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const asJson=(data:unknown)=>JSON.stringify(data).replace(/</g,"\\u003c");
@@ -74,7 +74,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
         if(c.holidays.length)node.specialOpeningHoursSpecification=c.holidays.map(day=>({"@type":"OpeningHoursSpecification",validFrom:day,validThrough:day,opens:"00:00",closes:"00:00"}));
       }
       const names=node["@type"]==="AutoWash"?Object.keys(c.services):node["@type"]==="Service"?pages[slug]||[]:[];
-      const offers=names.filter(name=>c.services[name]?.enabled&&c.services[name].price!==null).map(name=>({"@type":"Offer",price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD",itemOffered:{"@type":"Service",name}}));
+      const offers=names.filter(name=>c.services[name]?.enabled&&c.services[name].price!==null).map(name=>({"@type":"Offer",price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD",itemOffered:{"@type":"Service",name,...(name==="Spray-on Ceramic Finish"?{description:"Add-on with a wash. The wash is priced separately."}:name==="Window Tint"?{description:"Starting price. Final quote depends on vehicle and film."}:{})}}));
       if(node["@type"]==="AutoWash")node.hasOfferCatalog={"@type":"OfferCatalog",name:"Wash and detailing menu",itemListElement:offers};
       else if(offers.length)node.offers=offers;
     }

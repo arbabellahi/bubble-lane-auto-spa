@@ -85,19 +85,11 @@
       "enabled": true
     },
     "Window Tint": {
-      "price": null,
+      "price": 29900,
       "enabled": true
     },
-    "Ceramic Coating": {
-      "price": null,
-      "enabled": true
-    },
-    "Paint Protection Film": {
-      "price": null,
-      "enabled": true
-    },
-    "Remote Starter": {
-      "price": null,
+    "Spray-on Ceramic Finish": {
+      "price": 4000,
       "enabled": true
     },
     "Engine Wash": {

@@ -52,10 +52,24 @@ export function validateConfig(input:unknown):BusinessConfig {
   }
   return {hours,holidays:[...new Set(data.holidays as string[])].sort(),services,offers,extras};
 }
+// Upgrade old saved menus on read. The next owner edit saves the current service list.
+export function upgradeServices(config:BusinessConfig):BusinessConfig {
+  const services={...config.services};
+  const ceramic=services["Ceramic Coating"];
+  if (!ceramic && !services["Remote Starter"] && !services["Paint Protection Film"]) return config;
+  if (!services["Spray-on Ceramic Finish"]) {
+    services["Spray-on Ceramic Finish"]={...initialBusiness.services["Spray-on Ceramic Finish"],enabled:ceramic?.enabled ?? true};
+    services["Window Tint"]={...initialBusiness.services["Window Tint"],enabled:services["Window Tint"]?.enabled ?? true};
+  }
+  delete services["Ceramic Coating"];
+  delete services["Remote Starter"];
+  delete services["Paint Protection Film"];
+  return {...config,services};
+}
 export async function readBusiness(env:Env) {
   const row=await env.DB.prepare("SELECT revision,config,changed_at,changed_by FROM business_revisions ORDER BY revision DESC LIMIT 1")
     .first<{revision:number;config:string;changed_at:string;changed_by:string}>();
-  return row ? {revision:row.revision,config:JSON.parse(row.config) as BusinessConfig,changedAt:row.changed_at,changedBy:row.changed_by}
+  return row ? {revision:row.revision,config:upgradeServices(JSON.parse(row.config) as BusinessConfig),changedAt:row.changed_at,changedBy:row.changed_by}
     : {revision:0,config:initialBusiness,changedAt:null,changedBy:null};
 }
 export function hoursForDate(config:BusinessConfig,day:string):Hours {

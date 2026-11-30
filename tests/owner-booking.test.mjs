@@ -232,7 +232,7 @@ const monthlyOfferCases = [
   ['Gold Monthly', 12999, 2600, 10399, 'inside-out'],
   ['Diamond Monthly', 17999, 3600, 14399, 'inside-out'],
 ];
-const appointmentServices = ['Window Tint', 'Ceramic Coating', 'Paint Protection Film', 'Remote Starter', 'Engine Wash'];
+const appointmentServices = ['Window Tint', 'Engine Wash'];
 
 test('verified custom-domain aliases work after dispatch normalization while foreign origins remain blocked', () => {
   for (const origin of ['https://bubblelaneautospa.com', 'https://www.bubblelaneautospa.com', 'https://bubble-lane-auto-spa.browneucalyptus8.chatgpt.site']) {
@@ -383,12 +383,27 @@ test('Hand Wash alone needs a quote while other unpriced requests retain truthfu
     if (service !== 'Hand Wash') assert.equal(getQuote(service, '499').display, label);
   }
   for (const service of appointmentServices) {
-    assert.equal(validateBooking(booking({ service }), '2026-11-25').menuEstimate, 'Appointment care inquiry');
+    assert.equal(validateBooking(booking({ service }), '2026-11-25').menuEstimate, service === 'Window Tint' ? 'From $299.00' : 'Appointment care inquiry');
     const quote = getQuote(service, '499');
     assert.equal(quote.service, service);
     assert.equal(quote.kind, 'inquiry');
-    assert.equal(quote.amount, null);
+    assert.equal(quote.amount, service === 'Window Tint' ? 29900 : null);
     assert.doesNotMatch(quote.display, /quote/i);
+  }
+});
+
+test('spray-on ceramic is a flat wash add-on and never discounted or booked alone', () => {
+  for (const [service,size,coupon,expected] of [['Gold','499','BUBBLE10',8948],['Gold','0','BUBBLE10',8499],['Silver','0','',7499],['Hand Wash','0','',null]]) {
+    const quote = getQuote(service,size,coupon,true);
+    assert.equal(quote.amount,expected);
+    const saved = validateBooking(booking({service,size,coupon,ceramic_addon:true}),'2026-11-25');
+    assert.match(saved.menuEstimate,/\$40\.00 spray-on ceramic finish/);
+    if (expected !== null) assert.ok(saved.menuEstimate.startsWith(quote.display));
+    else assert.match(saved.menuEstimate,/Wash by quote/);
+    assert.match(saved.notes,/Requested add-on/);
+  }
+  for (const service of ['Remote Starter','Paint Protection Film','Ceramic Coating','Spray-on Ceramic Finish','Window Tint','Gold Monthly']) {
+    assert.throws(()=>validateBooking(booking({service,ceramic_addon:true}),'2026-11-25'));
   }
 });
 

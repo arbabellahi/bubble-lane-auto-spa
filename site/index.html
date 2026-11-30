@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://bubblelaneautospa.com/assets/bubble-lane-social.png?v=41">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="/assets/site.css?v=44">
-<link rel="stylesheet" href="/assets/booking.css?v=29">
+<link rel="stylesheet" href="/assets/booking.css?v=ceramic-29">
 <link rel="stylesheet" href="/assets/planet-experience.css?v=39">
 <link rel="stylesheet" href="/assets/bubble-motion.css?v=32">
 <link rel="stylesheet" href="/assets/pricing-emphasis.css">
@@ -32,7 +32,7 @@
 <script src="/assets/site-shell.js?v=32" defer></script>
 <script src="/assets/site-events.js?v=25" defer></script>
 <script src="/assets/site.js?v=wk1" defer></script>
-<script src="/assets/request-flow.js?v=wk1" defer></script>
+<script src="/assets/request-flow.js?v=specialty-47" defer></script>
 <script src="/assets/owner-showcase.js?v=39" defer></script>
 <script src="/assets/review-rotator.js?v=29" defer></script>
 <script src="/assets/monthly-offers.js?v=wk1" defer></script>
@@ -365,10 +365,8 @@
 <div class="section-heading"><div><h2 id="specialty-heading">Specialty <em>services.</em></h2></div><p>Explore the service, then tell us about your vehicle.</p></div>
 <div class="specialty-grid">
 <a class="specialty-card" href="/headlight-restoration/"><h3>Headlight restoration</h3><p>Both lenses · from <strong class="price-figure">[[minimum:headlights]]</strong>. See before &amp; after.</p></a>
-<a class="specialty-card" href="/ceramic-coating/"><h3>Ceramic coating</h3><p>Protect the finish. [[optional:Ceramic Coating]]</p></a>
-<a class="specialty-card" href="/window-tint/"><h3>Window tint</h3><p>Comfort in the cabin. [[optional:Window Tint]]</p></a>
-<a class="specialty-card" href="/paint-protection-film/"><h3>Paint protection film</h3><p>Care for your paint. [[optional:Paint Protection Film]]</p></a>
-<a class="specialty-card" href="/remote-starters/"><h3>Remote starters</h3><p>Ready before you are. [[optional:Remote Starter]]</p></a>
+<a class="specialty-card" href="/ceramic-coating/"><h3>Spray-on ceramic finish</h3><p>Add <strong class="price-figure">+[[price:Spray-on Ceramic Finish]]</strong> to your wash. Choose a wash first.</p></a>
+<a class="specialty-card" href="/window-tint/"><h3>Window tint</h3><p>Standard film from <strong class="price-figure">[[price:Window Tint]]</strong>. Ceramic film is quoted for your vehicle.</p></a>
 <a class="specialty-card" href="/engine-wash/"><h3>Engine wash</h3><p>Care under the hood. [[optional:Engine Wash]]</p></a>
 </div></section>
 <section class="visit section-pad" id="visit" aria-labelledby="visit-heading"><div class="visit-main"><h2 id="visit-heading">Visit our <em>Addison location.</em></h2><p>731 Addison Road<br>Addison, Illinois 60101</p><div class="visit-actions"><a class="button" href="https://www.google.com/maps/dir/?api=1&amp;destination=731+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener">Get directions</a><a class="button button-outline" href="tel:+12243236938">Call the spa</a></div></div><div class="visit-card"><p class="eyebrow">HOURS &amp; CONTACT</p><div class="hours">[[hoursList]]</div><a class="visit-phone" href="tel:+12243236938">(224) 323-6938</a><a class="visit-email" href="mailto:info@bubblelaneautospa.com">info@bubblelaneautospa.com</a><p>In Addison. Close to Lombard, Villa Park,<br>Bensenville and Elmhurst.</p></div><div class="quick-faq"><h3>Good to know.</h3><div class="faq-list"><details><summary>Which care should I choose?<span aria-hidden="true">+</span></summary><p>Express is exterior only. Silver, Gold and Diamond add maintenance interior cleaning by our team. Full detailing starts at [[price:Full Detail]] by appointment; extraction, stains and heavy soil are priced for your vehicle.</p></details><details><summary>How does booking work?<span aria-hidden="true">+</span></summary><p>Send your service and preferred time. We respond during opening hours. For same-day availability, call (224) 323-6938. A request becomes an appointment when our team confirms it.</p></details><details><summary>How do the monthly passes work?<span aria-hidden="true">+</span></summary><p>Basic and Ultimate Exterior include up to one wash per day. Silver, Gold and Diamond Inside &amp; Out include 4 visits per billing month, up to one per day, with no rollover. Each pass is for one vehicle and renews monthly until canceled after activation at the spa. <a href="/memberships/">See membership terms.</a></p></details><details><summary>Where are you located?<span aria-hidden="true">+</span></summary><p>731 Addison Road in Addison, at the former DLC Auto Spa location. Get directions above or call if you need help finding us.</p></details></div></div></section>
@@ -405,10 +403,7 @@
           <option value="Silver Monthly">Silver Monthly · [[price:Silver Monthly]]/month, sedan</option>
           <option value="Gold Monthly">Gold Monthly · [[price:Gold Monthly]]/month, sedan</option>
           <option value="Diamond Monthly">Diamond Monthly · [[price:Diamond Monthly]]/month, sedan</option>
-          <option value="Window Tint">Window tint · appointment inquiry [[optional:Window Tint]]</option>
-          <option value="Ceramic Coating">Ceramic coating · appointment inquiry [[optional:Ceramic Coating]]</option>
-          <option value="Paint Protection Film">Paint protection film · appointment inquiry [[optional:Paint Protection Film]]</option>
-          <option value="Remote Starter">Remote starter · appointment inquiry [[optional:Remote Starter]]</option>
+          <option value="Window Tint">Standard window tint · from [[price:Window Tint]]</option>
           <option value="Engine Wash">Engine wash · appointment inquiry [[optional:Engine Wash]]</option>
           <option value="Dealer / fleet care">Dealer / fleet care inquiry</option>
           <option value="Not sure yet" selected>Help me choose</option>
@@ -426,6 +421,10 @@
           <input id="request-vehicle" name="vehicle" required minlength="2" maxlength="100" placeholder="e.g. Honda CR-V" autocomplete="off">
         </label>
       </div>
+      <label id="request-ceramic-row" for="request-ceramic" hidden>
+        <input type="checkbox" id="request-ceramic" name="ceramic" value="1">
+        <span>Add spray-on ceramic finish <strong>+[[price:Spray-on Ceramic Finish]]</strong></span>
+      </label>
 <fieldset id="request-dealer-fields" hidden disabled><legend>Business &amp; fleet needs</legend><label for="request-business-name">Business name<input id="request-business-name" name="business_name" maxlength="160" autocomplete="organization"></label><label for="request-vehicle-volume">Approximate vehicle volume<input id="request-vehicle-volume" name="vehicle_volume" maxlength="120" placeholder="e.g. 10 cars per week"></label><label for="request-services-needed">Services needed<textarea id="request-services-needed" name="services_needed" maxlength="500" rows="2" placeholder="Wash, interior care, full details…"></textarea></label><label for="request-business-schedule">Preferred schedule<input id="request-business-schedule" name="schedule" maxlength="300" placeholder="Days, frequency or planned start date"></label></fieldset>
       <p id="request-monthly-summary" class="request-monthly-summary" hidden></p>
       <div id="request-coupon-row" class="request-coupon-row">

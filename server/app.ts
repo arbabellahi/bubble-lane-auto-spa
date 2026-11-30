@@ -13,7 +13,7 @@ import { describePhoto, isPhotoDescriptionConfigured } from "./photo-description
 // Only these public service pages use a friendly, extension-free URL.
 const PUBLIC_SERVICE_PAGES = new Set([
   "/express-wash", "/inside-out-car-wash", "/auto-detailing", "/ceramic-coating",
-  "/window-tint", "/paint-protection-film", "/remote-starters", "/engine-wash",
+  "/window-tint", "/engine-wash",
   "/memberships", "/dealers", "/headlight-restoration",
 ]);
 
@@ -51,7 +51,7 @@ async function renderPage(request:Request,env:Env,template:string,status=200) {
     "Permissions-Policy":"camera=(), microphone=(), geolocation=()",
     "X-Content-Type-Options":"nosniff",
     "Referrer-Policy":"strict-origin-when-cross-origin",
-    ...(status===404?{"X-Robots-Tag":"noindex, follow"}:{}),
+    ...(status===404||status===410?{"X-Robots-Tag":"noindex, follow"}:{}),
   }});
 }
 async function assets(request: Request, env: Env, pathname?: string) {
@@ -101,7 +101,7 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
   const url = new URL(request.url), path = url.pathname;
   if (["GET","HEAD"].includes(request.method) && (url.hostname === "www.bubblelaneautospa.com" || url.hostname === "bubblelaneautospa.com" && url.protocol !== "https:")) {
     url.protocol = "https:"; url.hostname = "bubblelaneautospa.com"; url.port = "";
-    return Response.redirect(url.href, 308);
+    return Response.redirect(url.href, 301);
   }
   try {
     if (path === "/api/hero-photos" && request.method === "GET") return await publicPhotos(env);
@@ -194,8 +194,9 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
     if (path === "/index.html") canonicalPath = "/";
     if (path === "/privacy.html" || path === "/privacy/" || path === "/privacy/index.html") canonicalPath = "/privacy";
     const servicePath = path.replace(/\/index\.html$/, "").replace(/\/$/, "");
+    if (servicePath === "/paint-protection-film" || servicePath === "/remote-starters") return await renderPage(request,env,notFoundHTML,410);
     if (PUBLIC_SERVICE_PAGES.has(servicePath)) canonicalPath = servicePath + "/";
-    if (canonicalPath !== path) { url.pathname = canonicalPath; return Response.redirect(url.href,308); }
+    if (canonicalPath !== path) { url.pathname = canonicalPath; return Response.redirect(url.href,301); }
     if (Object.hasOwn(publicPages,path)) return await renderPage(request,env,publicPages[path]);
     return await assets(request,env);
   } catch (error) {

@@ -87,7 +87,7 @@ test('the initial photo prefers a compressed derivative but always supports unop
 test('public canonical routes agree with the sitemap and preserve query parameters',async t=>{
  const f=fixture(t);
  for(const [from,to] of [['/privacy.html','/privacy'],['/privacy/','/privacy'],['/privacy/index.html','/privacy'],['/index.html','/'],['/express-wash','/express-wash/'],['/inside-out-car-wash/index.html','/inside-out-car-wash/']]){
- const r=await f.call(from+'?source=menu');assert.equal(r.status,308);assert.equal(r.headers.get('location'),ORIGIN+to+'?source=menu');
+ const r=await f.call(from+'?source=menu');assert.equal(r.status,301);assert.equal(r.headers.get('location'),ORIGIN+to+'?source=menu');
  }
  for(const path of ['/privacy','/express-wash/','/inside-out-car-wash/'])assert.equal((await f.call(path)).status,200);
  assert.match(await (await f.call('/privacy')).text(),/<h1>Privacy &amp; contact requests<\/h1>/,'The canonical path serves the rendered privacy page');

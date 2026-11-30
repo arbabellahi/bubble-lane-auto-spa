@@ -86,7 +86,7 @@ test('service and privacy canonical redirects preserve query parameters',async (
     ['/index.html','/'],
   ]) {
     const response = await run(path+'?service=Gold&coupon=BUBBLE10');
-    assert.equal(response.status,308);
+    assert.equal(response.status,301);
     assert.equal(response.headers.get('Location'),origin+target+'?service=Gold&coupon=BUBBLE10');
   }
   assert.equal(paths.length,0,'Redirects do not fetch assets');
@@ -94,12 +94,23 @@ test('service and privacy canonical redirects preserve query parameters',async (
   assert.deepEqual(paths,[],'Public HTML is rendered from the current catalog');
 });
 
+test('retired specialty routes return 410 and noindex including historical URL variants',async()=>{
+  const {run}=fixture();
+  for(const page of ['/remote-starters','/paint-protection-film']) {
+    for (const suffix of ['','/','/index.html']) {
+      const response=await run(page+suffix);
+      assert.equal(response.status,410);
+      assert.match(response.headers.get('X-Robots-Tag'),/noindex/);
+    }
+  }
+});
+
 test('preferred-domain redirects preserve the complete requested path and query when the host reaches the Worker',async () => {
   const {run,paths} = fixture();
   for (const incoming of ['http://bubblelaneautospa.com','http://www.bubblelaneautospa.com','https://www.bubblelaneautospa.com']) {
     for (const method of ['GET','HEAD']) {
       const response = await run(incoming+'/inside-out-car-wash/?service=Gold&coupon=BUBBLE10',{method});
-      assert.equal(response.status,308);
+      assert.equal(response.status,301);
       assert.equal(response.headers.get('Location'),origin+'/inside-out-car-wash/?service=Gold&coupon=BUBBLE10');
     }
   }

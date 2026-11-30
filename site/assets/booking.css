@@ -104,3 +104,11 @@
 }
 
 #request-dialog #request-dealer-fields{padding:16px;margin:0 0 18px;border:1px solid var(--line);border-radius:10px;background:var(--page)}#request-dialog #request-dealer-fields legend{font-size:14px;font-weight:700;padding:0 5px}#request-dialog #request-coupon-help,#request-dialog #request-offer-summary,#request-dialog #request-renewal-summary{font-size:14px;color:var(--muted);line-height:1.5;margin:8px 0 14px}#request-dialog #booking-intro{font-size:16px}#request-dialog .booking-step label{font-size:14px}#request-dialog select{appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='m5 7 5 5 5-5' fill='none' stroke='%230864CE' stroke-width='1.8'/%3E%3C/svg%3E");background-position:right 12px center;background-repeat:no-repeat}
+#request-dialog #request-ceramic-row {
+  display:flex; align-items:center; gap:12px; min-height:44px; cursor:pointer;
+}
+#request-dialog #request-ceramic {
+  appearance:auto; width:20px; height:20px; min-height:20px;
+  flex:0 0 auto; margin:0; padding:0; accent-color:var(--link);
+}
+#request-dialog #request-ceramic-row strong { white-space:nowrap; }

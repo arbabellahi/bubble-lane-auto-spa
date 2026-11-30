@@ -2,7 +2,7 @@
   'use strict';
   if (typeof document === 'undefined') return;
   var allowed = ['request_success', 'call_click', 'directions_click'];
-  var pages = ['/', '/express-wash/', '/inside-out-car-wash/', '/auto-detailing/', '/memberships/', '/ceramic-coating/', '/window-tint/', '/paint-protection-film/', '/remote-starters/', '/engine-wash/', '/headlight-restoration/', '/dealers/', '/privacy/'];
+  var pages = ['/', '/express-wash/', '/inside-out-car-wash/', '/auto-detailing/', '/memberships/', '/ceramic-coating/', '/window-tint/', '/engine-wash/', '/headlight-restoration/', '/dealers/', '/privacy/'];
   function pagePath() { var path = window.location.pathname.replace(/(?:index\.html)?\/?$/, '/'); return pages.includes(path) ? path : '/'; }
   function record(name) {
     if (!allowed.includes(name)) return;

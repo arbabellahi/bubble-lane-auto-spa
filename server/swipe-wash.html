@@ -1,0 +1,16 @@
+<!-- Before mounting, supply the car silhouette as normalized x,y pairs in
+     data-outline. Use the same 16:9 crop for both illustrated image files. -->
+<figure class="swipe-wash" data-swipe-wash data-outline="" data-dirty-src="/assets/swipe-wash-dirty.webp" hidden>
+  <div class="swipe-wash__frame">
+    <img class="swipe-wash__clean" src="/assets/swipe-wash-clean.webp" width="1280" height="720" alt="Blue car after a wash, shown in side profile." decoding="async">
+    <canvas class="swipe-wash__layer" aria-hidden="true"></canvas>
+    <div class="swipe-wash__touch" aria-hidden="true"></div>
+    <span class="swipe-wash__foam" aria-hidden="true"></span>
+    <span class="swipe-wash__credit">Illustration</span>
+  </div>
+  <figcaption class="swipe-wash__caption">
+    <p class="swipe-wash__message" role="status">Swipe across the car to wash it.</p>
+    <button class="swipe-wash__skip" type="button">Wash it</button>
+    <button class="swipe-wash__request button" type="button" hidden>Request a time</button>
+  </figcaption>
+</figure>
