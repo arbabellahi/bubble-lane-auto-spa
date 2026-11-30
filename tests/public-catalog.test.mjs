@@ -3,7 +3,7 @@ import {readFileSync, readdirSync} from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import {renderPublicCatalog} from "../server/public-catalog.ts";
-import {upgradeServices} from "../server/business.ts";
+import {upgradeServices,validateConfig} from "../server/business.ts";
 import config from "../server/business-defaults.json" with {type:"json"};
 
 const root=new URL("../site/",import.meta.url);
@@ -89,4 +89,44 @@ test("hand ceramic bundle reaches existing menus, public prices, booking links a
   current.services[key].enabled=false;
   assert.ok(!render("index.html",current).includes('<option value="'+key+'">'));
   assert.ok(!render("ceramic-coating/index.html",current).includes('href="/?service='+encodeURIComponent(key)+'#request"'));
+});
+
+test("premium hand wash upgrades existing settings without pricing it or replacing owner edits",()=>{
+  const saved=structuredClone(config);
+  saved.menuVersion=4;
+  delete saved.services["Premium Hand Wash"];
+  saved.services["Hand Wash"]={price:4599,enabled:false};
+  saved.services["Hand wash + spray-on ceramic finish"].price=7100;
+  saved.hours[1]={open:"10:30",close:"16:30"};
+  saved.holidays=["2026-12-25"];
+  const snapshot=structuredClone(saved),current=upgradeServices(saved);
+  assert.deepEqual(saved,snapshot);
+  assert.deepEqual(current.services["Premium Hand Wash"],{price:null,enabled:false});
+  for(const [name,service] of Object.entries(saved.services))assert.deepEqual(current.services[name],service);
+  assert.deepEqual(current.hours,snapshot.hours);
+  assert.deepEqual(current.holidays,snapshot.holidays);
+  current.services["Premium Hand Wash"]={price:5700,enabled:true};
+  assert.deepEqual(upgradeServices(current).services["Premium Hand Wash"],{price:5700,enabled:true});
+});
+
+test("premium hand wash stays quote-only across public copy, request form and schema until owner sets a price",()=>{
+  const name="Premium Hand Wash",current=structuredClone(config);
+  let home=render("index.html",current),detail=render("auto-detailing/index.html",current);
+  assert.ok(home.includes('<option value="'+name+'">'+name+' · Quoted per vehicle</option>'));
+  assert.ok(detail.includes('href="/?service=Premium%20Hand%20Wash#request"'));
+  assert.match(detail,/3D Wash N Wax car shampoo/);
+  assert.match(detail,/does not include a separate spray-on ceramic finish/);
+  const offer=schema(detail)["@graph"][0].offers.find(o=>o.itemOffered.name===name);
+  assert.ok(offer);
+  assert.equal(Object.hasOwn(offer,"price"),false);
+  assert.equal(Object.hasOwn(offer,"priceCurrency"),false);
+  current.services[name].price=5700;
+  const valid=validateConfig(current);
+  home=render("index.html",valid);detail=render("auto-detailing/index.html",valid);
+  assert.ok(home.includes('<option value="'+name+'">'+name+' · From $57.00</option>'));
+  assert.equal(schema(detail)["@graph"][0].offers.find(o=>o.itemOffered.name===name).price,"57.00");
+  current.services[name].enabled=false;
+  assert.ok(!render("index.html",current).includes('<option value="'+name+'">'));
+  assert.ok(!render("auto-detailing/index.html",current).includes('href="/?service=Premium%20Hand%20Wash#request"'));
+  assert.ok(!schema(render("index.html",current)).hasOfferCatalog.itemListElement.some(o=>o.itemOffered.name===name));
 });

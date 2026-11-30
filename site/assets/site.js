@@ -31,13 +31,15 @@
     basic: { name: 'Basic Express', category: 'express', number: '01', tagline: 'THE QUICK CLEAN', description: 'Exterior scrub, soft-cloth tunnel wash, exterior window cleaning and power air dry.', includes: ['Presoak, exterior scrub + soft-cloth tunnel wash', 'Exterior window cleaning + power air dry'], care: ['exterior'], visual: 'Fresh for the road ahead.' },
     ultimate: { name: 'Ultimate Express', category: 'express', number: '02', tagline: 'THE EXTRA SHINE', description: 'Underbody wash, triple foam and wheel cleaning.', includes: ['Everything in Basic Express', 'Underbody wash, triple foam + wheel cleaning', 'Hand towel dry'], care: ['exterior','wheels'], visual: 'Bring on the glow.' },
     detail: { name: 'Full Detail', from: true, category: 'detail', number: '01', tagline: 'THE FULL SPA TREATMENT', description: 'Personalized care. Scope and final price agreed with you.', includes: ['By appointment', 'Tell us your vehicle, condition and goals', 'Scope and final price agreed before work'], care: [], visual: 'Your car. Its own treatment.' },
-    hand: { name: 'Hand Wash', category: 'detail', number: '02', tagline: 'THE HANDS-ON OPTION', description: 'Our team washes the exterior by hand. Your vehicle’s size and condition determine the final price.', includes: ['Exterior hand wash', 'Scope and final price approved before work'], care: ['exterior'], visual: 'A hands-on kind of clean.' }
+    hand: { name: 'Hand Wash', category: 'detail', number: '02', tagline: 'REGULAR EXTERIOR HAND WASH', description: 'Our team washes the exterior by hand. Your vehicle’s size and condition determine the final price.', includes: ['Exterior hand wash', 'Scope and final price approved before work'], care: ['exterior'], visual: 'A hands-on kind of clean.' },
+    premiumHand: { name: 'Premium Hand Wash', category: 'detail', number: '03', tagline: 'WASH & WAX BY HAND', description: 'Exterior hand wash using 3D Wash N Wax car shampoo. We quote your vehicle before work.', includes: ['3D Wash N Wax for the washing stage', 'Exterior only; final price approved before work', 'Separate spray-on ceramic finish not included'], care: ['exterior'], visual: 'Wash & wax by hand.' }
   };
   var business = JSON.parse(document.getElementById('business-catalog').textContent);
   Object.keys(packages).forEach(function(key) { packages[key].price=business.services[packages[key].name].price; });
   packages.hand.from=packages.hand.price!==null;
+  packages.premiumHand.from=packages.premiumHand.price!==null;
   function supplement(value){return value==='499'?business.extras.suv:value==='999'?business.extras.large:0;}
-  var categoryOptions = { full: ['silver','gold','diamond'], express: ['basic','ultimate'], detail: ['detail','hand'] };
+  var categoryOptions = { full: ['silver','gold','diamond'], express: ['basic','ultimate'], detail: ['detail','hand','premiumHand'] };
   var categoryDefaults = { full: 'gold', express: 'ultimate', detail: 'detail' };
   Object.keys(categoryOptions).forEach(function(category){
     categoryOptions[category]=categoryOptions[category].filter(function(key){return business.services[packages[key].name].enabled;});
@@ -54,7 +56,8 @@
     basic: 'Exterior scrub · tunnel wash · exterior windows',
     ultimate: 'Basic + underbody, foam, wheel cleaning & hand towel dry',
     detail: 'By appointment · agreed scope for your vehicle',
-    hand: 'Exterior wash by hand'
+    hand: 'Regular exterior wash by hand',
+    premiumHand: '3D Wash N Wax · exterior only · price by quote'
   };
   function rememberPackage() { if (currentPackage && window.BubbleLaneSelection) window.BubbleLaneSelection.set(packages[currentPackage].name, vehicleSize ? vehicleSize.value : '0', ''); }
   function money(cents) { return '$' + (cents / 100).toFixed(2); }
@@ -90,7 +93,7 @@
     q('#package-description').textContent = data.description; q('#price-prefix').textContent = data.from ? 'from' : '';
     var price = q('#price-amount'), total = totalFor(data);
     price.style.fontSize = total === null ? '38px' : '';
-    price.textContent = total === null ? 'Let’s talk.' : money(total);
+    price.textContent = total === null ? 'By quote' : money(total);
     q('#price-description').textContent = data.category === 'full' ? (vehicleSize.value === '0' ? 'sedan' : vehicleSize.value === '499' ? 'SUV / crossover' : '3-row / pickup / van') + ' · per visit' : data.category === 'express' ? 'exterior · per visit' : data.from ? 'by appointment' : 'quoted for your vehicle';
     var list = q('#package-inclusions'); list.replaceChildren(); data.includes.forEach(function (text) { var li = document.createElement('li'); li.textContent = text; list.append(li); });
     q('#vehicle-select').hidden = data.category !== 'full';

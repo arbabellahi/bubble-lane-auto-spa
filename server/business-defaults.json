@@ -1,5 +1,5 @@
 {
-  "menuVersion": 4,
+  "menuVersion": 5,
   "hours": [
     {
       "open": "09:30",
@@ -55,6 +55,10 @@
     },
     "Hand Wash": {
       "price": 3999,
+      "enabled": true
+    },
+    "Premium Hand Wash": {
+      "price": null,
       "enabled": true
     },
     "Basic Monthly": {

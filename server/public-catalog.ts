@@ -3,7 +3,7 @@ import { passCancellation, timeWindow, type BusinessConfig } from "./business.ts
 
 const groups:Record<string,string[]> = {
   inside:["Silver","Gold","Diamond"], express:["Basic Express","Ultimate Express"],
-  detail:["Full Detail","Hand Wash"], headlights:["Mini Headlight Polish","Regular Headlight Restoration"],
+  detail:["Full Detail","Hand Wash","Premium Hand Wash"], handWash:["Hand Wash","Premium Hand Wash"], headlights:["Mini Headlight Polish","Regular Headlight Restoration"],
   monthly:["Basic Monthly","Ultimate Monthly","Silver Monthly","Gold Monthly","Diamond Monthly"],
   monthlyExterior:["Basic Monthly","Ultimate Monthly"],monthlyInside:["Silver Monthly","Gold Monthly","Diamond Monthly"],
 };
@@ -16,6 +16,14 @@ const pages:Record<string,string[]> = {
 const dayNames=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const asJson=(data:unknown)=>JSON.stringify(data).replace(/</g,"\\u003c");
 const dollars=(cents:number)=>"$"+(cents/100).toFixed(2);
+const serviceDescriptions:Record<string,string> = {
+  "Tunnel wash + spray-on ceramic finish":"Total includes the tunnel wash and spray-on ceramic finish.",
+  "Hand wash + spray-on ceramic finish":"Total includes one exterior hand wash and spray-on ceramic finish.",
+  "Engine Wash":"Engine-bay cleaning add-on starting price. Vehicle inspection and approval of the final price are required.",
+  "Hand Wash":"Regular exterior hand wash starting price. Staff confirms the price for the vehicle’s size and condition before work.",
+  "Premium Hand Wash":"Exterior hand wash using 3D Wash N Wax car shampoo. Price is quoted for the vehicle before work. A separate spray-on ceramic finish is not included.",
+  "Window Tint":"Starting price. Final quote depends on vehicle and film."
+};
 function clock(t:string) {
   const [h,m]=t.split(":").map(Number);
   return (h%12||12)+(m?":"+String(m).padStart(2,"0"):"")+(h<12?"am":"pm");
@@ -78,7 +86,11 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
         if(c.holidays.length)node.specialOpeningHoursSpecification=c.holidays.map(day=>({"@type":"OpeningHoursSpecification",validFrom:day,validThrough:day,opens:"00:00",closes:"00:00"}));
       }
       const names=node["@type"]==="AutoWash"?Object.keys(c.services):node["@type"]==="Service"?pages[slug]||[]:[];
-      const offers=names.filter(name=>c.services[name]?.enabled&&c.services[name].price!==null).map(name=>({"@type":"Offer",price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD",itemOffered:{"@type":"Service",name,...(name==="Tunnel wash + spray-on ceramic finish"?{description:"Total includes the tunnel wash and spray-on ceramic finish."}:name==="Hand wash + spray-on ceramic finish"?{description:"Total includes one exterior hand wash and spray-on ceramic finish."}:name==="Engine Wash"?{description:"Engine-bay cleaning add-on starting price. Vehicle inspection and approval of the final price are required."}:name==="Hand Wash"?{description:"Exterior hand wash starting price. Staff confirms the price for the vehicle’s size and condition before work."}:name==="Window Tint"?{description:"Starting price. Final quote depends on vehicle and film."}:{})}}));
+      const offers=names.filter(name=>c.services[name]?.enabled&&(c.services[name].price!==null||name==="Premium Hand Wash")).map(name=>({
+        "@type":"Offer",
+        ...(c.services[name].price===null?{description:"Price quoted for the vehicle before work."}:{price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD"}),
+        itemOffered:{"@type":"Service",name,...(serviceDescriptions[name]?{description:serviceDescriptions[name]}:{})}
+      }));
       if(node["@type"]==="AutoWash")node.hasOfferCatalog={"@type":"OfferCatalog",name:"Wash and detailing menu",itemListElement:offers};
       else if(offers.length)node.offers=offers;
     }
@@ -111,7 +123,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
         </div>
       </section>` : "");
   }
-  const priceAssets = '<link rel="stylesheet" href="/assets/customer-prices.css"><script src="/assets/price-tags.js" defer></script>';
+  const priceAssets = '<link rel="stylesheet" href="/assets/customer-prices.css"><link rel="stylesheet" href="/assets/brand-refinement.css?v=1"><script src="/assets/price-tags.js" defer></script>';
   const calculatorAsset = hasCalculator ? '<script type="module" src="/assets/pass-savings.js"></script>' : '';
   return html.replace("</head>",()=>'<script type="application/json" id="business-catalog">'+asJson({...c,revision,passCancellation:passCancellation.method+" "+passCancellation.cutoff})+'</script>'+priceAssets+calculatorAsset+'</head>');
 }

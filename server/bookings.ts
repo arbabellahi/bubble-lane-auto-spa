@@ -10,7 +10,7 @@ function kindFor(service:string) {
   if (service.endsWith(" Express")) return "express";
   if (["Silver","Gold","Diamond"].includes(service)) return "full";
   if (service==="Full Detail") return "detail";
-  if (service==="Hand Wash") return "quote";
+  if (service==="Hand Wash" || service==="Premium Hand Wash") return "quote";
   if (service.includes("Headlight")) return "headlights";
   return service==="Not sure yet" ? "help" : "inquiry";
 }
@@ -124,7 +124,7 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
         " (regular " + prefix + money(regularPrice) + "; save " + money(discount) + ")";
       offerNote = "BUBBLE10 first-visit wash or detail "+percent+"% offer — regular " + prefix + money(regularPrice) + "; discount " + money(discount) +
         "; estimated total " + prefix + money(discountedPrice) +
-        ". Includes the applicable full-service vehicle-size supplement; excludes add-ons, Hand Wash, other appointment care, monthly plans and dealer / fleet care. " +
+        ". Includes the applicable full-service vehicle-size supplement; excludes add-ons, Hand Wash, Premium Hand Wash, other appointment care, monthly plans and dealer / fleet care. " +
         "Staff confirms first-visit eligibility at check-in at the spa." +
         (definition.kind === "detail" ? " Full Detail is a starting price; staff confirms final detail scope and price before work begins." : "");
     }

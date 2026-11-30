@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/assets/canonical-domain.js"></script>
-<meta name="theme-color" content="#0A84FF">
+<meta name="theme-color" content="#071D36">
 <title>Car Wash &amp; Detailing in Addison, IL | Bubble Lane Auto Spa</title>
 <meta name="description" content="Car wash and detailing in Addison, IL. Express from [[minimum:express]], inside and out from [[minimum:inside]], and monthly passes from [[minimum:monthly]]. See prices, offers and request a visit.">
 <link rel="canonical" href="https://bubblelaneautospa.com/">
@@ -32,9 +32,9 @@
 <link rel="preload" href="assets/fonts/roboto-black-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script src="/assets/site-shell.js?v=32" defer></script>
 <script src="/assets/site-events.js?v=25" defer></script>
-<script src="/assets/site.js?v=express-terms" defer></script>
-<script src="/assets/request-flow.js?v=ceramic-69" defer></script>
-<script src="/assets/owner-showcase.js?v=short-captions-1" defer></script>
+<script src="/assets/site.js?v=premium-hand-wash" defer></script>
+<script src="/assets/request-flow.js?v=premium-hand-wash" defer></script>
+<script src="/assets/owner-showcase.js?v=work-preview-1" defer></script>
 <script src="/assets/review-rotator.js?v=29" defer></script>
 <script src="/assets/monthly-offers.js?v=express-terms" defer></script>
 <script src="/assets/bubble-motion.js?v=32" defer></script>
@@ -254,6 +254,23 @@
     <aside class="wash-chip" id="wash-index" aria-label="Addison wash outlook" hidden><strong data-wash-title></strong> <span data-wash-detail></span> <a data-wash-action></a> <small data-wash-source></small></aside>
   </div>
 
+<section class="makes-cared-for" aria-labelledby="makes-heading">
+  <div class="makes-heading"><h2 id="makes-heading">Makes we’ve cared for.</h2><p>Everyday drivers to weekend favorites. Washed and detailed at Bubble Lane.</p></div>
+  <div class="makes-scroll" tabindex="0" role="region" aria-label="Vehicle makes serviced. Scroll horizontally for more makes.">
+    <ul class="makes-list">
+      <li><img src="/assets/vehicle-makes/honda.svg" width="92" height="52" alt="" loading="lazy"><span>Honda</span></li>
+      <li><img src="/assets/vehicle-makes/toyota.svg" width="92" height="52" alt="" loading="lazy"><span>Toyota</span></li>
+      <li><img src="/assets/vehicle-makes/ford.svg" width="92" height="52" alt="" loading="lazy"><span>Ford</span></li>
+      <li><img src="/assets/vehicle-makes/bmw.svg" width="92" height="52" alt="" loading="lazy"><span>BMW</span></li>
+      <li><img src="/assets/vehicle-makes/mercedes-benz.svg" width="92" height="52" alt="" loading="lazy"><span>Mercedes-Benz</span></li>
+      <li><img src="/assets/vehicle-makes/audi.svg" width="92" height="52" alt="" loading="lazy"><span>Audi</span></li>
+      <li><img src="/assets/vehicle-makes/porsche.svg" width="92" height="52" alt="" loading="lazy"><span>Porsche</span></li>
+      <li><img src="/assets/vehicle-makes/lexus.svg" width="92" height="52" alt="" loading="lazy"><span>Lexus</span></li>
+      <li><img src="/assets/vehicle-makes/cadillac.svg" width="92" height="52" alt="" loading="lazy"><span>Cadillac</span></li>
+    </ul>
+  </div>
+  <p class="makes-note">Independent car care. Vehicle makes shown do not imply manufacturer affiliation.</p>
+</section>
 <section class="services section-pad" id="services" aria-labelledby="services-heading">
 <div class="section-heading"><div><h2 id="services-heading">Services &amp; <em>prices.</em></h2></div><p>Stay in your car for Express, let our team clean the interior, or book a detail in our heated bays.</p></div>
 <div class="category-tabs" role="tablist" aria-label="Service categories">
@@ -276,10 +293,11 @@
 </div>
 
 </div>
-<nav class="service-page-links" aria-label="More service details"><a href="/express-wash/">Express wash details</a><a href="/inside-out-car-wash/">Compare inside &amp; out care</a><a href="/auto-detailing/#hand-wash"[[hide:Hand Wash]]>Exterior hand wash</a><a href="/auto-detailing/"[[hide:Full Detail]]>Full Detail</a></nav>
+<nav class="service-page-links" aria-label="More service details"><a href="/express-wash/">Express wash details</a><a href="/inside-out-car-wash/">Compare inside &amp; out care</a><a href="/auto-detailing/#hand-wash"[[hide:handWash]]>Regular &amp; premium hand washes</a><a href="/auto-detailing/"[[hide:Full Detail]]>Full Detail</a></nav>
 <details class="service-notes"><summary>Vehicle sizes, add-ons &amp; a little extra care <span aria-hidden="true">+</span></summary><div class="notes-content"><p><strong>Non-member full-service prices:</strong> Silver, Gold and Diamond start at sedan pricing. SUVs/crossovers add [[extra:suv]]; three-row vehicles, pickups and vans add [[extra:large]]. The selector includes the applicable size supplement.</p><p><strong>Add-ons with full service:</strong> Carpet-mat shampoo [[extra:carpet]]. Rubber-mat wash [[extra:rubber]] with Silver, included with Gold and Diamond · Fresh Scent [[extra:scent]] (optional fragrance, not odor removal) · Pet hair or heavy soil from [[extra:soil]], priced and approved before work.</p><p[[hide:Engine Wash]]><a href="/engine-wash/">Engine-bay cleaning</a> is an optional wash add-on from <strong class="price-figure">[[price:Engine Wash]]</strong>. Check suitability and owner risks before you request it.</p><p>Silver, Gold and Diamond are maintenance cleaning. Seat/carpet extraction, stains and heavy soil are priced separately. Full detailing is by appointment, with price and scope confirmed for your vehicle.</p></div></details>
 
 
+    <div class="work-preview" id="work-preview" aria-label="A closer look at our work" hidden></div>
     <article class="offer-card"[[hide:BUBBLE10]] id="first-visit-offer" aria-labelledby="offer-card-title">
       <h3 id="offer-card-title">First visit? Take <b class="price-figure">[[percent:BUBBLE10]]%</b> off.</h3>
       <p>Use <strong>BUBBLE10</strong> on your first eligible wash or Full Detail.</p>
@@ -294,7 +312,7 @@
       <p id="offer-copy-status" class="offer-copy-status" role="status" aria-live="polite"></p>
       <details class="offer-terms"><summary>Offer details</summary><p>First visit only, for Basic Express, Ultimate Express, Silver, Gold, Diamond or Full Detail. Includes applicable single-visit vehicle-size supplements. Full Detail starts at [[price:Full Detail]] before the offer; final scope and price are agreed before work. Add-ons, hand wash, appointment-care inquiries, monthly plans and dealer/fleet services are excluded. One use per vehicle; no stacking with other offers. Mention BUBBLE10 before service. Our team confirms first-visit eligibility at check-in.</p><p>No review, photo or particular rating is required to receive this offer.</p></details>
     </article>
-<noscript><div class="noscript-menu"><h3>Our complete menu</h3><p>Basic Express [[price:Basic Express]] · Ultimate Express [[price:Ultimate Express]] · Silver [[price:Silver]] · Gold [[price:Gold]] · Diamond [[price:Diamond]] · Full Detail from [[price:Full Detail]] · Exterior hand wash from [[price:Hand Wash]] · Engine-bay cleaning add-on from [[price:Engine Wash]].</p><p>Call (224) 323-6938 for package details and availability.</p></div></noscript>
+<noscript><div class="noscript-menu"><h3>Our complete menu</h3><p>Basic Express [[price:Basic Express]] · Ultimate Express [[price:Ultimate Express]] · Silver [[price:Silver]] · Gold [[price:Gold]] · Diamond [[price:Diamond]] · Full Detail from [[price:Full Detail]] · Regular exterior hand wash from [[price:Hand Wash]] · Premium Hand Wash [[quote:Premium Hand Wash]] · Engine-bay cleaning add-on from [[price:Engine Wash]].</p><p>Call (224) 323-6938 for package details and availability.</p></div></noscript>
 </section>
 <section class="monthly-offers section-pad"[[hide:monthly]] id="monthly" aria-labelledby="monthly-heading">
   <div class="monthly-heading"><h2 id="monthly-heading">Monthly <em>passes.</em></h2></div>
@@ -382,7 +400,8 @@
 <a class="specialty-card" href="/ceramic-coating/#wash-bundles"[[hide:Hand wash + spray-on ceramic finish]]><h3>Hand wash + spray-on ceramic finish</h3><p><strong class="price-figure">[[price:Hand wash + spray-on ceramic finish]]</strong> total.</p></a>
 <a class="specialty-card" href="/window-tint/"><h3>Window tint</h3><p>Standard film from <strong class="price-figure">[[price:Window Tint]]</strong>. Ceramic film is quoted for your vehicle.</p></a>
 <a class="specialty-card" href="/engine-wash/"[[hide:Engine Wash]]><h3>Engine-bay cleaning</h3><p>Wash add-on from <strong class="price-figure">[[price:Engine Wash]]</strong>. See the work and check suitability.</p></a>
-<a class="specialty-card" href="/auto-detailing/#hand-wash"[[hide:Hand Wash]]><h3>Exterior hand wash</h3><p>From <strong class="price-figure">[[price:Hand Wash]]</strong>. We confirm your price after checking vehicle size and condition.</p></a>
+<a class="specialty-card" href="/auto-detailing/#hand-wash"[[hide:Hand Wash]]><h3>Regular exterior hand wash</h3><p>From <strong class="price-figure">[[price:Hand Wash]]</strong>. Final price depends on vehicle size and condition.</p></a>
+<a class="specialty-card" href="/auto-detailing/#premium-hand-wash"[[hide:Premium Hand Wash]]><h3>Premium Hand Wash</h3><p><strong class="price-figure">[[quote:Premium Hand Wash]]</strong>. Exterior wash using 3D Wash N Wax car shampoo.</p></a>
 </div></section>
 <section class="visit section-pad" id="visit" aria-labelledby="visit-heading"><div class="visit-main"><h2 id="visit-heading">Visit our <em>Addison location.</em></h2><p>731 Addison Road<br>Addison, Illinois 60101</p><div class="visit-actions"><a class="button" href="https://www.google.com/maps/dir/?api=1&amp;destination=731+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener">Get directions</a><a class="button button-outline" href="tel:+12243236938">Call the spa</a></div></div><div class="visit-card"><p class="eyebrow">HOURS &amp; CONTACT</p><div class="hours">[[hoursList]]</div><a class="visit-phone" href="tel:+12243236938">(224) 323-6938</a><a class="visit-email" href="mailto:info@bubblelaneautospa.com">info@bubblelaneautospa.com</a><p>In Addison. Close to Lombard, Villa Park,<br>Bensenville and Elmhurst.</p></div><div class="quick-faq"><h3>Good to know.</h3><div class="faq-list"><details><summary>Which care should I choose?<span aria-hidden="true">+</span></summary><p>Express is exterior only. Silver, Gold and Diamond add maintenance interior cleaning by our team. Full detailing starts at [[price:Full Detail]] by appointment; extraction, stains and heavy soil are priced for your vehicle.</p></details><details><summary>How does booking work?<span aria-hidden="true">+</span></summary><p>Send your service and preferred time. We respond during opening hours. For same-day availability, call (224) 323-6938. A request becomes an appointment when our team confirms it.</p></details><details><summary>How do the monthly passes work?<span aria-hidden="true">+</span></summary><p>Basic and Ultimate Exterior include up to one wash per day. Silver, Gold and Diamond Inside &amp; Out include 4 visits per billing month, up to one per day, with no rollover. Each pass is for one vehicle and renews monthly until canceled after activation at the spa. <a href="/memberships/">See membership terms.</a></p></details><details><summary>Where are you located?<span aria-hidden="true">+</span></summary><p>731 Addison Road in Addison, at the former DLC Auto Spa location. Get directions above or call if you need help finding us.</p></details></div></div></section>
 </main>
@@ -410,7 +429,8 @@
           <option value="Gold">Gold · from [[price:Gold]]</option>
           <option value="Diamond">Diamond · from [[price:Diamond]]</option>
           <option value="Full Detail">Full Detail · from [[price:Full Detail]]</option>
-          <option value="Hand Wash">Exterior hand wash · from [[price:Hand Wash]]</option>
+          <option value="Hand Wash">Regular exterior hand wash · from [[price:Hand Wash]]</option>
+          <option value="Premium Hand Wash">Premium Hand Wash · [[quote:Premium Hand Wash]]</option>
           <option value="Tunnel wash + spray-on ceramic finish">Tunnel wash + spray-on ceramic finish · [[price:Tunnel wash + spray-on ceramic finish]] total</option>
           <option value="Hand wash + spray-on ceramic finish">Hand wash + spray-on ceramic finish · [[price:Hand wash + spray-on ceramic finish]] total</option><option value="Mini Headlight Polish">Mini Headlight Polish · [[price:Mini Headlight Polish]] for both</option>
           <option value="Regular Headlight Restoration">Regular Headlight Restoration · [[price:Regular Headlight Restoration]] for both</option>

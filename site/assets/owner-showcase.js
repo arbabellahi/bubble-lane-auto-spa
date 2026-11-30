@@ -190,9 +190,30 @@
 
   // The first real photo starts in the HTML. Fetch navigation/caption metadata
   // near the section without hiding that image behind a loading placeholder.
+  var preview = document.querySelector('#work-preview');
+  var previewSection = preview && preview.closest('.services');
+  var previewVisible = false;
+  function renderPreview() {
+    if (!preview) return;
+    preview.replaceChildren();
+    photos.slice(0, 3).forEach(function (photo) {
+      var figure = document.createElement('figure');
+      var link = document.createElement('a');
+      var thumb = document.createElement('img');
+      var label = document.createElement('figcaption');
+      link.href = '#results';
+      thumb.src = photo.sources && photo.sources.length ? photo.sources[0].url : photo.url;
+      thumb.alt = photo.alt;
+      thumb.width = photo.width; thumb.height = photo.height;
+      thumb.loading = 'lazy'; thumb.decoding = 'async';
+      label.textContent = photo.caption || 'View our work';
+      link.append(thumb, label); figure.append(link); preview.append(figure);
+    });
+    preview.hidden = !photos.length;
+  }
   var activated = false, galleryObserver, catalogRequest = null, lastCatalogAt = 0;
   var galleryVisible = !('IntersectionObserver' in window), refreshNeeded = false, returnTimer = 0;
-  function canRefresh() { return galleryVisible && !document.hidden; }
+  function canRefresh() { return (galleryVisible || previewVisible) && !document.hidden; }
   function queueReturnRefresh() {
     refreshNeeded = true;
     window.clearTimeout(returnTimer);
@@ -238,6 +259,7 @@
         image.hidden = true; displayedPhoto = null; caption.textContent = '';
       }
       photos = published;
+      renderPreview();
       activeIndex = displayed >= 0 ? displayed : nextIndex;
       if (!published.length) { activeIndex = targetIndex = 0; showEmpty('empty', 'New photos from our shop are on the way.'); return; }
       updateControls();
@@ -254,6 +276,11 @@
       if (entries.some(function (entry) { return entry.isIntersecting; })) activateGallery();
     }, { rootMargin: '300px 0px' });
     galleryObserver.observe(gallery);
+    if (previewSection) galleryObserver.observe(previewSection);
+    if (previewSection) new window.IntersectionObserver(function (entries) {
+      previewVisible = entries.some(function (entry) { return entry.isIntersecting; });
+      if (previewVisible) { if (!activated) activateGallery(); else refreshCatalog(refreshNeeded); }
+    }, { threshold: 0 }).observe(previewSection);
     // Keep revalidation limited to the actual visible gallery. The first
     // observer still permits the existing one-time near-viewport preload.
     new window.IntersectionObserver(function (entries) {

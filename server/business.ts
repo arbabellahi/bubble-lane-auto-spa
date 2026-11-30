@@ -17,7 +17,7 @@ export const passCancellation = {
   method: "To cancel, call (224) 323-6938 or visit the spa in person during open hours.",
   cutoff: "Ask for the cancellation deadline before activation."
 };
-export const packageNames = ["Basic Express","Ultimate Express","Silver","Gold","Diamond","Full Detail","Hand Wash","Dealer Mini","Dealer Full"];
+export const packageNames = ["Basic Express","Ultimate Express","Silver","Gold","Diamond","Full Detail","Hand Wash","Premium Hand Wash","Dealer Mini","Dealer Full"];
 export function isDay(value:unknown):value is string {
   if(typeof value!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value+"T12:00:00Z");
@@ -65,6 +65,10 @@ export function upgradeServices(config:BusinessConfig):BusinessConfig {
     for (const key of ["Hand Wash", "Engine Wash"]) {
       services[key] = {...initialBusiness.services[key], enabled: services[key]?.enabled ?? true};
     }
+  }
+  // Add the new quote-only service without replacing any owner-edited prices or hours.
+  if (!services["Premium Hand Wash"]) {
+    services["Premium Hand Wash"] = {...initialBusiness.services["Premium Hand Wash"], enabled: services["Hand Wash"]?.enabled ?? true};
   }
   const bundle = "Tunnel wash + spray-on ceramic finish";
   if (!services[bundle]) {

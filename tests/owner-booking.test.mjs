@@ -408,6 +408,28 @@ test('both ceramic bundles include exactly one wash at every vehicle size', () =
   assert.throws(()=>validateBooking(booking({service:'Gold',ceramic_addon:true}),'2026-11-25'),/offer has changed/);
 });
 
+test('premium hand wash stays quote-only in browser and server with no invented size price or coupon',()=>{
+  const service='Premium Hand Wash';
+  for(const size of ['0','499','999']){
+    const quote=getQuote(service,size,'');
+    assert.equal(quote.service,service);
+    assert.equal(quote.kind,'quote');
+    assert.equal(quote.amount,null);
+    assert.equal(quote.display,'Ask for a quote');
+    assert.equal(quote.summary,'Premium Hand Wash: quote needed');
+    assert.match(quote.scope,/3D Wash N Wax/);
+    assert.match(quote.scope,/does not include a separate spray-on ceramic finish/);
+    assert.equal(validateBooking(booking({service,size,price:1,menu_estimate:'$0.01'}),'2026-11-25').menuEstimate,'Quote needed');
+  }
+  assert.throws(()=>validateBooking(booking({service,coupon:'BUBBLE10'}),'2026-11-25'),/only to single-visit/);
+  assert.match(getQuote(service,'499','BUBBLE10').couponError,/only to a first single-visit/);
+  const engineQuote=getQuote(service,'999','',true);
+  assert.equal(engineQuote.amount,null);
+  assert.equal(engineQuote.summary,'Wash by quote + engine-bay cleaning from $29.99');
+  const saved=validateBooking(booking({service,engine_addon:true,engine_notice:engineNotice.version}),'2026-11-25');
+  assert.equal(saved.menuEstimate,engineQuote.summary);
+});
+
 test('engine add-on starts at the quoted amount and requires the current notice',()=>{
   assert.throws(()=>validateBooking(booking({service:'Engine Wash'})),/add-on/);
   for(const notice of [undefined,true,'old-version']) assert.throws(()=>validateBooking(booking({engine_addon:true,engine_notice:notice})),/acknowledge/);

@@ -4,7 +4,7 @@
   var services = {
     'Basic Express': { kind: 'express' }, 'Ultimate Express': { kind: 'express' },
     'Silver': { kind: 'full' }, 'Gold': { kind: 'full' }, 'Diamond': { kind: 'full' },
-    'Full Detail': { kind: 'detail' }, 'Hand Wash': { kind: 'quote' },
+    'Full Detail': { kind: 'detail' }, 'Hand Wash': { kind: 'quote' }, 'Premium Hand Wash': { kind: 'quote' },
     'Mini Headlight Polish': { kind: 'headlights', scope: 'Exterior polish for light haze. No UV coating is included.' },
     'Regular Headlight Restoration': { kind: 'headlights', scope: 'Exterior sanding and polishing for heavier haze. No UV coating is included.' },
     'Basic Monthly': { kind: 'monthly', category: 'exterior' }, 'Ultimate Monthly': { kind: 'monthly', category: 'exterior' },
@@ -101,8 +101,9 @@
       summary = 'Gift pricing and pickup confirmed by the spa.';
       scope = 'Our team will contact you about gifting one month. No payment or recurring enrollment starts with this request.';
     } else if (data.kind === 'quote') {
-      qualifier = 'Hand wash · tailored to your vehicle'; summary = amount===null ? 'Hand Wash: ask for a quote' : 'Hand Wash: '+display;
-      scope = 'Exterior only. Vehicle size, condition and requested extras affect the final price. We inspect your vehicle and get your approval before work.';
+      qualifier = name === 'Premium Hand Wash' ? 'Premium hand wash · 3D Wash N Wax' : 'Regular hand wash · exterior only';
+      summary = name + ': ' + (amount === null ? 'quote needed' : display);
+      scope = (name === 'Premium Hand Wash' ? 'Exterior hand wash using 3D Wash N Wax car shampoo. The wash-and-wax soap does not include a separate spray-on ceramic finish. ' : 'Exterior hand wash. ') + 'Vehicle size, condition and requested extras affect the final price. We inspect your vehicle and get your approval before work.';
     } else {
       qualifier = name === 'Monthly passes' ? 'Select a priced monthly plan' : name === 'Dealer / fleet care' ? 'For your business vehicles' : data.kind === 'inquiry' ? 'By appointment' : 'Service guidance';
       summary = display;
@@ -517,7 +518,7 @@
   var linkedCeramic = requestParams.get('ceramic') === '1' || linkedService === 'Ceramic Coating';
   var linkedEngine = requestParams.get('engine') === '1' || linkedService === 'Engine Wash';
   if (linkedEngine && !canAddEngine(linkedService)) {
-    linkedService = ['Hand Wash','Silver','Gold','Diamond','Full Detail'].find(function (name) { return canAddEngine(name); }) || 'Not sure yet';
+    linkedService = ['Hand Wash','Premium Hand Wash','Silver','Gold','Diamond','Full Detail'].find(function (name) { return canAddEngine(name); }) || 'Not sure yet';
   }
   if (!linkedEngine && linkedCeramic) linkedService = 'Tunnel wash + spray-on ceramic finish';
   var unavailableAddon = linkedEngine && !canAddEngine(linkedService) ? 'Engine-bay cleaning' : '';

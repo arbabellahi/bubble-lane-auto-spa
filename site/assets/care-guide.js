@@ -12,7 +12,8 @@
     basic: 'A fresh exterior for the road ahead.',
     ultimate: 'Basic care, plus extra shine and wheel care.',
     detail: 'Personalized care, agreed with you.',
-    hand: 'An exterior wash by hand.'
+    hand: 'An exterior wash by hand.',
+    premiumHand: 'An exterior hand wash with 3D Wash N Wax.'
   };
   var additions = { gold: ['interior', 'mats'], diamond: ['interior', 'seats'], ultimate: ['exterior', 'wheels'] };
   var exteriorCare = 'Ultimate exterior wash, hand towel dry and door-jamb care.';
@@ -38,7 +39,8 @@
       exterior: 'Includes the Basic Express scrub and exterior windows, plus underbody wash, triple foam and a hand towel dry.',
       wheels: 'Wheel cleaning is included.'
     },
-    hand: { exterior: 'Our team washes the exterior by hand. You approve the final price after we review the size and condition of your vehicle.' }
+    hand: { exterior: 'Our team washes the exterior by hand. You approve the final price after we review the size and condition of your vehicle.' },
+    premiumHand: { exterior: 'Exterior hand washing with 3D Wash N Wax car shampoo. A separate spray-on ceramic finish is not included. You approve the final quote before work.' }
   };
   var currentKey = '', currentData = null, selectedArea = null, keyboardArea = null;
   var controls = Array.from(guide.querySelectorAll('[data-care], [data-care-pin]'));
@@ -63,7 +65,7 @@
   function descriptionOf(area, status) {
     if (status === 'included' || status === 'added') return (descriptions[currentKey] || {})[area] || 'Our team will confirm the care for this area.';
     if (status === 'consult') {
-      if (currentKey === 'hand') return names[area] + ' care is not automatically included with a hand wash. Ask our team to include it in your quote.';
+      if (currentKey === 'hand' || currentKey === 'premiumHand') return names[area] + ' care is not automatically included with a hand wash. Ask our team to include it in your quote.';
       return 'Tell us about your ' + (area === 'exterior' ? 'paintwork' : area === 'interior' ? 'cabin' : area) + ' and what needs attention. We agree on the care and final price before work.';
     }
     if (status === 'optional') return 'Ask about adding floor-mat care. Gold and Diamond include a rubber floor-mat wash; carpet-mat shampoo is separate.';

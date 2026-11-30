@@ -12,24 +12,34 @@ function showcase(photos, options = {}) {
   const windowEvents = new Map(), documentEvents = new Map(), observers = [], imageLoads = [];
   class Element {
     textContent = ''; hidden = false; disabled = false; complete = true; naturalWidth = 1200; source = ''; sourceWrites = 0;
-    listeners = new Map(); attributes = new Map(); dataset = {};
+    listeners = new Map(); attributes = new Map(); dataset = {}; children = [];
     get src() { return this.source; }
     set src(value) { this.source = value; this.sourceWrites++; }
     set innerHTML(_) { throw new Error('Photo metadata must be rendered as text, never HTML.'); }
     setAttribute(name, value) { this.attributes.set(name, value); }
+    append(...children) { this.children.push(...children); }
+    replaceChildren(...children) { this.children = [...children]; }
     addEventListener(name, handler) { this.listeners.set(name, handler); }
     click() { this.listeners.get('click')?.({ preventDefault() {} }); }
   }
   const ids = ['showcase-photo', 'showcase-photo-stage', 'showcase-caption',
     'showcase-controls', 'showcase-previous', 'showcase-next', 'showcase-count', 'showcase-announcement', 'showcase-error'];
   const elements = new Map(ids.map(id => [id, new Element()]));
+  const previewSection = options.preview ? new Element() : null;
+  if (options.preview) {
+    const preview = new Element();
+    preview.hidden = true;
+    preview.closest = selector => selector === '.services' ? previewSection : null;
+    elements.set('work-preview', preview);
+  }
   if (options.cover) {
     elements.get('showcase-photo').dataset.galleryCover = 'true';
     elements.get('showcase-photo').src = '/media/gallery-first';
   }
   const gallery = new Element();
   gallery.querySelector = selector => elements.get(selector.slice(1)) || null;
-  const document = { hidden:false, querySelector: selector => selector === '#owner-showcase' ? gallery : null,
+  const document = { hidden:false, querySelector: selector => selector === '#owner-showcase' ? gallery : selector === '#work-preview' ? elements.get('work-preview') || null : null,
+    createElement: tag => { const element=new Element();element.tagName=tag.toUpperCase();return element; },
     addEventListener: (name, handler) => documentEvents.set(name, handler) };
   const window = {
     location: { origin: 'https://bubblelaneautospa.com' }, setTimeout, clearTimeout,
@@ -73,6 +83,10 @@ async function rendered(h, index, total) {
 
 const catalogPhoto = (id, caption, alt, position = 0) => ({ id, caption, alt, position,
   url: '/media/' + id, width: 1200, height: 900 });
+const previewCards = h => h.get('work-preview').children.map(figure => {
+  const link=figure.children[0], [image,caption]=link.children;
+  return {figure,link,image,caption};
+});
 
 async function waitFor(check, label) {
   for (let attempt=0;attempt<150;attempt++) {
@@ -264,4 +278,53 @@ test('legacy grammar cleanup preserves custom wording and does not invent a make
   assert.equal(h.get('showcase-photo').alt,'Full Detailed — owner wording');
   h.get('showcase-next').click();await rendered(h,3,3);
   assert.equal(h.get('showcase-caption').textContent,'TRD · Diamond deep clean');
+});
+
+test('service preview shows the first three published photos in saved order with their captions and alternatives',async()=>{
+  const photos=[
+    catalogPhoto('fourth','Lexus rear · Gold','Saved Lexus rear description',3),
+    catalogPhoto('second','BMW rear · Silver','Saved BMW rear description',1),
+    {...catalogPhoto('first','TRD front · Diamond','Saved TRD front description',0),sources:[
+      {url:'/media/first?size=480',width:480},{url:'/media/first?size=1200',width:1200}
+    ]},
+    catalogPhoto('third','Mercedes interior · Detail','Saved Mercedes interior description',2)
+  ];
+  const h=showcase(photos,{preview:true});await rendered(h,1,4);
+  const cards=previewCards(h);
+  assert.equal(h.get('work-preview').hidden,false);
+  assert.equal(cards.length,3);
+  assert.deepEqual(cards.map(card=>card.caption.textContent),['TRD front · Diamond','BMW rear · Silver','Mercedes interior · Detail']);
+  assert.deepEqual(cards.map(card=>card.image.alt),['Saved TRD front description','Saved BMW rear description','Saved Mercedes interior description']);
+  assert.equal(cards[0].image.src,'https://bubblelaneautospa.com/media/first?size=480');
+  for(const card of cards){
+    assert.equal(card.link.href,'#results');
+    assert.equal(card.image.loading,'lazy');
+    assert.equal(card.image.width,1200);
+    assert.equal(card.image.height,900);
+  }
+});
+
+test('service preview refresh removes unpublished work and clears every thumbnail for an empty catalogue',async()=>{
+  const photos=[catalogPhoto('keep','BMW front · Silver','Front view',0),catalogPhoto('unpublished','BMW rear · Silver','Rear view',1),catalogPhoto('third','TRD · Diamond','TRD interior',2),catalogPhoto('fourth','Mercedes · Detail','Mercedes interior',3)];
+  const h=showcase(photos,{preview:true});await rendered(h,1,4);
+  assert.ok(previewCards(h).some(card=>card.image.src.endsWith('/unpublished')));
+  h.setCatalogue([{...photos[3],position:0,caption:'Mercedes interior · Full Detail'},photos[2],{...photos[0],position:3}]);
+  h.fireWindow('focus');
+  await waitFor(()=>previewCards(h)[0]?.caption.textContent==='Mercedes interior · Full Detail','Preview should use refreshed order and saved text');
+  assert.deepEqual(previewCards(h).map(card=>card.image.src.split('/').at(-1)),['fourth','third','keep']);
+  assert.ok(!previewCards(h).some(card=>card.image.src.endsWith('/unpublished')));
+  h.setCatalogue([]);h.fireWindow('focus');
+  await waitFor(()=>h.get('work-preview').hidden,'An empty published catalogue must hide the preview');
+  assert.equal(h.get('work-preview').children.length,0);
+});
+
+test('service preview treats malicious-looking photo captions and descriptions as plain text',async()=>{
+  const caption='<img src=x onerror=alert(1)> · Owner caption',alt='<script>alert(1)</script> saved description';
+  const h=showcase([catalogPhoto('safe-photo',caption,alt)],{preview:true});await rendered(h,1,1);
+  const [card]=previewCards(h);
+  assert.equal(card.caption.textContent,caption);
+  assert.equal(card.caption.children.length,0);
+  assert.equal(card.image.alt,alt);
+  assert.equal(card.image.src,'https://bubblelaneautospa.com/media/safe-photo');
+  assert.deepEqual(card.link.children.map(child=>child.tagName),['IMG','FIGCAPTION']);
 });
