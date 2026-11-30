@@ -1,6 +1,8 @@
 import {engineNotice} from "./engine-notice.ts";
 import { passCancellation, timeWindow, type BusinessConfig } from "./business.ts";
 
+import { handWashSpread } from "./hand-wash-markup.ts";
+
 const groups:Record<string,string[]> = {
   inside:["Silver","Gold","Diamond"], express:["Basic Express","Ultimate Express"],
   detail:["Full Detail","Hand Wash","Premium Hand Wash"], handWash:["Hand Wash","Premium Hand Wash"], headlights:["Mini Headlight Polish","Regular Headlight Restoration"],
@@ -10,18 +12,16 @@ const groups:Record<string,string[]> = {
 const pages:Record<string,string[]> = {
   "express-wash":groups.express, "inside-out-car-wash":groups.inside,"memberships":groups.monthly,
   "auto-detailing":groups.detail,"headlight-restoration":groups.headlights,"engine-wash":["Engine Wash"],
-  "window-tint":["Window Tint"],"ceramic-coating":["Tunnel wash + spray-on ceramic finish","Hand wash + spray-on ceramic finish"],
+  "window-tint":["Window Tint"],
   "dealers":["Dealer / fleet care"]
 };
 const dayNames=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const asJson=(data:unknown)=>JSON.stringify(data).replace(/</g,"\\u003c");
 const dollars=(cents:number)=>"$"+(cents/100).toFixed(2);
 const serviceDescriptions:Record<string,string> = {
-  "Tunnel wash + spray-on ceramic finish":"Total includes the tunnel wash and spray-on ceramic finish.",
-  "Hand wash + spray-on ceramic finish":"Total includes one exterior hand wash and spray-on ceramic finish.",
   "Engine Wash":"Engine-bay cleaning add-on starting price. Vehicle inspection and approval of the final price are required.",
   "Hand Wash":"Regular exterior hand wash starting price. Staff confirms the price for the vehicle’s size and condition before work.",
-  "Premium Hand Wash":"Exterior hand wash using 3D Wash N Wax car shampoo. Price is quoted for the vehicle before work. A separate spray-on ceramic finish is not included.",
+  "Premium Hand Wash":"Exterior hand wash with 3D Wash N Wax followed by a ceramic wash. Both steps are included in the package price.",
   "Window Tint":"Starting price. Final quote depends on vehicle and film."
 };
 function clock(t:string) {
@@ -76,7 +76,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
       default: throw new Error("Unknown business template field "+op);
     }
   }
-  let html=template.replace(/\[\[([A-Za-z]+)(?::([^\]]+))?\]\]/g,token);
+  let html=template.replace("<!--hand-wash-spread-->", handWashSpread).replace(/\[\[([A-Za-z]+)(?::([^\]]+))?\]\]/g,token);
   html=html.replace(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,(_,json)=>{
     const data=JSON.parse(json);
     const nodes=data["@graph"]||[data];
@@ -123,7 +123,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
         </div>
       </section>` : "");
   }
-  const priceAssets = '<link rel="stylesheet" href="/assets/customer-prices.css"><link rel="stylesheet" href="/assets/brand-refinement.css?v=1"><script src="/assets/price-tags.js" defer></script>';
+  const priceAssets = '<link rel="stylesheet" href="/assets/customer-prices.css"><link rel="stylesheet" href="/assets/brand-refinement.css?v=2"><script src="/assets/price-tags.js" defer></script>';
   const calculatorAsset = hasCalculator ? '<script type="module" src="/assets/pass-savings.js"></script>' : '';
   return html.replace("</head>",()=>'<script type="application/json" id="business-catalog">'+asJson({...c,revision,passCancellation:passCancellation.method+" "+passCancellation.cutoff})+'</script>'+priceAssets+calculatorAsset+'</head>');
 }

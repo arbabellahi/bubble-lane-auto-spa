@@ -13,7 +13,7 @@
     ultimate: 'Basic care, plus extra shine and wheel care.',
     detail: 'Personalized care, agreed with you.',
     hand: 'An exterior wash by hand.',
-    premiumHand: 'An exterior hand wash with 3D Wash N Wax.'
+    premiumHand: '3D Wash N Wax followed by a ceramic wash.'
   };
   var additions = { gold: ['interior', 'mats'], diamond: ['interior', 'seats'], ultimate: ['exterior', 'wheels'] };
   var exteriorCare = 'Ultimate exterior wash, hand towel dry and door-jamb care.';
@@ -40,7 +40,7 @@
       wheels: 'Wheel cleaning is included.'
     },
     hand: { exterior: 'Our team washes the exterior by hand. You approve the final price after we review the size and condition of your vehicle.' },
-    premiumHand: { exterior: 'Exterior hand washing with 3D Wash N Wax car shampoo. A separate spray-on ceramic finish is not included. You approve the final quote before work.' }
+    premiumHand: { exterior: 'Exterior hand washing with 3D Wash N Wax car shampoo, followed by a ceramic wash. Both steps are included.' }
   };
   var currentKey = '', currentData = null, selectedArea = null, keyboardArea = null;
   var controls = Array.from(guide.querySelectorAll('[data-care], [data-care-pin]'));

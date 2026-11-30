@@ -93,7 +93,7 @@ test('public canonical routes agree with the sitemap and preserve query paramete
  assert.match(await (await f.call('/privacy')).text(),/<h1>Service terms &amp; privacy<\/h1>/,'The canonical path serves the rendered privacy page');
  const privacy=readFileSync(new URL('../site/privacy.html',import.meta.url),'utf8');
  for(const anchor of ['service-terms','service-concerns','privacy']) assert.match(privacy,new RegExp('id="'+anchor+'"'));
- for(const path of ['/', '/express-wash/', '/inside-out-car-wash/', '/auto-detailing/', '/ceramic-coating/', '/window-tint/', '/engine-wash/', '/memberships/', '/dealers/', '/headlight-restoration/']) {
+ for(const path of ['/', '/express-wash/', '/inside-out-car-wash/', '/auto-detailing/', '/window-tint/', '/engine-wash/', '/memberships/', '/dealers/', '/headlight-restoration/']) {
    const footer=(await (await f.call(path)).text()).match(/<footer\b[\s\S]*?<\/footer>/)?.[0] || '';
    assert.ok(footer.includes('href="/privacy#service-terms"') && footer.includes('href="/privacy#privacy"'), path);
  }

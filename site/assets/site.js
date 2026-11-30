@@ -32,12 +32,11 @@
     ultimate: { name: 'Ultimate Express', category: 'express', number: '02', tagline: 'THE EXTRA SHINE', description: 'Underbody wash, triple foam and wheel cleaning.', includes: ['Everything in Basic Express', 'Underbody wash, triple foam + wheel cleaning', 'Hand towel dry'], care: ['exterior','wheels'], visual: 'Bring on the glow.' },
     detail: { name: 'Full Detail', from: true, category: 'detail', number: '01', tagline: 'THE FULL SPA TREATMENT', description: 'Personalized care. Scope and final price agreed with you.', includes: ['By appointment', 'Tell us your vehicle, condition and goals', 'Scope and final price agreed before work'], care: [], visual: 'Your car. Its own treatment.' },
     hand: { name: 'Hand Wash', category: 'detail', number: '02', tagline: 'REGULAR EXTERIOR HAND WASH', description: 'Our team washes the exterior by hand. Your vehicle’s size and condition determine the final price.', includes: ['Exterior hand wash', 'Scope and final price approved before work'], care: ['exterior'], visual: 'A hands-on kind of clean.' },
-    premiumHand: { name: 'Premium Hand Wash', category: 'detail', number: '03', tagline: 'WASH & WAX BY HAND', description: 'Exterior hand wash using 3D Wash N Wax car shampoo. We quote your vehicle before work.', includes: ['3D Wash N Wax for the washing stage', 'Exterior only; final price approved before work', 'Separate spray-on ceramic finish not included'], care: ['exterior'], visual: 'Wash & wax by hand.' }
+    premiumHand: { name: 'Premium Hand Wash', category: 'detail', number: '03', tagline: 'WASH & WAX BY HAND', description: 'We wash the exterior by hand with 3D Wash N Wax, then follow with a ceramic wash.', includes: ['Exterior hand wash with 3D Wash N Wax', 'Ceramic wash included in the total'], care: ['exterior'], visual: 'Wash & wax by hand.' }
   };
   var business = JSON.parse(document.getElementById('business-catalog').textContent);
   Object.keys(packages).forEach(function(key) { packages[key].price=business.services[packages[key].name].price; });
   packages.hand.from=packages.hand.price!==null;
-  packages.premiumHand.from=packages.premiumHand.price!==null;
   function supplement(value){return value==='499'?business.extras.suv:value==='999'?business.extras.large:0;}
   var categoryOptions = { full: ['silver','gold','diamond'], express: ['basic','ultimate'], detail: ['detail','hand','premiumHand'] };
   var categoryDefaults = { full: 'gold', express: 'ultimate', detail: 'detail' };
@@ -57,7 +56,7 @@
     ultimate: 'Basic + underbody, foam, wheel cleaning & hand towel dry',
     detail: 'By appointment · agreed scope for your vehicle',
     hand: 'Regular exterior wash by hand',
-    premiumHand: '3D Wash N Wax · exterior only · price by quote'
+    premiumHand: '3D Wash N Wax + ceramic wash'
   };
   function rememberPackage() { if (currentPackage && window.BubbleLaneSelection) window.BubbleLaneSelection.set(packages[currentPackage].name, vehicleSize ? vehicleSize.value : '0', ''); }
   function money(cents) { return '$' + (cents / 100).toFixed(2); }
@@ -94,7 +93,7 @@
     var price = q('#price-amount'), total = totalFor(data);
     price.style.fontSize = total === null ? '38px' : '';
     price.textContent = total === null ? 'By quote' : money(total);
-    q('#price-description').textContent = data.category === 'full' ? (vehicleSize.value === '0' ? 'sedan' : vehicleSize.value === '499' ? 'SUV / crossover' : '3-row / pickup / van') + ' · per visit' : data.category === 'express' ? 'exterior · per visit' : data.from ? 'by appointment' : 'quoted for your vehicle';
+    q('#price-description').textContent = data.category === 'full' ? (vehicleSize.value === '0' ? 'sedan' : vehicleSize.value === '499' ? 'SUV / crossover' : '3-row / pickup / van') + ' · per visit' : data.category === 'express' ? 'exterior · per visit' : currentPackage === 'premiumHand' ? 'total · exterior care' : data.from ? 'by appointment' : 'quoted for your vehicle';
     var list = q('#package-inclusions'); list.replaceChildren(); data.includes.forEach(function (text) { var li = document.createElement('li'); li.textContent = text; list.append(li); });
     q('#vehicle-select').hidden = data.category !== 'full';
     q('#package-scope').textContent = data.category === 'full' ? 'Maintenance clean. Non-member size pricing.' : data.category === 'express' ? 'Drive in during opening hours. No appointment needed.' : 'By arrangement. Final price and time confirmed by our team.';
@@ -103,7 +102,7 @@
     q('#express-package-visit').hidden = !choose.hidden;
     choose.dataset.request = data.name; choose.textContent = currentPackage === 'hand' ? 'Request a hand wash' : 'Request ' + data.name;
     var handWashPhoto = q('#hand-wash-example');
-    if (handWashPhoto) handWashPhoto.hidden = currentPackage !== 'hand';
+    if (handWashPhoto) handWashPhoto.hidden = !['hand', 'premiumHand'].includes(currentPackage);
     if (window.BubbleLaneCareGuide) window.BubbleLaneCareGuide.update(currentPackage, data);
     var tourPrice = q('#care-guide-price'), tourNote = q('#care-guide-price-note'), tourChoose = q('#tour-choose-package');
     if (tourPrice) tourPrice.textContent = total === null ? 'By quote' : (data.from ? 'From ' : '') + money(total);

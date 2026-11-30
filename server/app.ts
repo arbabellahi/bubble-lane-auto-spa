@@ -15,7 +15,7 @@ import { describePhoto, isPhotoDescriptionConfigured } from "./photo-description
 
 // Only these public service pages use a friendly, extension-free URL.
 const PUBLIC_SERVICE_PAGES = new Set([
-  "/express-wash", "/inside-out-car-wash", "/auto-detailing", "/ceramic-coating",
+  "/express-wash", "/inside-out-car-wash", "/auto-detailing",
   "/window-tint", "/engine-wash",
   "/memberships", "/dealers", "/headlight-restoration",
 ]);
@@ -205,6 +205,11 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
     if (path === "/index.html") canonicalPath = "/";
     if (path === "/privacy.html" || path === "/privacy/" || path === "/privacy/index.html") canonicalPath = "/privacy";
     const servicePath = path.replace(/\/index\.html$/, "").replace(/\/$/, "");
+    if (servicePath === "/ceramic-coating") {
+      url.pathname = "/auto-detailing/";
+      url.hash = "hand-wash";
+      return Response.redirect(url.href, 301);
+    }
     if (servicePath === "/paint-protection-film" || servicePath === "/remote-starters") return await renderPage(request,env,notFoundHTML,410);
     if (PUBLIC_SERVICE_PAGES.has(servicePath)) canonicalPath = servicePath + "/";
     if (canonicalPath !== path) { url.pathname = canonicalPath; return Response.redirect(url.href,301); }

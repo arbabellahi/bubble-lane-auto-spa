@@ -393,48 +393,32 @@ test('Hand Wash has a starting price while unpriced requests retain truthful inq
   }
 });
 
-test('both ceramic bundles include exactly one wash at every vehicle size', () => {
-  for (const [wash,cents,total] of [['Tunnel wash',3999,'$39.99 total'],['Hand wash',6900,'$69.00 total']]) {
-    const service = wash + ' + spray-on ceramic finish';
-    for (const size of ['0','499','999']) {
-      const quote = getQuote(service,size,'');
-      assert.equal(quote.amount,cents);
-      assert.equal(quote.display,total);
-      assert.match(quote.qualifier,new RegExp(wash,'i'));
-      assert.equal(validateBooking(booking({service,size}),'2026-11-25').menuEstimate,total);
-    }
-    assert.throws(()=>validateBooking(booking({service,coupon:'BUBBLE10'}),'2026-11-25'));
+test('retired spray bundles and stale add-ons cannot create a booking',()=>{
+  for(const service of ['Hand wash + spray-on ceramic finish','Tunnel wash + spray-on ceramic finish','Spray-on Ceramic Finish']){
+    assert.throws(()=>validateBooking(booking({service})),/available service/);
   }
-  assert.throws(()=>validateBooking(booking({service:'Gold',ceramic_addon:true}),'2026-11-25'),/offer has changed/);
+  assert.throws(()=>validateBooking(booking({service:'Hand Wash',ceramic_addon:true})),/offer has changed/);
 });
-
-test('premium hand wash stays quote-only in browser and server with no invented size price or coupon',()=>{
+test('premium hand wash has the same total for every size and excludes the first-visit coupon',()=>{
   const service='Premium Hand Wash';
   for(const size of ['0','499','999']){
     const quote=getQuote(service,size,'');
-    assert.equal(quote.service,service);
-    assert.equal(quote.kind,'quote');
-    assert.equal(quote.amount,null);
-    assert.equal(quote.display,'Ask for a quote');
-    assert.equal(quote.summary,'Premium Hand Wash: quote needed');
-    assert.match(quote.scope,/3D Wash N Wax/);
-    assert.match(quote.scope,/does not include a separate spray-on ceramic finish/);
-    assert.equal(validateBooking(booking({service,size,price:1,menu_estimate:'$0.01'}),'2026-11-25').menuEstimate,'Quote needed');
+    assert.equal(quote.amount,5999);
+    assert.equal(quote.display,'$59.99 total');
+    assert.match(quote.scope,/3D Wash N Wax car shampoo, followed by a ceramic wash/);
+    const saved=validateBooking(booking({service,size,price:1,menu_estimate:'$0.01'}));
+    assert.equal(saved.menuEstimate,quote.display);
+    assert.equal(saved.service,service);
   }
-  assert.throws(()=>validateBooking(booking({service,coupon:'BUBBLE10'}),'2026-11-25'),/only to single-visit/);
+  assert.throws(()=>validateBooking(booking({service,coupon:'BUBBLE10'})),/only to single-visit/);
   assert.match(getQuote(service,'499','BUBBLE10').couponError,/only to a first single-visit/);
-  const engineQuote=getQuote(service,'999','',true);
-  assert.equal(engineQuote.amount,null);
-  assert.equal(engineQuote.summary,'Wash by quote + engine-bay cleaning from $29.99');
-  const saved=validateBooking(booking({service,engine_addon:true,engine_notice:engineNotice.version}),'2026-11-25');
-  assert.equal(saved.menuEstimate,engineQuote.summary);
 });
 
 test('engine add-on starts at the quoted amount and requires the current notice',()=>{
   assert.throws(()=>validateBooking(booking({service:'Engine Wash'})),/add-on/);
   for(const notice of [undefined,true,'old-version']) assert.throws(()=>validateBooking(booking({engine_addon:true,engine_notice:notice})),/acknowledge/);
   assert.throws(()=>validateBooking(booking({service:'Window Tint',engine_addon:true,engine_notice:engineNotice.version})),/available wash/);
-  for(const [service,size,coupon,total] of [['Hand Wash','0','',6998],['Tunnel wash + spray-on ceramic finish','999','',6998],['Gold','499','BUBBLE10',7947]]) {
+  for(const [service,size,coupon,total] of [['Hand Wash','0','',6998],['Premium Hand Wash','999','',8998],['Gold','499','BUBBLE10',7947]]) {
     const quote=getQuote(service,size,coupon,true);
     assert.equal(quote.amount,total);
     assert.match(quote.display,/^From/);

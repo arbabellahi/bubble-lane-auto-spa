@@ -4,13 +4,11 @@
   var services = {
     'Basic Express': { kind: 'express' }, 'Ultimate Express': { kind: 'express' },
     'Silver': { kind: 'full' }, 'Gold': { kind: 'full' }, 'Diamond': { kind: 'full' },
-    'Full Detail': { kind: 'detail' }, 'Hand Wash': { kind: 'quote' }, 'Premium Hand Wash': { kind: 'quote' },
+    'Full Detail': { kind: 'detail' }, 'Hand Wash': { kind: 'quote' }, 'Premium Hand Wash': { kind: 'bundle' },
     'Mini Headlight Polish': { kind: 'headlights', scope: 'Exterior polish for light haze. No UV coating is included.' },
     'Regular Headlight Restoration': { kind: 'headlights', scope: 'Exterior sanding and polishing for heavier haze. No UV coating is included.' },
     'Basic Monthly': { kind: 'monthly', category: 'exterior' }, 'Ultimate Monthly': { kind: 'monthly', category: 'exterior' },
     'Silver Monthly': { kind: 'monthly', category: 'inside-out' }, 'Gold Monthly': { kind: 'monthly', category: 'inside-out' }, 'Diamond Monthly': { kind: 'monthly', category: 'inside-out' },
-    'Tunnel wash + spray-on ceramic finish': { kind: 'bundle', wash: 'Tunnel wash' },
-    'Hand wash + spray-on ceramic finish': { kind: 'bundle', wash: 'Hand wash' },
     'Window Tint': { kind: 'inquiry' },
     'Monthly passes': { kind: 'inquiry' }, 'Dealer / fleet care': { kind: 'inquiry' }, 'Not sure yet': { kind: 'help' }
   };
@@ -74,10 +72,10 @@
         ? 'Basic Express plus underbody wash, triple foam, wheel cleaning and a hand towel dry.'
         : 'Exterior scrub, tunnel wash, exterior window cleaning and power air dry.';
     } else if (data.kind === 'bundle') {
-      qualifier = data.wash + ' and spray finish included';
+      qualifier = '3D Wash N Wax + ceramic wash';
       display += ' total';
       summary = name + ' · ' + display;
-      scope = 'Includes one exterior ' + data.wash.toLowerCase() + ' followed by a spray-on ceramic finish.';
+      scope = 'Exterior hand wash using 3D Wash N Wax car shampoo, followed by a ceramic wash. Both steps are included.';
     } else if (data.kind === 'headlights') {
       qualifier = 'Both front headlights';
       summary = name + ': ' + money(amount) + ' for the pair';
@@ -101,9 +99,9 @@
       summary = 'Gift pricing and pickup confirmed by the spa.';
       scope = 'Our team will contact you about gifting one month. No payment or recurring enrollment starts with this request.';
     } else if (data.kind === 'quote') {
-      qualifier = name === 'Premium Hand Wash' ? 'Premium hand wash · 3D Wash N Wax' : 'Regular hand wash · exterior only';
+      qualifier = 'Regular hand wash · exterior only';
       summary = name + ': ' + (amount === null ? 'quote needed' : display);
-      scope = (name === 'Premium Hand Wash' ? 'Exterior hand wash using 3D Wash N Wax car shampoo. The wash-and-wax soap does not include a separate spray-on ceramic finish. ' : 'Exterior hand wash. ') + 'Vehicle size, condition and requested extras affect the final price. We inspect your vehicle and get your approval before work.';
+      scope = 'Exterior hand wash. Vehicle size, condition and requested extras affect the final price. We inspect your vehicle and get your approval before work.';
     } else {
       qualifier = name === 'Monthly passes' ? 'Select a priced monthly plan' : name === 'Dealer / fleet care' ? 'For your business vehicles' : data.kind === 'inquiry' ? 'By appointment' : 'Service guidance';
       summary = display;
@@ -515,12 +513,15 @@
   // A deep link preselects the request only; it never submits customer details.
   var requestParams = new URLSearchParams(window.location.search);
   var linkedService = clean(requestParams.get('service'));
-  var linkedCeramic = requestParams.get('ceramic') === '1' || linkedService === 'Ceramic Coating';
+  var linkedCeramic = requestParams.get('ceramic') === '1' || ['Ceramic Coating', 'Spray-on Ceramic Finish', 'Tunnel wash + spray-on ceramic finish', 'Hand wash + spray-on ceramic finish'].includes(linkedService);
   var linkedEngine = requestParams.get('engine') === '1' || linkedService === 'Engine Wash';
   if (linkedEngine && !canAddEngine(linkedService)) {
     linkedService = ['Hand Wash','Premium Hand Wash','Silver','Gold','Diamond','Full Detail'].find(function (name) { return canAddEngine(name); }) || 'Not sure yet';
   }
-  if (!linkedEngine && linkedCeramic) linkedService = 'Tunnel wash + spray-on ceramic finish';
+  if (linkedCeramic && window.location.hash === '#request') {
+    window.location.replace('/auto-detailing/#hand-wash');
+    return;
+  }
   var unavailableAddon = linkedEngine && !canAddEngine(linkedService) ? 'Engine-bay cleaning' : '';
   if (window.location.hash === '#request' && (unavailableAddon || owns(services,linkedService) && !catalog.services[linkedService].enabled)) {
     var unavailable=document.createElement('p');unavailable.setAttribute('role','status');unavailable.textContent=(unavailableAddon || linkedService)+' is currently unavailable. Choose another service below.';

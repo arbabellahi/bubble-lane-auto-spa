@@ -1,5 +1,5 @@
 {
-  "menuVersion": 5,
+  "menuVersion": 6,
   "hours": [
     {
       "open": "09:30",
@@ -58,7 +58,7 @@
       "enabled": true
     },
     "Premium Hand Wash": {
-      "price": null,
+      "price": 5999,
       "enabled": true
     },
     "Basic Monthly": {
@@ -91,14 +91,6 @@
     },
     "Window Tint": {
       "price": 29900,
-      "enabled": true
-    },
-    "Tunnel wash + spray-on ceramic finish": {
-      "price": 3999,
-      "enabled": true
-    },
-    "Hand wash + spray-on ceramic finish": {
-      "price": 6900,
       "enabled": true
     },
     "Engine Wash": {

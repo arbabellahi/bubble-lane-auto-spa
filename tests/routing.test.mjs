@@ -118,3 +118,12 @@ test('preferred-domain redirects preserve the complete requested path and query 
   const normalized = await run('https://bubble-lane-auto-spa.browneucalyptus8.chatgpt.site/',{headers:{'X-Forwarded-Host':'www.bubblelaneautospa.com','X-Forwarded-Proto':'http'}});
   assert.equal(normalized.status,200,'Untrusted forwarding headers cannot choose a redirect');
 });
+
+test('old ceramic service links lead to the current hand wash choices',async()=>{
+  const {run}=fixture();
+  for(const path of ['/ceramic-coating','/ceramic-coating/','/ceramic-coating/index.html']){
+    const res=await run(path+'?utm_source=sign');
+    assert.equal(res.status,301);
+    assert.equal(res.headers.get('Location'),origin+'/auto-detailing/?utm_source=sign#hand-wash');
+  }
+});

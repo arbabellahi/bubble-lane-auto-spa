@@ -66,18 +66,16 @@ export function upgradeServices(config:BusinessConfig):BusinessConfig {
       services[key] = {...initialBusiness.services[key], enabled: services[key]?.enabled ?? true};
     }
   }
-  // Add the new quote-only service without replacing any owner-edited prices or hours.
-  if (!services["Premium Hand Wash"]) {
-    services["Premium Hand Wash"] = {...initialBusiness.services["Premium Hand Wash"], enabled: services["Hand Wash"]?.enabled ?? true};
+  // Version 6 replaces the spray bundles with a fixed-price premium hand wash.
+  // Preserve availability and honor price changes made after this menu revision.
+  if (!services["Premium Hand Wash"] || (config.menuVersion ?? 0) < 6) {
+    services["Premium Hand Wash"] = {
+      ...initialBusiness.services["Premium Hand Wash"],
+      enabled: services["Premium Hand Wash"]?.enabled ?? services["Hand Wash"]?.enabled ?? true
+    };
   }
-  const bundle = "Tunnel wash + spray-on ceramic finish";
-  if (!services[bundle]) {
-    services[bundle] = {...initialBusiness.services[bundle], enabled: services["Spray-on Ceramic Finish"]?.enabled ?? legacyCoating?.enabled ?? true};
-  }
-  const handBundle = "Hand wash + spray-on ceramic finish";
-  if (!services[handBundle]) {
-    services[handBundle] = {...initialBusiness.services[handBundle], enabled: services[bundle].enabled && services["Hand Wash"].enabled};
-  }
+  delete services["Tunnel wash + spray-on ceramic finish"];
+  delete services["Hand wash + spray-on ceramic finish"];
   if (legacyCoating && !services["Spray-on Ceramic Finish"]) {
     services["Window Tint"] = {...initialBusiness.services["Window Tint"], enabled: services["Window Tint"]?.enabled ?? true};
   }
