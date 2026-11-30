@@ -45,7 +45,7 @@ test('missing samples, stale forecasts, winter precipitation or an unknown proba
   assert.equal(read(hours, reports), undefined);
 });
 
-test('the public endpoint keeps a single three-hour cache key, uses fixed NWS targets and omits private credentials', async t => {
+test('full-day observations with NWS continuation cursors are usable and share one three-hour cache key', async t => {
   t.mock.method(Date, 'now', () => now);
   const calls = [];
   const upstream = t.mock.method(globalThis, 'fetch', async (input, options) => {
@@ -58,10 +58,13 @@ test('the public endpoint keeps a single three-hour cache key, uses fixed NWS ta
     if (url.pathname.includes('/gridpoints/')) return Response.json({properties: {updateTime: time(-1), periods: forecast()}});
     const start = Date.parse(url.searchParams.get('start')), end = Date.parse(url.searchParams.get('end'));
     assert.equal(end-start, 24*HOUR);
-    return Response.json({features: observations().filter(r=>Date.parse(r.timestamp)>=start && Date.parse(r.timestamp)<=end).map(properties=>({properties}))});
+    return Response.json({
+      features: observations().filter(r=>Date.parse(r.timestamp)>=start && Date.parse(r.timestamp)<=end).map(properties=>({properties})),
+      pagination: {next: 'https://api.weather.gov/stations/KORD/observations?cursor=next'},
+    });
   });
   let saved;
-  const cache = {async match(r){ assert.equal(r.url, 'https://bubblelaneautospa.com/api/wash-index'); return saved?.clone(); }, async put(_key, value){ saved=value; }};
+  const cache = {async match(r){ assert.equal(r.url, 'https://bubblelaneautospa.com/api/wash-index?source=nws-v2'); return saved?.clone(); }, async put(_key, value){ saved=value; }};
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'caches');
   Object.defineProperty(globalThis, 'caches', {configurable: true, value: {default: cache}});
   t.after(()=>previous ? Object.defineProperty(globalThis, 'caches', previous) : delete globalThis.caches);

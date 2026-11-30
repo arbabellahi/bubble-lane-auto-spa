@@ -5,7 +5,7 @@ const ADDISON_POINT = '41.9136,-87.9879';
 const OBSERVATION_STATION = 'KORD'; // Chicago O’Hare, a nearby reporting station.
 const HOUR = 3_600_000;
 const CACHE_SECONDS = 3 * 60 * 60;
-const CACHE_KEY = 'https://bubblelaneautospa.com/api/wash-index';
+const CACHE_KEY = 'https://bubblelaneautospa.com/api/wash-index?source=nws-v2';
 
 type HourlyPeriod = {startTime: string; endTime: string; shortForecast: string; probabilityOfPrecipitation?: {value?: number | null}};
 type Observation = {timestamp: string; textDescription?: string; presentWeather?: {weather?: string; rawString?: string}[]};
@@ -63,7 +63,7 @@ export function classifyWashWindow(now: number, forecastUpdated: string, periods
 
 type NwsGrid = {properties: {gridId: string; gridX: number; gridY: number}};
 type NwsForecast = {properties: {updateTime?: string; updated: string; periods: HourlyPeriod[]}};
-type NwsObservations = {features: {properties: Observation}[]; pagination?: {next?: string}};
+type NwsObservations = {features: {properties: Observation}[]};
 
 async function readNws<T>(path: string): Promise<T> {
   const response = await fetch(NWS + path, {
@@ -86,7 +86,9 @@ async function hourlyForecast() {
 async function dailyReports(start: number, end: number): Promise<Observation[]> {
   const query = new URLSearchParams({start: new Date(start).toISOString(), end: new Date(end).toISOString(), limit: '500'});
   const collection = await readNws<NwsObservations>(`/stations/${OBSERVATION_STATION}/observations?${query}`);
-  if (!Array.isArray(collection.features) || collection.pagination?.next) throw new Error('Incomplete observations');
+  // NWS includes a continuation cursor even for an entire day with fewer than
+  // 500 reports. The classifier checks actual timestamp coverage across all days.
+  if (!Array.isArray(collection.features)) throw new Error('Invalid observations');
   return collection.features.map(f => f.properties);
 }
 
