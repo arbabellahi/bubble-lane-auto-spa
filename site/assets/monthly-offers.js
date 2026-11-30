@@ -4,6 +4,9 @@
   var booking = window.BubbleLaneBooking;
   if (!root.querySelector('#monthly') || !booking) return;
   var offerService = root.querySelector('#offer-service');
+  var offerSize = root.querySelector('#offer-size');
+  var menuSize = root.querySelector('#vehicle-size');
+  var lastMenuPackage = root.querySelector('#package-title').textContent;
   var planButtons = Array.from(root.querySelectorAll('[data-monthly-plan]'));
   var selectedPlan = 'Basic Monthly';
   var plans = {
@@ -34,19 +37,35 @@
     request.setAttribute('aria-label', 'Request ' + plan.title + ' pass');
   }
   function updateOffer() {
-    var quote = booking.getQuote(offerService.value, '0', 'BUBBLE10');
+    var quote = booking.getQuote(offerService.value, offerSize.value, 'BUBBLE10');
+    root.querySelector('#offer-size-field').hidden = quote.kind !== 'full';
     var starting = quote.kind === 'detail';
     root.querySelector('#offer-regular-price').textContent = (starting ? 'From ' : '') + money(quote.regularAmount);
     root.querySelector('#offer-price').textContent = (starting ? 'From ' : '') + money(quote.amount);
     root.querySelector('#offer-savings').textContent = 'Save ' + money(quote.discount) + (starting ? ' on base price' : '');
-    root.querySelector('#offer-vehicle-note').textContent = starting ? 'Starting-price example. Your final detailing scope and price are agreed before work.' : quote.kind === 'express' ? 'Drive in during opening hours and mention BUBBLE10 before service.' : 'Sedan example. The booking form adjusts for your vehicle size.';
+    root.querySelector('#offer-vehicle-note').textContent = starting ? 'Starting-price example. Your final detailing scope and price are agreed before work.' : quote.kind === 'express' ? 'Drive in during opening hours and mention BUBBLE10 before service.' : quote.sizeLabel + ' price with the first-visit offer.';
     var request = root.querySelector('#use-first-visit-offer');
     request.setAttribute('data-request', quote.service);
+    request.setAttribute('data-request-size', offerSize.value);
     request.hidden = quote.kind === 'express';
     root.querySelector('#visit-first-visit-offer').hidden = !request.hidden;
   }
   planButtons.forEach(function (button) { button.addEventListener('click', function () { selectedPlan = button.dataset.monthlyPlan; updatePlan(); }); });
   offerService.addEventListener('change', updateOffer);
+  offerSize.value = menuSize.value;
+  offerSize.addEventListener('change', function () {
+    menuSize.value = offerSize.value;
+    menuSize.dispatchEvent(new Event('change'));
+  });
+  root.addEventListener('bubblelane:package-selected', function (event) {
+    var name = event.detail.name;
+    if (lastMenuPackage !== name && Array.from(offerService.options).some(function (option) { return option.value === name; })) {
+      offerService.value = name;
+    }
+    lastMenuPackage = name;
+    offerSize.value = menuSize.value;
+    updateOffer();
+  });
   function attachCopy(buttonId, statusId, code, label) {
     root.querySelector(buttonId).addEventListener('click', async function () {
       var status = root.querySelector(statusId);

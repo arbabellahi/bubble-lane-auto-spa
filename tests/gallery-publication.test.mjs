@@ -127,3 +127,28 @@ test('cover ordering has a deterministic tie-breaker and label cleanup changes o
   response=await updatePhoto(f.request('/api/admin/photos/photo-a-first',{caption:'Custom caption',alt:' full detailed '}),'photo-a-first',f.env);
   assert.equal((await response.json()).photo.alt,'Full Detail');
 });
+
+test('reviewed captions keep the saved package for each view and respect later owner edits', async t => {
+  const f = fixture(t);
+  const front = '7a73ef15-8c55-414e-9801-46388f1e6586';
+  const rear = 'fa4e4def-01bf-4641-ba1d-d0d838b3088d';
+  const custom = '38b75dec-2da0-49f0-9177-981781f5c724';
+  f.add(front, 'BMW', 'Silver - Clean', 3);
+  f.add(rear, 'BMW', 'Silver - Clean', 4);
+  f.add(custom, 'My custom BMW caption', 'Full Detailed', 5, 0);
+
+  const catalog = await (await publicPhotos(f.env)).json();
+  assert.deepEqual(catalog.photos.map(p => p.id), [front, rear]);
+  assert.ok(catalog.photos.every(p => p.caption === 'BMW · Silver Inside & Out'));
+  assert.match(catalog.photos[0].alt, /front seats/i);
+  assert.match(catalog.photos[1].alt, /rear bench/i);
+
+  const hidden = f.db.prepare('SELECT * FROM photos WHERE id = ?').get(custom);
+  assert.equal(hidden.published, 0);
+  assert.equal(hidden.caption, 'My custom BMW caption');
+  assert.equal(hidden.alt, 'Full Detailed');
+  // Deliberately returning to the old label after the release is an owner choice.
+  f.db.prepare('UPDATE photos SET caption = ?, alt = ? WHERE id = ?').run('BMW', 'Silver - Clean', rear);
+  await listPhotos(f.env);
+  assert.equal(f.db.prepare('SELECT alt FROM photos WHERE id = ?').get(rear).alt, 'Silver - Clean');
+});

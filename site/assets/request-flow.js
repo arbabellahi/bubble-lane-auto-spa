@@ -99,7 +99,10 @@
     return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(value + 'T12:00:00Z'));
   }
   function timeWindow(value) { return owns(windows, value) ? windows[value] : windows.flexible; }
-  function validatePhone(value) { return clean(value).replace(/\D/g, '').length >= 7 ? '' : 'Enter a phone number with at least 7 digits.'; }
+  function validatePhone(value) {
+    var digits = clean(value).replace(/\D/g, '').length;
+    return digits >= 7 && digits <= 20 ? '' : 'Enter a phone number with 7 to 20 digits.';
+  }
   function makeReference() {
     var random = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID().replace(/-/g, '').slice(0, 12) : Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     return 'BL-' + random.toUpperCase();
@@ -336,6 +339,9 @@
     fields.forEach(function (field) {
       field.setCustomValidity('');
       if (field.required && !clean(field.value)) field.setCustomValidity(field.name === 'vehicle' ? 'Enter your vehicle’s make and model.' : field.name === 'name' ? 'Enter your name.' : field.name === 'phone' ? 'Enter a phone number.' : 'Please complete this field.');
+      else if ((field.name === 'name' || field.name === 'vehicle') && field.required && clean(field.value).length < 2) {
+        field.setCustomValidity(field.name === 'name' ? 'Enter at least two characters for your name.' : 'Enter your vehicle’s make and model.');
+      }
       else if (field === dateInput) field.setCustomValidity(validatePreferredDate(field.value, dateInput.min));
       else if (field.name === 'phone') field.setCustomValidity(validatePhone(field.value));
     });

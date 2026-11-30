@@ -94,7 +94,7 @@
     if (tourPrice) tourPrice.textContent = total === null ? 'By quote' : (data.from ? 'From ' : '') + money(total);
     if (tourNote) tourNote.textContent = q('#price-description').textContent;
     if (tourChoose) { tourChoose.dataset.selectService = currentPackage; tourChoose.textContent = 'Choose ' + data.name; }
-    document.dispatchEvent(new CustomEvent('bubblelane:package-selected', { detail: { key: currentPackage } }));
+    document.dispatchEvent(new CustomEvent('bubblelane:package-selected', { detail: { key: currentPackage, name: data.name } }));
   }
   function selectCategory(button, focus) {
     currentCategory = button.dataset.category; currentPackage = categoryDefaults[currentCategory];

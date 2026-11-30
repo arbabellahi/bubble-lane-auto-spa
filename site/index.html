@@ -31,11 +31,11 @@
 <link rel="preload" href="assets/fonts/roboto-black-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script src="/assets/site-shell.js?v=32" defer></script>
 <script src="/assets/site-events.js?v=25" defer></script>
-<script src="/assets/site.js?v=44" defer></script>
-<script src="/assets/request-flow.js?v=43" defer></script>
+<script src="/assets/site.js?v=45" defer></script>
+<script src="/assets/request-flow.js?v=45" defer></script>
 <script src="/assets/owner-showcase.js?v=39" defer></script>
 <script src="/assets/review-rotator.js?v=29" defer></script>
-<script src="/assets/monthly-offers.js?v=42" defer></script>
+<script src="/assets/monthly-offers.js?v=45" defer></script>
 <script src="/assets/bubble-motion.js?v=32" defer></script>
 <script src="/assets/planet-orbit.js?v=39" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"AutoWash","@id":"https://bubblelaneautospa.com/#business","name":"Bubble Lane Auto Spa","alternateName":"DLC Auto Spa","url":"https://bubblelaneautospa.com/","description":"Car wash and auto detailing in Addison, Illinois, with express washes, staff-serviced interior cleaning, heated detailing bays and hand wash options.","telephone":"+1-224-323-6938","email":"info@bubblelaneautospa.com","address":{"@type":"PostalAddress","streetAddress":"731 Addison Road","addressLocality":"Addison","addressRegion":"IL","postalCode":"60101","addressCountry":"US"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"09:00","closes":"17:00"}],"image":"https://bubblelaneautospa.com/assets/bubble-lane-logo.jpeg","hasOfferCatalog":{"@type":"OfferCatalog","name":"Wash and detailing menu","itemListElement":[{"@type":"Offer","price":"9.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Basic Express"}},{"@type":"Offer","price":"19.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Ultimate Express"}},{"@type":"Offer","price":"34.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Silver — sedan"}},{"@type":"Offer","price":"49.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Gold — sedan"}},{"@type":"Offer","price":"69.99","priceCurrency":"USD","itemOffered":{"@type":"Service","name":"Diamond — sedan"}}]},"geo":{"@type":"GeoCoordinates","latitude":41.913568,"longitude":-87.9879056},"hasMap":"https://www.google.com/maps/search/?api=1&query=Bubble+Lane+Auto+Spa&query_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI","areaServed":["Addison","Lombard","Villa Park","Bensenville","Elmhurst"],"logo":"https://bubblelaneautospa.com/assets/bubble-lane-original-wordmark.webp","priceRange":"$9.99–$249.99+","sameAs":["https://www.google.com/maps/search/?api=1&query=Bubble+Lane+Auto+Spa&query_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI"]}</script>
@@ -274,8 +274,11 @@
       <h3 id="offer-card-title">First visit? Take <b class="price-figure">10%</b> off.</h3>
       <p>Use <strong>BUBBLE10</strong> on your first eligible wash or Full Detail.</p>
       <details class="offer-calculator"><summary>Preview your first-visit price</summary><div class="offer-calculator-content">      <label for="offer-service">Service<select id="offer-service"><option value="Basic Express">Basic Express · exterior wash</option><option value="Ultimate Express">Ultimate Express · extra exterior care</option><option value="Silver">Silver · the everyday refresh</option><option value="Gold" selected>Gold · a deeper clean</option><option value="Diamond">Diamond · extra care</option><option value="Full Detail">Full Detail · by appointment</option></select></label>
+      <label id="offer-size-field" for="offer-size">Your vehicle<select id="offer-size">
+        <option value="0">Sedan · base price</option><option value="499">SUV / crossover · +$4.99</option><option value="999">3-row / pickup / van · +$9.99</option>
+      </select></label>
       <div class="offer-price-row" aria-live="polite" aria-atomic="true"><span><span class="offer-price-label">Regular</span><s id="offer-regular-price">$49.99</s></span><span><span class="offer-price-label">With BUBBLE10</span><strong id="offer-price">$44.99</strong></span><span id="offer-savings">Save $5.00</span></div>
-      <p class="offer-vehicle-note" id="offer-vehicle-note">Sedan example. The booking form adjusts for your vehicle size.</p>
+      <p class="offer-vehicle-note" id="offer-vehicle-note">Sedan price with the first-visit offer.</p>
       <div class="offer-actions"><button type="button" class="button" id="use-first-visit-offer" data-request="Gold" data-request-size="0" data-coupon="BUBBLE10">Request with BUBBLE10</button><a class="button" id="visit-first-visit-offer" href="#visit" hidden>Get directions</a><button type="button" class="offer-copy" id="copy-offer-code">Copy BUBBLE10</button></div></div></details>
 
       <p id="offer-copy-status" class="offer-copy-status" role="status" aria-live="polite"></p>
@@ -420,7 +423,7 @@
           </select>
         </label>
         <label for="request-vehicle">Make &amp; model
-          <input id="request-vehicle" name="vehicle" required maxlength="100" placeholder="e.g. Honda CR-V" autocomplete="off">
+          <input id="request-vehicle" name="vehicle" required minlength="2" maxlength="100" placeholder="e.g. Honda CR-V" autocomplete="off">
         </label>
       </div>
 <fieldset id="request-dealer-fields" hidden disabled><legend>Business &amp; fleet needs</legend><label for="request-business-name">Business name<input id="request-business-name" name="business_name" maxlength="160" autocomplete="organization"></label><label for="request-vehicle-volume">Approximate vehicle volume<input id="request-vehicle-volume" name="vehicle_volume" maxlength="120" placeholder="e.g. 10 cars per week"></label><label for="request-services-needed">Services needed<textarea id="request-services-needed" name="services_needed" maxlength="500" rows="2" placeholder="Wash, interior care, full details…"></textarea></label><label for="request-business-schedule">Preferred schedule<input id="request-business-schedule" name="schedule" maxlength="300" placeholder="Days, frequency or planned start date"></label></fieldset>
@@ -463,7 +466,7 @@
       <h3 id="booking-step-contact" tabindex="-1" data-step-heading>Your contact details</h3>
       <div class="booking-grid">
         <label for="request-name">Your name
-          <input id="request-name" name="name" autocomplete="name" required maxlength="100" placeholder="First and last name">
+          <input id="request-name" name="name" autocomplete="name" required minlength="2" maxlength="100" placeholder="First and last name">
         </label>
         <label for="request-phone">Phone number
           <input id="request-phone" name="phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="Best number to reach you">

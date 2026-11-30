@@ -1,3 +1,4 @@
+import { saveReviewedGalleryCopy } from "./reviewed-gallery.ts";
 import { ApiError, json, readJSON, readLimited, requireOwner, sha256, textField, type Env } from "./security.ts";
 
 export const MAX_PHOTOS = 30;
@@ -58,6 +59,7 @@ function photoJSON(row: Photo, admin = false, optimized: PhotoVariants | null = 
 }
 export async function publicPhotos(env: Env) {
   await publishMercedesInterior(env);
+  await saveReviewedGalleryCopy(env);
   const initialized = await env.DB.prepare("SELECT value FROM settings WHERE key = 'photos_initialized'").first();
   const rows = initialized
     ? (await env.DB.prepare("SELECT * FROM photos WHERE published = 1 ORDER BY position, created_at, id").all<Photo>()).results
@@ -101,6 +103,7 @@ async function publishMercedesInterior(env: Env) {
 }
 export async function listPhotos(env: Env) {
   await initializePhotos(env);
+  await saveReviewedGalleryCopy(env);
   const rows = (await env.DB.prepare("SELECT * FROM photos ORDER BY position, created_at, id").all<Photo>()).results;
   const variants = await variantCatalogue(env);
   return json({ coverId: rows.find(p => p.published)?.id || null, photos: rows.map(p => photoJSON(p, true, variants.get(p.id))) });
