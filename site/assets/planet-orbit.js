@@ -94,7 +94,7 @@
     frame = requestAnimationFrame(animate);
   }
   function sync() {
-    const paused = !visible || document.hidden || reduced.matches ||
+    const paused = !visible || document.hidden || reduced.matches || hero.dataset.planetInteracting === 'true' ||
       document.body.matches('.motion-paused, .bubble-save-data, .bubble-dialog-open') ||
       document.querySelector('dialog[open]');
     if (paused) {
@@ -128,6 +128,7 @@
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   reduced.addEventListener('change', sync);
   document.addEventListener('visibilitychange', sync);
+  document.addEventListener('bubblelane:planet-interaction', sync);
   window.addEventListener('pageshow', sync);
   paint();
   sync();

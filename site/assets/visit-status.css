@@ -1,0 +1,29 @@
+.visit-outlook {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1.1rem;
+  background: #f4faff; color: #071d36;
+}
+.visit-outlook:has(> :not([hidden])) { padding: .75rem max(5vw, calc((100% - 74rem) / 2)); }
+.visit-outlook [hidden] { display: none; }
+.lane-chip {
+  align-self: start; margin: 0; padding: .42rem .8rem; border: 1px solid #97bbce;
+  border-radius: 100px; background: white; font-weight: 750; font-size: 1rem; color: #123955;
+}
+.lane-chip[data-lane="weather"] { border-color: #94532a; color: #673718; background: #fff4e7; }
+.wash-chip { min-width: 0; flex: 1 1 25rem; font-size: .94rem; line-height: 1.45; }
+.wash-chip > strong { color: #071d36; }
+.wash-chip > a, .gold-gift a { color: #004b92; font-weight: 700; text-decoration: underline; text-underline-offset: .14em; }
+.wash-chip > small { display: block; color: #496070; margin-top: .2rem; }
+.gold-gift {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem 1rem;
+  margin: .85rem 0 1.3rem; padding: 1rem 1.25rem; background: #f4faff; color: #071d36;
+  border: 1px solid #a8c6db; border-left: .25rem solid #a97b25; border-radius: .8rem;
+}
+.gold-gift h3, .gold-gift p { margin: 0; color: #071d36; }
+.gold-gift h3 { font-size: 1.22rem; }
+.gold-gift p { margin-top: .3rem; font-size: .95rem; max-width: 50ch; }
+.gold-gift a { display: inline-flex; align-items: center; min-height: 44px; }
+@media(max-width: 42rem) {
+  .visit-outlook:has(> :not([hidden])) { padding: .75rem 1.15rem; }
+  .wash-chip > strong, .wash-chip > small { display: block; }
+  .wash-chip > a { display: inline-flex; align-items: center; min-height: 44px; }
+}

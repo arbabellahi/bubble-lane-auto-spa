@@ -12,7 +12,7 @@
     subscription: null, registration: null, installPrompt: null, toastTimer: null
   };
   const statusLabels = { new: 'New', contacted: 'Contacted', booked: 'Booked', done: 'Done', lost: 'Lost' };
-  const staffTabs = { owner:['bookings','business','close','photos','alerts'], manager:['bookings'], attendant:[] };
+  const staffTabs = { owner:['today','bookings','business','close','photos','alerts'], manager:['today','bookings'], attendant:['booth'] };
   const replies = [
     ['First response', 'Hi, this is Bubble Lane Auto Spa. Thanks for your request. What time works best for a quick call?'],
     ['Confirm vehicle', 'Hi, this is Bubble Lane Auto Spa. Could you confirm the year, make and model of the vehicle for your request?'],
@@ -112,6 +112,40 @@
       throw error;
     } finally { window.clearTimeout(timer); }
   }
+  let laneSaving = false;
+  let laneRequest = 0;
+  const laneButtons = Array.from(document.querySelectorAll('[data-set-lane]'));
+  async function updateLane(selection) {
+    if (laneSaving || !state.session || !['today','booth'].includes(state.activeTab)) return;
+    const request = ++laneRequest;
+    const target = $('staff-lane-status');
+    if (selection) {
+      laneSaving = true;
+      laneButtons.forEach(button => { button.disabled = true; });
+      target.textContent = 'Saving lane status…';
+    }
+    try {
+      const result = await api('/api/admin/lane-status', selection ? {method:'PUT',json:{status:selection}} : {});
+      if (request !== laneRequest) return;
+      laneButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.setLane === result.selected)));
+      const label = laneButtons.find(button => button.dataset.setLane === result.status)?.textContent;
+      const selected = laneButtons.find(button => button.dataset.setLane === result.selected)?.textContent;
+      const time = Date.parse(result.updatedAt);
+      const last = Number.isFinite(time) ? new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'}).format(time) + ' CT' : '';
+      target.textContent = label ? 'On the website: ' + label + '.' : 'The website is showing no lane status.';
+      if (selected && last) target.textContent += ' Last set to “' + selected + '” at ' + last + '.';
+      if (!selected) target.textContent += ' No update has been entered today.';
+    } catch (error) {
+      if (request !== laneRequest) return;
+      target.textContent = (selection ? 'Save unconfirmed. ' : 'Lane status unavailable. ') + error.message;
+    } finally {
+      if (selection) {
+        laneSaving = false;
+        laneButtons.forEach(button => { button.disabled = false; });
+      }
+    }
+  }
+  laneButtons.forEach(button => button.addEventListener('click', () => updateLane(button.dataset.setLane)));
   function switchTab(name, focus = false) {
     const allowed = staffTabs[state.session?.role] || [];
     if (!allowed.includes(name)) name = allowed[0];
@@ -126,6 +160,11 @@
     if (!name) return;
     if (location.hash !== '#' + name) history.replaceState(null, '', location.pathname + location.search + '#' + name);
     if (focus) $('tab-' + name).focus();
+    if (name === 'today' || name === 'booth') {
+      const panel = $('panel-' + name);
+      if ($('staff-lane').parentElement !== panel) panel.append($('staff-lane'));
+      updateLane();
+    }
     if (name === 'business' || name === 'close') window.ownerOperations?.open(name, {api, session:state.session});
   }
   function maxPhotos() { return Number(state.session?.limits?.maxPhotos) || 30; }
@@ -983,12 +1022,12 @@
       if (!Object.hasOwn(staffTabs,session.role) || !session.csrfToken) { showAccess('Staff access required', 'Sign in with a ChatGPT account authorized by the owner.', true); return; }
       state.session = session; state.csrf = session.csrfToken;
       if (session.owner) descriptionSettings();
-      $('dashboard-heading').textContent = session.owner ? 'Owner dashboard' : session.role === 'manager' ? 'Manager dashboard' : 'Booth lookup';
+      $('dashboard-heading').textContent = session.owner ? 'Owner dashboard' : session.role === 'manager' ? 'Manager dashboard' : 'Booth';
       $('access-role').textContent = session.role.charAt(0).toUpperCase() + session.role.slice(1) + ' access';
-      if (session.role === 'manager') $('welcome-copy').textContent = 'Follow up with customers and update their requests.';
-      if (session.role === 'attendant') $('welcome-copy').textContent = 'Your booth lookup will be available in Week 2.';
+      if (session.role === 'manager') $('welcome-copy').textContent = 'Update the lane and follow up on customer requests.';
+      if (session.role === 'attendant') $('welcome-copy').textContent = 'Keep customers up to date on the lane.';
       $('access-state').hidden = true; $('dashboard').hidden = false;
-      switchTab(location.hash.slice(1) || (location.pathname === '/admin/photos' ? 'photos' : 'bookings'));
+      switchTab(location.hash.slice(1) || (location.pathname === '/admin/photos' ? 'photos' : 'today'));
       if ('serviceWorker' in navigator && (!session.owner || !session.notifications?.configured || !supportsPush() || (isIOS && !isStandalone()))) {
         getRegistration().catch(() => {});
       }
@@ -1103,11 +1142,11 @@
   });
   window.addEventListener('appinstalled', () => { $('install-app').hidden = true; $('installed-note').textContent = 'Owner app added to your Home Screen'; $('installed-note').hidden = false; });
   function connectionChanged() { $('offline-banner').hidden = navigator.onLine; }
-  window.addEventListener('online', () => { connectionChanged(); if (state.session) loadBookings(true); });
+  window.addEventListener('online', () => { connectionChanged(); if (state.session) { loadBookings(true); updateLane(); } });
   window.addEventListener('offline', connectionChanged);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.session && navigator.onLine) loadBookings(true); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.session && navigator.onLine) { loadBookings(true); updateLane(); } });
   window.setInterval(() => { if (!document.hidden && state.activeTab === 'bookings') updateWaitClocks(); }, 15000);
-  window.setInterval(() => { if (!document.hidden && state.session && navigator.onLine && !state.bookingBusy.size) loadBookings(true); }, 60000);
+  window.setInterval(() => { if (!document.hidden && state.session && navigator.onLine && !state.bookingBusy.size) { loadBookings(true); updateLane(); } }, 60000);
   connectionChanged();
   start();
 })();

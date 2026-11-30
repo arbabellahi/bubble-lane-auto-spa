@@ -1,3 +1,4 @@
+import {engineNotice} from "./engine-notice.ts";
 import { timeWindow, type BusinessConfig } from "./business.ts";
 
 const groups:Record<string,string[]> = {
@@ -41,6 +42,8 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
     switch(op) {
       case "hours": return rows.map(([d,t])=>d+" "+t).join(" · ");
       case "hoursList": return rows.map(([d,t])=>"<div><span>"+d+"</span><strong>"+t+"</strong></div>").join("");
+      case "engineRisk": return engineNotice.text;
+      case "engineVersion": return engineNotice.version;
       case "window": return timeWindow(c,"",key)||"Unavailable";
       case "monthLabel": return c.offers.BUBBLE20?.enabled?"FIRST MONTH WITH BUBBLE20":"MONTHLY RATE";
       case "extra": return dollars(c.extras[key]);
@@ -74,7 +77,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
         if(c.holidays.length)node.specialOpeningHoursSpecification=c.holidays.map(day=>({"@type":"OpeningHoursSpecification",validFrom:day,validThrough:day,opens:"00:00",closes:"00:00"}));
       }
       const names=node["@type"]==="AutoWash"?Object.keys(c.services):node["@type"]==="Service"?pages[slug]||[]:[];
-      const offers=names.filter(name=>c.services[name]?.enabled&&c.services[name].price!==null).map(name=>({"@type":"Offer",price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD",itemOffered:{"@type":"Service",name,...(name==="Spray-on Ceramic Finish"?{description:"Add-on with a wash. The wash is priced separately."}:name==="Window Tint"?{description:"Starting price. Final quote depends on vehicle and film."}:{})}}));
+      const offers=names.filter(name=>c.services[name]?.enabled&&c.services[name].price!==null).map(name=>({"@type":"Offer",price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD",itemOffered:{"@type":"Service",name,...(name==="Spray-on Ceramic Finish"?{description:"Add-on with a wash. The wash is priced separately."}:name==="Engine Wash"?{description:"Engine-bay cleaning add-on starting price. Vehicle inspection and approval of the final price are required."}:name==="Hand Wash"?{description:"Exterior hand wash starting price. Staff confirms the price for the vehicle’s size and condition before work."}:name==="Window Tint"?{description:"Starting price. Final quote depends on vehicle and film."}:{})}}));
       if(node["@type"]==="AutoWash")node.hasOfferCatalog={"@type":"OfferCatalog",name:"Wash and detailing menu",itemListElement:offers};
       else if(offers.length)node.offers=offers;
     }
@@ -92,5 +95,22 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
     if(dest&&pages[dest]&&!available(dest))return "";
     return tag.replace(/&amp;coupon=(BUBBLE\d+)/g,(param,code)=>available(code)?param:"");
   });
-  return html.replace("</head>",()=>'<script type="application/json" id="business-catalog">'+asJson({...c,revision})+'</script></head>');
+  const hasCalculator = html.includes("<!--pass-savings-->");
+  if (hasCalculator) {
+    const choosePlan = slug === "memberships";
+    html = html.replace("<!--pass-savings-->", available("monthly") ? `
+      <section class="pass-calculator" id="pass-savings" aria-labelledby="pass-savings-heading" hidden>
+        <h3 id="pass-savings-heading">What would I spend each month?</h3>
+        ${choosePlan ? '<label class="pass-plan-label">Monthly pass <select id="savings-plan"></select></label>' : ''}
+        <label for="savings-visits">I wash <b id="savings-count">4 times</b> a month</label>
+        <div class="pass-range"><span aria-hidden="true">1</span><input id="savings-visits" type="range" min="1" max="8" step="1" value="4"><span aria-hidden="true">8</span></div>
+        <div aria-live="polite" aria-atomic="true">
+          <dl class="pass-totals"><div><dt>Pay per wash</dt><dd id="savings-single">—</dd></div><div><dt>With the pass at renewal</dt><dd id="savings-pass">—</dd></div></dl>
+          <p id="savings-difference" class="pass-difference"></p><p id="savings-terms"></p><p id="savings-first" hidden></p>
+        </div>
+      </section>` : "");
+  }
+  const priceAssets = '<link rel="stylesheet" href="/assets/customer-prices.css"><script src="/assets/price-tags.js" defer></script>';
+  const calculatorAsset = hasCalculator ? '<script type="module" src="/assets/pass-savings.js"></script>' : '';
+  return html.replace("</head>",()=>'<script type="application/json" id="business-catalog">'+asJson({...c,revision})+'</script>'+priceAssets+calculatorAsset+'</head>');
 }

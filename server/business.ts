@@ -5,6 +5,7 @@ type Hours = {open:string;close:string} | null;
 type Service = {price:number|null;enabled:boolean};
 type Offer = {percent:number;enabled:boolean};
 export type BusinessConfig = {
+  menuVersion?:number;
   hours:Hours[]; holidays:string[]; services:Record<string,Service>;
   offers:Record<string,Offer>; extras:Record<string,number>;
 };
@@ -50,13 +51,16 @@ export function validateConfig(input:unknown):BusinessConfig {
     const {percent,enabled}=dict(dict(data.offers)[key]);
     offers[key]={percent:whole(percent,100,key+" percentage"),enabled:toggle(enabled)};
   }
-  return {hours,holidays:[...new Set(data.holidays as string[])].sort(),services,offers,extras};
+  return {menuVersion:initialBusiness.menuVersion,hours,holidays:[...new Set(data.holidays as string[])].sort(),services,offers,extras};
 }
 // Upgrade old saved menus on read. The next owner edit saves the current service list.
 export function upgradeServices(config:BusinessConfig):BusinessConfig {
   const services={...config.services};
   const ceramic=services["Ceramic Coating"];
-  if (!ceramic && !services["Remote Starter"] && !services["Paint Protection Film"]) return config;
+  if (config.menuVersion!==initialBusiness.menuVersion) {
+    for(const name of ["Hand Wash","Engine Wash"]) services[name]={...initialBusiness.services[name],enabled:services[name]?.enabled ?? true};
+  }
+  if (!ceramic && !services["Remote Starter"] && !services["Paint Protection Film"]) return {...config,services,menuVersion:initialBusiness.menuVersion};
   if (!services["Spray-on Ceramic Finish"]) {
     services["Spray-on Ceramic Finish"]={...initialBusiness.services["Spray-on Ceramic Finish"],enabled:ceramic?.enabled ?? true};
     services["Window Tint"]={...initialBusiness.services["Window Tint"],enabled:services["Window Tint"]?.enabled ?? true};
@@ -64,7 +68,7 @@ export function upgradeServices(config:BusinessConfig):BusinessConfig {
   delete services["Ceramic Coating"];
   delete services["Remote Starter"];
   delete services["Paint Protection Film"];
-  return {...config,services};
+  return {...config,services,menuVersion:initialBusiness.menuVersion};
 }
 export async function readBusiness(env:Env) {
   const row=await env.DB.prepare("SELECT revision,config,changed_at,changed_by FROM business_revisions ORDER BY revision DESC LIMIT 1")

@@ -35,7 +35,7 @@ const chapters={
   road:{at:.03,heading:'Life gets messy. We clean the inside too.',description:'Staffed vacuums, hand washes and heated detailing bays.',price:chapterPrice(['Silver','Gold','Diamond'],'Inside & Out from '),request:'Not sure yet'},
   wash:{at:.265,heading:'Bring on the bubbles.',description:'Stay in your car. No appointment needed.',price:chapterPrice(['Basic Express','Ultimate Express'],'From '),request:'Basic Express'},
   interior:{at:.53,heading:'We vacuum. You relax.',description:'Cabin care, done by our team.',price:chapterPrice(['Silver','Gold','Diamond'],'From '),request:'Silver'},
-  detail:{at:.745,heading:'Care in every corner.',description:'Full detail by appointment. Hand wash by quote.',price:chapterPrice(['Full Detail'],'Full detail from '),request:'Full Detail'},
+  detail:{at:.745,heading:'Care in every corner.',description:'Exterior hand washes and full detailing by appointment.',price:chapterPrice(['Full Detail'],'Full detail from '),request:'Full Detail'},
   finish:{at:.96,heading:'Keep that clean feeling.',description:business?.offers.BUBBLE20.enabled?business.offers.BUBBLE20.percent+'% off your first membership month.':'Explore our monthly passes.',price:chapterPrice(Object.keys(business?.services||{}).filter(n=>n.endsWith(' Monthly')),'Monthly from '),request:'Basic Monthly',coupon:'BUBBLE20'}
 };
 const stepButtons=Array.from(root.querySelectorAll('[data-journey-step]'));

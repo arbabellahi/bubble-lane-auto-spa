@@ -1,4 +1,5 @@
 {
+  "menuVersion": 2,
   "hours": [
     {
       "open": "09:00",
@@ -53,7 +54,7 @@
       "enabled": true
     },
     "Hand Wash": {
-      "price": null,
+      "price": 3999,
       "enabled": true
     },
     "Basic Monthly": {
@@ -93,7 +94,7 @@
       "enabled": true
     },
     "Engine Wash": {
-      "price": null,
+      "price": 2999,
       "enabled": true
     },
     "Mini Headlight Polish": {

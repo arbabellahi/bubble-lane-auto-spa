@@ -1,6 +1,11 @@
 @font-face{font-family:Lane Display;src:url('/assets/fonts/roboto-black-latin.woff2') format('woff2');font-weight:900;font-style:normal;font-display:swap}
 :root{color-scheme:light;--navy:#0a1330;--cyan:#25c6ff;--blue:#0868cd;--lime:#c6f219;--paper:#f3f7fc;--white:#fff;--muted:#586981;--line:#dbe5f0;--error:#a32832;--shadow:0 12px 38px #16345c0a;font-family:Arial,Helvetica,sans-serif;color:var(--navy);background:var(--paper)}
 *{box-sizing:border-box}
+#staff-lane { max-width: 46rem; }
+.lane-options { display: flex; flex-wrap: wrap; gap: .6rem; padding: 1rem 0; }
+.lane-options button { min-height: 46px; flex: 1 1 10rem; }
+.lane-options button[aria-pressed="true"] { background: #0c3856; border-color: #0c3856; color: #fff; }
+#staff-lane-status { color: #30465b; font-size: .94rem; min-height: 1.5em; }
 [hidden]{display:none!important}
 body{margin:0;min-width:280px;line-height:1.5;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit}

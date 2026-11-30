@@ -29,9 +29,9 @@
     gold: { name: 'Gold', category: 'full', number: '02', tagline: 'A LITTLE EXTRA GLOW', description: 'Inside & out, a deep vacuum and rubber-mat care.', includes: ['Ultimate exterior wash + hand-applied tire shine', 'Interior glass, dash wipe + door jambs', 'Deep vacuum + air blow-out', 'Vents, console, cup holders + panels', 'Rubber floor-mat wash'], care: ['exterior','wheels','interior','mats'], visual: 'That fresh-car feeling.' },
     diamond: { name: 'Diamond', category: 'full', number: '03', tagline: 'THE UPGRADED REFRESH', description: 'Gold care, seat wipe-down and surface protectant.', includes: ['Everything in Gold', 'Leather / vinyl seat wipe-down', 'Protectant on compatible surfaces'], care: ['exterior','wheels','interior','mats','seats'], visual: 'A little extra attention.' },
     basic: { name: 'Basic Express', category: 'express', number: '01', tagline: 'THE QUICK CLEAN', description: 'Exterior tunnel wash and power air dry.', includes: ['Presoak + soft-cloth tunnel wash', 'Power air dry'], care: ['exterior'], visual: 'Fresh for the road ahead.' },
-    ultimate: { name: 'Ultimate Express', category: 'express', number: '02', tagline: 'THE EXTRA SHINE', description: 'Extra exterior care, towel dry and tire shine.', includes: ['Everything in Basic Express', 'Underbody wash, triple foam + wheel cleaning', 'Hand pre-scrub: tires, front + rear', 'Hand towel dry', 'Hand-applied tire shine'], care: ['exterior','wheels'], visual: 'Bring on the glow.' },
+    ultimate: { name: 'Ultimate Express', category: 'express', number: '02', tagline: 'THE EXTRA SHINE', description: 'Underbody wash, triple foam and wheel cleaning.', includes: ['Everything in Basic Express', 'Underbody wash, triple foam + wheel cleaning', 'Confirm hand-finishing steps at the booth'], care: ['exterior','wheels'], visual: 'Bring on the glow.' },
     detail: { name: 'Full Detail', from: true, category: 'detail', number: '01', tagline: 'THE FULL SPA TREATMENT', description: 'Personalized care. Scope and final price agreed with you.', includes: ['By appointment', 'Tell us your vehicle, condition and goals', 'Scope and final price agreed before work'], care: [], visual: 'Your car. Its own treatment.' },
-    hand: { name: 'Hand Wash', category: 'detail', number: '02', tagline: 'THE HANDS-ON OPTION', description: 'Hands-on exterior care, quoted for your vehicle.', includes: ['Hand wash options available', 'Tell us about your vehicle', 'Ask for a quote before your visit'], care: ['exterior'], visual: 'A hands-on kind of clean.' }
+    hand: { name: 'Hand Wash', category: 'detail', number: '02', tagline: 'THE HANDS-ON OPTION', description: 'Our team washes the exterior by hand. Your vehicle’s size and condition determine the final price.', includes: ['Exterior hand wash', 'Scope and final price approved before work'], care: ['exterior'], visual: 'A hands-on kind of clean.' }
   };
   var business = JSON.parse(document.getElementById('business-catalog').textContent);
   Object.keys(packages).forEach(function(key) { packages[key].price=business.services[packages[key].name].price; });
@@ -52,9 +52,9 @@
     gold: 'Silver + deep vacuum, air blow-out & rubber mats',
     diamond: 'Gold + leather/vinyl seat wipe & protectant',
     basic: 'Exterior tunnel wash · power air dry',
-    ultimate: 'Basic + wheel care, towel dry & tire shine',
+    ultimate: 'Basic + underbody, triple foam & wheel cleaning',
     detail: 'By appointment · agreed scope for your vehicle',
-    hand: 'Hands-on exterior care · vehicle-specific quote'
+    hand: 'Exterior wash by hand'
   };
   function rememberPackage() { if (currentPackage && window.BubbleLaneSelection) window.BubbleLaneSelection.set(packages[currentPackage].name, vehicleSize ? vehicleSize.value : '0', ''); }
   function money(cents) { return '$' + (cents / 100).toFixed(2); }
@@ -88,8 +88,9 @@
     qa('[data-package]').forEach(function (button) { var active = button.dataset.package === currentPackage; button.classList.toggle('selected', active); button.setAttribute('aria-pressed', String(active)); });
     q('#package-title').textContent = data.name; q('#package-tagline').textContent = data.tagline; q('#package-number').textContent = data.number;
     q('#package-description').textContent = data.description; q('#price-prefix').textContent = data.from ? 'from' : '';
-    var price = q('#price-amount'), total = totalFor(data); price.replaceChildren();
-    if (total === null) { price.textContent = 'Let’s talk.'; price.style.fontSize = '38px'; } else { price.style.fontSize = ''; var parts = (total / 100).toFixed(2).split('.'), decimals = document.createElement('small'); decimals.textContent = '.' + parts[1]; price.append('$' + parts[0], decimals); }
+    var price = q('#price-amount'), total = totalFor(data);
+    price.style.fontSize = total === null ? '38px' : '';
+    price.textContent = total === null ? 'Let’s talk.' : money(total);
     q('#price-description').textContent = data.category === 'full' ? (vehicleSize.value === '0' ? 'sedan' : vehicleSize.value === '499' ? 'SUV / crossover' : '3-row / pickup / van') + ' · per visit' : data.category === 'express' ? 'exterior · per visit' : data.from ? 'by appointment' : 'quoted for your vehicle';
     var list = q('#package-inclusions'); list.replaceChildren(); data.includes.forEach(function (text) { var li = document.createElement('li'); li.textContent = text; list.append(li); });
     q('#vehicle-select').hidden = data.category !== 'full';
@@ -97,7 +98,7 @@
     var choose = q('#choose-package');
     choose.hidden = data.category === 'express';
     q('#express-package-visit').hidden = !choose.hidden;
-    choose.dataset.request = data.name; choose.textContent = currentPackage === 'hand' ? 'Request a hand wash quote' : 'Request ' + data.name;
+    choose.dataset.request = data.name; choose.textContent = currentPackage === 'hand' ? 'Request a hand wash' : 'Request ' + data.name;
     var handWashPhoto = q('#hand-wash-example');
     if (handWashPhoto) handWashPhoto.hidden = currentPackage !== 'hand';
     if (window.BubbleLaneCareGuide) window.BubbleLaneCareGuide.update(currentPackage, data);

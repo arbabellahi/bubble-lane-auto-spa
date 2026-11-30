@@ -1,5 +1,7 @@
 import { ApiError, json, privateHash, readJSON, sameOrigin, sha256, textField, type Env } from "./security.ts";
 import { isPushConfigured, sendOwnerPush, type OwnerPushSubscription } from "./push.ts";
+import {engineNotice} from "./engine-notice.ts";
+import {giftCatalog,GOLD_GIFT} from "./gold-gift.ts";
 import { initialBusiness, readBusiness, hoursForDate, timeWindow, type BusinessConfig } from "./business.ts";
 
 function kindFor(service:string) {
@@ -31,11 +33,13 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
   const email = textField(data, "email", 254);
   if (email && (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) || /[\r\n]/.test(email))) throw new ApiError(400, "Enter a valid email address.");
   const service = textField(data, "service", 80, 1);
+  if(service===GOLD_GIFT) config=giftCatalog(config,today);
   const size = textField(data, "size", 3, 1);
   const window = textField(data, "window", 12, 1);
+  if (service === "Engine Wash") throw new ApiError(400,"Engine-bay cleaning is an add-on. Reopen the engine-wash page, choose a wash and review the notice.");
   if (service === "Spray-on Ceramic Finish" || !owns(config.services, service) || !config.services[service].enabled || !owns(SIZES, size) || !WINDOWS.includes(window)) throw new ApiError(400, "Choose an available service, vehicle size and time window from the form.");
   const isDealer = service === "Dealer / fleet care";
-  const vehicle = textField(data, "vehicle", 160, isDealer ? 0 : 2) || "Business fleet";
+  const vehicle = service===GOLD_GIFT ? "Gift recipient vehicle" : textField(data, "vehicle", 160, isDealer ? 0 : 2) || "Business fleet";
   const date = textField(data, "date", 10);
   if (date) {
     const parsed = new Date(date + "T12:00:00Z");
@@ -55,6 +59,13 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
   if (hasCeramic && (!["full","express","detail","quote"].includes(definition.kind) || !addon?.enabled || addon.price === null)) {
     throw new ApiError(400,"Choose an available wash for the spray-on ceramic finish.");
   }
+  if (data.engine_addon !== undefined && typeof data.engine_addon !== "boolean") throw new ApiError(400,"Choose a valid engine-bay add-on.");
+  const hasEngine = data.engine_addon === true;
+  const engine = config.services["Engine Wash"];
+  if (hasEngine && (!["full","express","detail","quote"].includes(definition.kind) || !engine?.enabled || engine.price===null)) {
+    throw new ApiError(400,"Choose an available wash for engine-bay cleaning.");
+  }
+  if (hasEngine && data.engine_notice !== engineNotice.version) throw new ApiError(400,"Read and acknowledge the engine-bay notice before sending this request.");
   const sizeFee=size==="499"?config.extras.suv:size==="999"?config.extras.large:0;
   const price = definition.price === null ? null : definition.price + (definition.kind === "full" ? sizeFee : 0);
   const largerMonthly = definition.plan === "inside-out" && size !== "0";
@@ -64,6 +75,7 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
       service === "Dealer / fleet care" ? "Business care inquiry" : definition.kind === "help" ? "We’ll help you choose" : "Appointment care inquiry"
     : (startingPrice ? "From " : "") + money(price) + (definition.kind === "monthly" ? "/month" : "");
   let washAmount = price;
+  if(service===GOLD_GIFT) menuEstimate="Gift inquiry · price confirmed by the spa";
   let notes = textField(data, "notes", 2000);
   if (definition.kind === "headlights") menuEstimate += " for both headlights";
   if (isDealer) {
@@ -120,12 +132,14 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
     offerNote += " Offers cannot be combined. Google reviews and photos are optional and are never required for a discount.";
     notes = notes ? notes + "\n\n" + offerNote : offerNote;
   }
-  if (hasCeramic) {
-    const extra = addon.price!;
+  if (hasCeramic || hasEngine) {
+    const extra = (hasCeramic ? addon.price! : 0) + (hasEngine ? engine.price! : 0);
     const wash = washAmount === null ? "Wash by quote" : (startingPrice ? "Wash from " : "Wash ") + money(washAmount);
-    const breakdown = wash + (coupon ? " with " + coupon : "") + " + " + money(extra) + " spray-on ceramic finish";
-    menuEstimate = washAmount === null ? breakdown : (startingPrice ? "From " : "") + money(washAmount + extra) + " (" + breakdown + ")";
-    notes = [notes, "Requested add-on: " + breakdown + "."].filter(Boolean).join("\n\n");
+    const breakdown = wash + (coupon ? " with " + coupon : "") +
+      (hasCeramic ? " + " + money(addon.price!) + " spray-on ceramic finish" : "") +
+      (hasEngine ? " + engine-bay cleaning from " + money(engine.price!) : "");
+    menuEstimate = washAmount === null ? breakdown : (startingPrice || hasEngine ? "From " : "") + money(washAmount + extra) + " (" + breakdown + ")";
+    notes = [notes, "Requested add-on: " + breakdown + ".",hasEngine ? "Engine-bay notice acknowledged ("+engineNotice.version+"). Inspect vehicle and obtain final approval before work." : ""].filter(Boolean).join("\n\n");
   }
   if (definition.kind === "monthly") {
     const planNote = "Membership plan: " + service + " — " + (definition.plan === "exterior"
@@ -136,7 +150,7 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
       "Membership activation and payment take place at the spa. This website submits a request only; it does not enroll members or start automatic billing.";
     notes = notes ? notes + "\n\n" + planNote : planNote;
   }
-  return {id,name,phone,email,service,vehicle,vehicleSize:isDealer ? "Fleet vehicles" : SIZES[size],preferredDate:date,
+  return {id,name,phone,email,service,vehicle,vehicleSize:service===GOLD_GIFT ? "Confirmed by the spa" : isDealer ? "Fleet vehicles" : SIZES[size],preferredDate:date,
     preferredTime:selectedWindow + " (Chicago time)",menuEstimate,notes};
 }
 type Booking = ReturnType<typeof validateBooking>;
@@ -204,11 +218,11 @@ export async function createBooking(request: Request, env: Env, ctx: {waitUntil(
   const client = request.headers.get("CF-Connecting-IP");
   await rateLimit(env, "booking:" + await privateHash(client || "shared-network", env), client ? 5 : 30, 3600);
   const result = await env.DB.prepare(
-    "INSERT OR IGNORE INTO bookings (id, fingerprint, created_at, status, name, phone, email, service, vehicle, vehicle_size, preferred_date, preferred_time, menu_estimate, notes, email_status, push_status, submission_hash) " +
-    "VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)")
+    "INSERT OR IGNORE INTO bookings (id, fingerprint, created_at, status, name, phone, email, service, vehicle, vehicle_size, preferred_date, preferred_time, menu_estimate, notes, email_status, push_status, submission_hash, engine_acknowledgment) " +
+    "VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)")
     .bind(booking.id, fingerprint, new Date().toISOString(), booking.name, booking.phone, booking.email,
       booking.service, booking.vehicle, booking.vehicleSize, booking.preferredDate, booking.preferredTime, booking.menuEstimate, booking.notes,
-      env.BOOKING_EMAIL_MODE === "gmail_reconciliation" ? "queued_gmail" : "pending",submissionHash).run();
+      env.BOOKING_EMAIL_MODE === "gmail_reconciliation" ? "queued_gmail" : "pending",submissionHash,data.engine_addon===true ? JSON.stringify(engineNotice) : null).run();
   if (!result.meta.changes) {
     const concurrent = await env.DB.prepare("SELECT fingerprint FROM bookings WHERE id = ?").bind(booking.id).first<{fingerprint:string}>();
     if (!concurrent || !await matchesStoredFingerprint(concurrent.fingerprint)) throw new ApiError(409, "This reference already belongs to another request. Reload the form.");

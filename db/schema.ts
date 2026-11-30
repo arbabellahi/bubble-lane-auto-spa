@@ -39,6 +39,7 @@ export const bookings = sqliteTable("bookings", {
   status: text("status").notNull().default("new"),
   contactedAt: text("contacted_at"),
   lostReason: text("lost_reason"),
+  engineAcknowledgment: text("engine_acknowledgment"),
   submissionHash: text("submission_hash"),
   name: text("name").notNull(),
   phone: text("phone").notNull(),
@@ -95,4 +96,10 @@ export const dailyClose = sqliteTable("daily_close", {
   revision: integer("revision").notNull(),
   changedAt: text("changed_at").notNull(),
   changedBy: text("changed_by").notNull(),
+});
+export const laneUpdates = sqliteTable("lane_updates", {
+  day: text("day").primaryKey(),
+  status: text("status").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  updatedBy: text("updated_by").notNull(),
 });

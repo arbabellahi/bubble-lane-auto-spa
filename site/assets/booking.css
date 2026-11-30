@@ -112,3 +112,10 @@
   flex:0 0 auto; margin:0; padding:0; accent-color:var(--link);
 }
 #request-dialog #request-ceramic-row strong { white-space:nowrap; }
+#request-engine-row,#request-engine-terms label{display:flex;align-items:flex-start;gap:.7rem;cursor:pointer;min-height:44px}
+#request-engine-row[hidden],#request-engine-terms[hidden]{display:none}
+#request-engine-row input,#request-engine-ack{width:1.2rem;min-width:1.2rem;height:1.2rem;min-height:1.2rem;margin:.2rem 0 0;accent-color:#06579b}
+#request-engine-row{align-items:center}
+.engine-notice{margin:.75rem 0;border:1px solid #7996b0;border-radius:12px;padding:.75rem;color:#102e46;background:#f4faff}
+.engine-notice legend{font-weight:750;padding:0 .3rem}
+.engine-notice span{font-size:1rem;line-height:1.45}

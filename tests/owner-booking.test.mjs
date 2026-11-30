@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { checkCSRF, csrfToken, requireOwner, sameOrigin } from '../server/security.ts';
+import {engineNotice} from '../server/engine-notice.ts';
 import { validateBooking, sendPushToOwner } from '../server/bookings.ts';
 import { imageInfo } from '../server/photos.ts';
 
@@ -42,7 +43,7 @@ test('generic requests start with help, while explicit selections and service-sp
   assert.equal(resolveRequestSelection('Not sure yet', true, {service:'Silver'}), 'Silver');
   assert.equal(resolveRequestSelection('Not sure yet', true, {service:'Gold Monthly'}), 'Gold Monthly');
   assert.equal(resolveRequestSelection('Full Detail', false, {service:'Silver'}), 'Full Detail');
-  assert.equal(resolveRequestSelection('Engine Wash', false, null), 'Engine Wash');
+  assert.equal(resolveRequestSelection('Hand Wash', false, null), 'Hand Wash');
   assert.equal(resolveRequestSelection('__proto__', false, null), 'Not sure yet');
   assert.equal(resolveRequestSelection('', false, {service:'Gold'}), 'Not sure yet');
 });
@@ -232,7 +233,7 @@ const monthlyOfferCases = [
   ['Gold Monthly', 12999, 2600, 10399, 'inside-out'],
   ['Diamond Monthly', 17999, 3600, 14399, 'inside-out'],
 ];
-const appointmentServices = ['Window Tint', 'Engine Wash'];
+const appointmentServices = ['Window Tint'];
 
 test('verified custom-domain aliases work after dispatch normalization while foreign origins remain blocked', () => {
   for (const origin of ['https://bubblelaneautospa.com', 'https://www.bubblelaneautospa.com', 'https://bubble-lane-auto-spa.browneucalyptus8.chatgpt.site']) {
@@ -366,13 +367,13 @@ test('server prices preserve Gold SUV, detail starting price and express size ru
   assert.equal(validateBooking(booking({ service: 'Full Detail', size: '999' }), '2026-11-25').menuEstimate, 'From $249.99');
   assert.equal(validateBooking(booking({ service: 'Basic Express', size: '999' }), '2026-11-25').menuEstimate, '$9.99');
   assert.equal(validateBooking(booking({ service: 'Ultimate Express', size: '499' }), '2026-11-25').menuEstimate, '$19.99');
-  assert.equal(validateBooking(booking({ service: 'Hand Wash' }), '2026-11-25').menuEstimate, 'Quote needed');
+  assert.equal(validateBooking(booking({ service: 'Hand Wash' }), '2026-11-25').menuEstimate, 'From $39.99');
   assert.throws(() => validateBooking(booking({ service: '__proto__' }), '2026-11-25'));
 });
 
-test('Hand Wash alone needs a quote while other unpriced requests retain truthful inquiry labels', () => {
+test('Hand Wash has a starting price while unpriced requests retain truthful inquiry labels', () => {
   const labels = {
-    'Hand Wash': 'Quote needed',
+    'Hand Wash': 'From $39.99',
     'Monthly passes': 'Choose a monthly plan',
     'Dealer / fleet care': 'Business care inquiry',
     'Not sure yet': 'We’ll help you choose',
@@ -393,7 +394,7 @@ test('Hand Wash alone needs a quote while other unpriced requests retain truthfu
 });
 
 test('spray-on ceramic is a flat wash add-on and never discounted or booked alone', () => {
-  for (const [service,size,coupon,expected] of [['Gold','499','BUBBLE10',8948],['Gold','0','BUBBLE10',8499],['Silver','0','',7499],['Hand Wash','0','',null]]) {
+  for (const [service,size,coupon,expected] of [['Gold','499','BUBBLE10',8948],['Gold','0','BUBBLE10',8499],['Silver','0','',7499],['Hand Wash','0','',7999]]) {
     const quote = getQuote(service,size,coupon,true);
     assert.equal(quote.amount,expected);
     const saved = validateBooking(booking({service,size,coupon,ceramic_addon:true}),'2026-11-25');
@@ -404,6 +405,21 @@ test('spray-on ceramic is a flat wash add-on and never discounted or booked alon
   }
   for (const service of ['Remote Starter','Paint Protection Film','Ceramic Coating','Spray-on Ceramic Finish','Window Tint','Gold Monthly']) {
     assert.throws(()=>validateBooking(booking({service,ceramic_addon:true}),'2026-11-25'));
+  }
+});
+
+test('engine add-on starts at the quoted amount and requires the current notice',()=>{
+  assert.throws(()=>validateBooking(booking({service:'Engine Wash'})),/add-on/);
+  for(const notice of [undefined,true,'old-version']) assert.throws(()=>validateBooking(booking({engine_addon:true,engine_notice:notice})),/acknowledge/);
+  assert.throws(()=>validateBooking(booking({service:'Window Tint',engine_addon:true,engine_notice:engineNotice.version})),/available wash/);
+  for(const [service,size,coupon,ceramic,total] of [['Hand Wash','0','',false,6998],['Hand Wash','999','',true,10998],['Gold','499','BUBBLE10',false,7947]]) {
+    const quote=getQuote(service,size,coupon,ceramic,true);
+    assert.equal(quote.amount,total);
+    assert.match(quote.display,/^From/);
+    const saved=validateBooking(booking({service,size,coupon,ceramic_addon:ceramic,engine_addon:true,engine_notice:engineNotice.version}));
+    assert(saved.menuEstimate.startsWith(quote.display));
+    assert(saved.menuEstimate.includes('engine-bay cleaning from $29.99'));
+    assert(saved.notes.includes(engineNotice.version));
   }
 });
 
@@ -1136,6 +1152,19 @@ test('customer date validation uses the same one-year limit as the server', () =
   assert.match(bookingClient.exports.validatePreferredDate('2027-11-29', '2026-11-28'), /within the next year/);
 });
 
+test('engine notice is retained independently of customer notes and survives a duplicate submission',async t=>{
+  const f=fixture(t); f.env.BOOKING_EMAIL_MODE='gmail_reconciliation';
+  const data=booking({service:'Hand Wash',engine_addon:true,engine_notice:engineNotice.version,notes:'Please inspect first'});
+  const submit=()=>handleRequest(request('/api/bookings',{method:'POST',data}),f.env,f.ctx);
+  assert.equal((await submit()).status,201);
+  assert.equal((await submit()).status,200);
+  const [saved]=f.sqlite.prepare('SELECT engine_acknowledgment, created_at, menu_estimate FROM bookings').all();
+  assert.deepEqual(JSON.parse(saved.engine_acknowledgment),engineNotice);
+  assert.ok(Number.isFinite(Date.parse(saved.created_at)));
+  assert.match(saved.menu_estimate,/From \$69\.98/);
+  assert.equal(f.sqlite.prepare('SELECT count(*) AS n FROM bookings').get().n,1);
+  await f.drain();
+});
 test('hourly Gmail mode persists one queue entry at save time and records an owner-verified receipt separately', async t => {
   const f = fixture(t);
   f.env.BOOKING_EMAIL_MODE = 'gmail_reconciliation';

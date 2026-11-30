@@ -12,7 +12,7 @@
     basic: 'A fresh exterior for the road ahead.',
     ultimate: 'Basic care, plus extra shine and wheel care.',
     detail: 'Personalized care, agreed with you.',
-    hand: 'Hands-on exterior care, quoted for your car.'
+    hand: 'An exterior wash by hand.'
   };
   var additions = { gold: ['interior', 'mats'], diamond: ['interior', 'seats'], ultimate: ['exterior', 'wheels'] };
   var exteriorCare = 'Ultimate exterior wash, hand towel dry and door-jamb care.';
@@ -35,10 +35,10 @@
     },
     basic: { exterior: 'Presoak, soft-cloth tunnel wash and power air dry.' },
     ultimate: {
-      exterior: 'Basic Express care, plus an underbody wash, triple foam, front and rear pre-scrub, and hand towel dry.',
-      wheels: 'Wheel cleaning, tire pre-scrub and hand-applied tire shine.'
+      exterior: 'Basic Express care, plus an underbody wash and triple foam. Ask the booth team about hand finishing before purchase.',
+      wheels: 'Wheel cleaning is included.'
     },
-    hand: { exterior: 'Hands-on exterior care. Our team confirms the scope and quote for your vehicle before work.' }
+    hand: { exterior: 'Our team washes the exterior by hand. You approve the final price after we review the size and condition of your vehicle.' }
   };
   var currentKey = '', currentData = null, selectedArea = null, keyboardArea = null;
   var controls = Array.from(guide.querySelectorAll('[data-care], [data-care-pin]'));
@@ -67,7 +67,7 @@
       return 'Tell us about your ' + (area === 'exterior' ? 'paintwork' : area === 'interior' ? 'cabin' : area) + ' and what needs attention. We agree on the care and final price before work.';
     }
     if (status === 'optional') return 'Ask about adding floor-mat care. Gold and Diamond include a rubber floor-mat wash; carpet-mat shampoo is separate.';
-    if (area === 'wheels') return 'Choose Ultimate Express for wheel cleaning, tire pre-scrub and hand-applied tire shine.';
+    if (area === 'wheels') return 'Choose Ultimate Express for wheel cleaning.';
     if (area === 'interior') return 'Express washes are exterior only. Choose Silver, Gold or Diamond for maintenance interior care.';
     if (area === 'seats') return 'Dedicated seat care is not included. Diamond adds a leather or vinyl seat wipe-down; ask about detailing for deeper cleaning.';
     return 'Ask our team about adding care for this area.';

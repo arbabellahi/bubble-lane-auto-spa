@@ -67,8 +67,7 @@
       const serviceRow=row(services);serviceRow.append(el('strong',name));
       const enabled=toggle(serviceRow,'Available',service.enabled);
       const inquiry=['Monthly passes','Not sure yet','Dealer / fleet care'].includes(name);
-      const byQuote=['Hand Wash','Engine Wash'].includes(name);
-      const price=inquiry?null:moneyField(serviceRow,'Price ($)',service.price,byQuote);
+      const price=inquiry?null:moneyField(serviceRow,'Price ($)',service.price);
       if(price&&service.price===null)price.placeholder='By quote';
       edits.push(()=>{service.enabled=enabled.checked;if(price)service.price=price.value===''?null:cents(price);});
     }

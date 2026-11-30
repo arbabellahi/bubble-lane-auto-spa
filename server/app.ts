@@ -2,11 +2,14 @@ import ownerHTML from "../site/admin/owner.html?raw";
 import notFoundHTML from "../site/404.html?raw";
 import { publicPages } from "./public-pages.ts";
 import { renderPublicCatalog } from "./public-catalog.ts";
+import {laneResponse,setLane} from "./lane-status.ts";
+import {giftCatalog,giftMarkup} from "./gold-gift.ts";
+import {washIndexResponse} from "./wash-index.ts";
 import { readBusiness } from "./business.ts";
 import { ApiError, SIGN_IN, checkCSRF, csrfToken, json, readJSON, requireOwner, requireStaff, sha256, type Env } from "./security.ts";
 import { ownerOperation } from "./operations.ts";
 import { MAX_IMAGE_BYTES, MAX_PHOTOS, listPhotos, publicPhotos, reorderPhotos, servePhoto, updatePhoto, uploadPhoto, uploadPhotoVariants } from "./photos.ts";
-import { confirmEmailReceipt, createBooking, listBookings, recordPublicEvent, rateLimit, sendPushToOwner, updateBooking } from "./bookings.ts";
+import { chicagoDay, confirmEmailReceipt, createBooking, listBookings, recordPublicEvent, rateLimit, sendPushToOwner, updateBooking } from "./bookings.ts";
 import { isPushConfigured, normalizePushSubscription } from "./push.ts";
 import { describePhoto, isPhotoDescriptionConfigured } from "./photo-descriptions.ts";
 
@@ -43,11 +46,12 @@ function loginPage(status: number) {
 }
 async function renderPage(request:Request,env:Env,template:string,status=200) {
   const current=request.method==="HEAD"?null:await readBusiness(env);
-  const output=current?renderPublicCatalog(template,current.config,new URL(request.url).pathname,current.revision):null;
+  const catalog=current?giftCatalog(current.config,chicagoDay()):null;
+  const output=current&&catalog?renderPublicCatalog(giftMarkup(template,catalog),catalog,new URL(request.url).pathname,current.revision):null;
   return new Response(output, {status,headers:{
     "Content-Type":"text/html; charset=utf-8",
     "Cache-Control":"no-store",
-    "Content-Security-Policy":"script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+    "Content-Security-Policy":"script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
     "Permissions-Policy":"camera=(), microphone=(), geolocation=()",
     "X-Content-Type-Options":"nosniff",
     "Referrer-Policy":"strict-origin-when-cross-origin",
@@ -68,7 +72,7 @@ async function assets(request: Request, env: Env, pathname?: string) {
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   if (url.pathname.endsWith(".html")) {
-    headers.append("Content-Security-Policy", "script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'");
+    headers.append("Content-Security-Policy", "script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'");
     headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   }
   if (/\.(?:js|css|html|webmanifest)$/.test(url.pathname)) headers.set("Cache-Control", "no-cache");
@@ -104,6 +108,8 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
     return Response.redirect(url.href, 301);
   }
   try {
+    if (path === "/api/wash-index" && request.method === "GET") return washIndexResponse();
+    if (path === "/api/lane-status" && request.method === "GET") return laneResponse(env);
     if (path === "/api/hero-photos" && request.method === "GET") return await publicPhotos(env);
     if (path === "/api/bookings" && request.method === "POST") return await createBooking(request, env, ctx);
     if (path === "/api/events" && request.method === "POST") return await recordPublicEvent(request, env);
@@ -124,6 +130,11 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
     if (path.startsWith("/api/admin/")) {
       const owner = await requireStaff(request, env);
       if (!["GET","HEAD"].includes(request.method)) await checkCSRF(request, owner.id, env);
+      if (path === "/api/admin/lane-status") {
+        if(request.method==="GET") return laneResponse(env,true);
+        if(request.method==="PUT") return setLane(request,env,owner.id);
+        throw new ApiError(405,"This method is not supported.");
+      }
       if (path === "/api/admin/session" && request.method === "GET" && owner.role !== "owner") return json({
         owner:false, role:owner.role, displayName:owner.displayName, csrfToken:await csrfToken(owner.id, env),
       });

@@ -90,8 +90,13 @@ test('public canonical routes agree with the sitemap and preserve query paramete
  const r=await f.call(from+'?source=menu');assert.equal(r.status,301);assert.equal(r.headers.get('location'),ORIGIN+to+'?source=menu');
  }
  for(const path of ['/privacy','/express-wash/','/inside-out-car-wash/'])assert.equal((await f.call(path)).status,200);
- assert.match(await (await f.call('/privacy')).text(),/<h1>Privacy &amp; contact requests<\/h1>/,'The canonical path serves the rendered privacy page');
+ assert.match(await (await f.call('/privacy')).text(),/<h1>Service terms &amp; privacy<\/h1>/,'The canonical path serves the rendered privacy page');
  const privacy=readFileSync(new URL('../site/privacy.html',import.meta.url),'utf8');
+ for(const anchor of ['service-terms','service-concerns','privacy']) assert.match(privacy,new RegExp('id="'+anchor+'"'));
+ for(const path of ['/', '/express-wash/', '/inside-out-car-wash/', '/auto-detailing/', '/ceramic-coating/', '/window-tint/', '/engine-wash/', '/memberships/', '/dealers/', '/headlight-restoration/']) {
+   const footer=(await (await f.call(path)).text()).match(/<footer\b[\s\S]*?<\/footer>/)?.[0] || '';
+   assert.ok(footer.includes('href="/privacy#service-terms"') && footer.includes('href="/privacy#privacy"'), path);
+ }
  assert.match(privacy,/<link rel="canonical" href="https:\/\/bubblelaneautospa\.com\/privacy">/);
  assert.match(privacy,/<meta property="og:url" content="https:\/\/bubblelaneautospa\.com\/privacy">/);
  assert.ok(readFileSync(new URL('../site/sitemap.xml',import.meta.url),'utf8').includes('<loc>https://bubblelaneautospa.com/privacy</loc>'));
