@@ -1,0 +1,96 @@
+import { timeWindow, type BusinessConfig } from "./business.ts";
+
+const groups:Record<string,string[]> = {
+  inside:["Silver","Gold","Diamond"], express:["Basic Express","Ultimate Express"],
+  detail:["Full Detail","Hand Wash"], headlights:["Mini Headlight Polish","Regular Headlight Restoration"],
+  monthly:["Basic Monthly","Ultimate Monthly","Silver Monthly","Gold Monthly","Diamond Monthly"],
+  monthlyExterior:["Basic Monthly","Ultimate Monthly"],monthlyInside:["Silver Monthly","Gold Monthly","Diamond Monthly"],
+};
+const pages:Record<string,string[]> = {
+  "express-wash":groups.express, "inside-out-car-wash":groups.inside,"memberships":groups.monthly,
+  "auto-detailing":groups.detail,"headlight-restoration":groups.headlights,"engine-wash":["Engine Wash"],
+  "window-tint":["Window Tint"],"ceramic-coating":["Ceramic Coating"],"paint-protection-film":["Paint Protection Film"],
+  "remote-starters":["Remote Starter"],"dealers":["Dealer / fleet care"]
+};
+const dayNames=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const asJson=(data:unknown)=>JSON.stringify(data).replace(/</g,"\\u003c");
+const dollars=(cents:number)=>"$"+(cents/100).toFixed(2);
+function clock(t:string) {
+  const [h,m]=t.split(":").map(Number);
+  return (h%12||12)+(m?":"+String(m).padStart(2,"0"):"")+(h<12?"am":"pm");
+}
+function schedule(c:BusinessConfig) {
+  const grouped=new Map<string,string[]>();
+  for(const i of [1,2,3,4,5,6,0]) {
+    const d=c.hours[i], range=d?clock(d.open)+"–"+clock(d.close):"Closed";
+    grouped.set(range,[...(grouped.get(range)||[]),dayNames[i].slice(0,3)]);
+  }
+  const rows=[...grouped.entries()].map(([range,days])=>[days.join(", "),range]);
+  if(c.holidays.length) rows.push(["Holiday closures",c.holidays.join(", ")]);
+  return rows;
+}
+export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:string,revision=0):string {
+  const slug=pathname.split("/").filter(x=>x!=="index.html"&&x).join("/");
+  const available=(key:string)=>(groups[key]||pages[key]||[key]).some(k=>c.services[k]?.enabled||c.offers[k]?.enabled);
+  const onPrice=(key:string)=>c.services[key]?.enabled ? c.services[key].price : null;
+  const rows=schedule(c);
+  function token(_:string,op:string,key:string):string {
+    const n=onPrice(key), regular=n==null?null:n;
+    const offer=c.offers[key?.endsWith(" Monthly")?"BUBBLE20":"BUBBLE10"];
+    const discount=regular===null||!offer?.enabled?0:Math.round(regular*offer.percent/100);
+    switch(op) {
+      case "hours": return rows.map(([d,t])=>d+" "+t).join(" · ");
+      case "hoursList": return rows.map(([d,t])=>"<div><span>"+d+"</span><strong>"+t+"</strong></div>").join("");
+      case "window": return timeWindow(c,"",key)||"Unavailable";
+      case "monthLabel": return c.offers.BUBBLE20?.enabled?"FIRST MONTH WITH BUBBLE20":"MONTHLY RATE";
+      case "extra": return dollars(c.extras[key]);
+      case "percent": return String(c.offers[key]?.percent??0);
+      case "price": return regular===null?(c.services[key]?.enabled?"By quote":"Unavailable"):dollars(regular);
+      case "quote": return !available(key)?"Currently unavailable":regular===null?"Quoted per vehicle":"From "+dollars(regular);
+      case "optional": return regular===null?"":"From "+dollars(regular)+".";
+      case "minimum": {
+        const amounts=groups[key].map(onPrice).filter((v):v is number=>typeof v==="number");
+        return amounts.length?dollars(Math.min(...amounts)):"Unavailable";
+      }
+      case "first": return regular===null?"Unavailable":dollars(regular-discount);
+      case "discount": return dollars(discount);
+      case "savings": {
+        const single=key.replace(" Monthly","").replace(/^(Basic|Ultimate)$/,"$1 Express");
+        const unit=onPrice(single);
+        return regular===null||unit==null?"—":dollars(Math.max(0,unit*4-regular));
+      }
+      case "hide": return available(key)?"":" hidden";
+      case "promotion": return c.offers[key]?.enabled?(c.offers[key].percent+"% off "+(key==="BUBBLE20"?"your first month":"your first eligible wash or detail")):"Standard pricing applies";
+      default: throw new Error("Unknown business template field "+op);
+    }
+  }
+  let html=template.replace(/\[\[([A-Za-z]+)(?::([^\]]+))?\]\]/g,token);
+  html=html.replace(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,(_,json)=>{
+    const data=JSON.parse(json);
+    const nodes=data["@graph"]||[data];
+    for(const node of nodes) {
+      if(node["@type"]==="AutoWash"){
+        node.openingHoursSpecification=c.hours.flatMap((h,i)=>h?[{"@type":"OpeningHoursSpecification",dayOfWeek:dayNames[i],opens:h.open,closes:h.close}]:[]);
+        if(c.holidays.length)node.specialOpeningHoursSpecification=c.holidays.map(day=>({"@type":"OpeningHoursSpecification",validFrom:day,validThrough:day,opens:"00:00",closes:"00:00"}));
+      }
+      const names=node["@type"]==="AutoWash"?Object.keys(c.services):node["@type"]==="Service"?pages[slug]||[]:[];
+      const offers=names.filter(name=>c.services[name]?.enabled&&c.services[name].price!==null).map(name=>({"@type":"Offer",price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD",itemOffered:{"@type":"Service",name}}));
+      if(node["@type"]==="AutoWash")node.hasOfferCatalog={"@type":"OfferCatalog",name:"Wash and detailing menu",itemListElement:offers};
+      else if(offers.length)node.offers=offers;
+    }
+    return '<script type="application/ld+json">'+asJson(data)+'</script>';
+  });
+  html=html.replace(/<option\b[^>]*value="([^"]+)"[^>]*>[\s\S]*?<\/option>/g,(option,key)=>
+    ((key in c.services || key in c.offers)&&!available(key))?"":option);
+  html=html.replace(/ data-coupon="(BUBBLE\d+)"/g,(attr,key)=>available(key)?attr:"");
+  // Keep off-menu service pages reachable from bookmarks, with a clear availability notice.
+  if(pages[slug]&&!pages[slug].some(available)) html=html.replace(/(<h1\b[^>]*>[\s\S]*?<\/h1>)/,"$1<p>This service is currently unavailable.</p>");
+  html=html.replace(/<a\b[^>]*href="([^"]+)"[^>]*>[\s\S]*?<\/a>/g,(tag,href)=>{
+    const s=/[?&]service=([^&#]+)/.exec(href);
+    if(s&&!available(decodeURIComponent(s[1])))return "";
+    const dest=href.match(/^\/([^/#?]+)\/(?:#.*)?$/)?.[1];
+    if(dest&&pages[dest]&&!available(dest))return "";
+    return tag.replace(/&amp;coupon=(BUBBLE\d+)/g,(param,code)=>available(code)?param:"");
+  });
+  return html.replace("</head>",()=>'<script type="application/json" id="business-catalog">'+asJson({...c,revision})+'</script></head>');
+}

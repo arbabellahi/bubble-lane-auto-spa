@@ -1,6 +1,10 @@
 import ownerHTML from "../site/admin/owner.html?raw";
 import notFoundHTML from "../site/404.html?raw";
-import { ApiError, SIGN_IN, checkCSRF, csrfToken, json, readJSON, requireOwner, sha256, type Env } from "./security.ts";
+import { publicPages } from "./public-pages.ts";
+import { renderPublicCatalog } from "./public-catalog.ts";
+import { readBusiness } from "./business.ts";
+import { ApiError, SIGN_IN, checkCSRF, csrfToken, json, readJSON, requireOwner, requireStaff, sha256, type Env } from "./security.ts";
+import { ownerOperation } from "./operations.ts";
 import { MAX_IMAGE_BYTES, MAX_PHOTOS, listPhotos, publicPhotos, reorderPhotos, servePhoto, updatePhoto, uploadPhoto, uploadPhotoVariants } from "./photos.ts";
 import { confirmEmailReceipt, createBooking, listBookings, recordPublicEvent, rateLimit, sendPushToOwner, updateBooking } from "./bookings.ts";
 import { isPushConfigured, normalizePushSubscription } from "./push.ts";
@@ -27,23 +31,27 @@ function loginPage(status: number) {
     '<meta name="robots" content="noindex,nofollow"><title>Owner sign in | Bubble Lane</title>' +
     '<script src="/assets/canonical-domain.js"></script>' +
     '<meta name="theme-color" content="#0a1330"><meta name="apple-mobile-web-app-capable" content="yes">' +
-    '<link rel="manifest" href="/admin/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/bubble-lane-logo.jpeg">' +
+    '<link rel="manifest" href="/admin/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/staff-icon-192.png">' +
     '<link rel="icon" href="/assets/favicon.svg"><link rel="stylesheet" href="/assets/owner-dashboard.css"></head>' +
     '<body><main class="owner-signin" style="max-width:520px;margin:10vh auto;padding:28px">' +
     '<a href="/"><img src="/assets/bubble-lane-logo.jpeg" width="80" height="80" alt="Bubble Lane Auto Spa"></a>' +
-    '<p>PRIVATE OWNER DASHBOARD</p><h1>' + (denied ? "Owner access only" : "Your photos. Your bookings.") + '</h1>' +
-    '<p>' + (denied ? "Use the ChatGPT account that owns this website." : "Sign in with the same ChatGPT account used to manage this website.") + '</p>' +
+    '<p>PRIVATE DASHBOARD</p><h1>' + (denied ? "Dashboard access required" : "Bubble Lane staff sign-in") + '</h1>' +
+    '<p>' + (denied ? "Use a ChatGPT account the owner has authorized for this screen." : "Use your authorized ChatGPT account to open the dashboard.") + '</p>' +
     '<p><a class="button" target="_top" href="' + (denied ? "/signout-with-chatgpt?return_to=%2Fadmin%2F" : SIGN_IN) + '">' +
     (denied ? "Sign out and switch account" : "Sign in with ChatGPT") + '</a></p><p><a href="/">Back to the website</a></p></main></body></html>';
   return new Response(body, {status,headers:ADMIN_HEADERS});
 }
-function missingPage(request: Request) {
-  return new Response(request.method === "HEAD" ? null : notFoundHTML, {status:404,headers:{
+async function renderPage(request:Request,env:Env,template:string,status=200) {
+  const current=request.method==="HEAD"?null:await readBusiness(env);
+  const output=current?renderPublicCatalog(template,current.config,new URL(request.url).pathname,current.revision):null;
+  return new Response(output, {status,headers:{
     "Content-Type":"text/html; charset=utf-8",
-    "Cache-Control":"no-cache",
+    "Cache-Control":"no-store",
+    "Content-Security-Policy":"script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+    "Permissions-Policy":"camera=(), microphone=(), geolocation=()",
     "X-Content-Type-Options":"nosniff",
     "Referrer-Policy":"strict-origin-when-cross-origin",
-    "X-Robots-Tag":"noindex, follow",
+    ...(status===404?{"X-Robots-Tag":"noindex, follow"}:{}),
   }});
 }
 async function assets(request: Request, env: Env, pathname?: string) {
@@ -54,7 +62,7 @@ async function assets(request: Request, env: Env, pathname?: string) {
   // missing document gets useful navigation without turning its 404 into a 200.
   if (response.status === 404 && !url.pathname.startsWith("/assets/") &&
       (!/\.[^/]+$/.test(url.pathname) || /\.html$/i.test(url.pathname))) {
-    return missingPage(request);
+    return await renderPage(request,env,notFoundHTML,404);
   }
   const headers = new Headers(response.headers);
   headers.set("X-Content-Type-Options", "nosniff");
@@ -68,6 +76,7 @@ async function assets(request: Request, env: Env, pathname?: string) {
     headers.set("Content-Type", "text/javascript; charset=utf-8");
     headers.set("Service-Worker-Allowed", "/admin/");
   }
+  if (url.pathname.startsWith("/admin/")) headers.set("X-Robots-Tag", "noindex, nofollow");
   return new Response(response.body, {status:response.status,statusText:response.statusText,headers});
 }
 async function ownerPushRegistrations(env: Env, ownerId: string) {
@@ -108,20 +117,31 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
     if (path === "/admin") return Response.redirect(url.origin + "/admin/" + url.search + url.hash, 308);
     if (path === "/admin/" || path === "/admin/photos") {
       if (!["GET","HEAD"].includes(request.method)) throw new ApiError(405, "This method is not supported.");
-      try { await requireOwner(request, env); }
+      try { if (path === "/admin/photos") await requireOwner(request, env); else await requireStaff(request, env); }
       catch (error) { if (error instanceof ApiError && [401,403].includes(error.status)) return loginPage(error.status); throw error; }
       return new Response(request.method === "HEAD" ? null : ownerHTML, {headers:ADMIN_HEADERS});
     }
     if (path.startsWith("/api/admin/")) {
-      const owner = await requireOwner(request, env);
+      const owner = await requireStaff(request, env);
       if (!["GET","HEAD"].includes(request.method)) await checkCSRF(request, owner.id, env);
+      if (path === "/api/admin/session" && request.method === "GET" && owner.role !== "owner") return json({
+        owner:false, role:owner.role, displayName:owner.displayName, csrfToken:await csrfToken(owner.id, env),
+      });
       if (path === "/api/admin/session" && request.method === "GET") return json({
-        owner:true, displayName:owner.displayName, csrfToken:await csrfToken(owner.id, env),
+        owner:true, role:owner.role, displayName:owner.displayName, csrfToken:await csrfToken(owner.id, env),
         notifications:{configured:isPushConfigured(env),publicKey:env.VAPID_PUBLIC_KEY || "",
           registrations:await ownerPushRegistrations(env,owner.id)},
         descriptions:{configured:isPhotoDescriptionConfigured(env)},
         limits:{maxPhotos:MAX_PHOTOS,maxUploadBytes:MAX_IMAGE_BYTES},
       });
+      if (owner.role === "owner" || owner.role === "manager") {
+        if (path === "/api/admin/bookings" && request.method === "GET") return await listBookings(env, url);
+        const booking = /^\/api\/admin\/bookings\/(BL-[A-Z0-9-]{8,61})$/.exec(path);
+        if (booking && request.method === "PATCH") return await updateBooking(request, booking[1], env);
+      }
+      if (owner.role !== "owner") throw new ApiError(403, "This screen requires owner access.");
+      const operation = await ownerOperation(path,request,env,owner.id);
+      if (operation) return operation;
       if (path === "/api/admin/photos") {
         if (request.method === "GET") return await listPhotos(env);
         if (request.method === "POST") return await uploadPhoto(request, env);
@@ -132,11 +152,8 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
       if (variants && request.method === "POST") return await uploadPhotoVariants(request, variants[1], env);
       const photo = /^\/api\/admin\/photos\/([A-Za-z0-9-]{8,80})$/.exec(path);
       if (photo && ["PATCH","DELETE"].includes(request.method)) return await updatePhoto(request, photo[1], env);
-      if (path === "/api/admin/bookings" && request.method === "GET") return await listBookings(env, new URL(request.url));
       const receipt = /^\/api\/admin\/bookings\/(BL-[A-Z0-9-]{8,61})\/email-receipt$/.exec(path);
       if (receipt && request.method === "POST") return await confirmEmailReceipt(receipt[1], env);
-      const booking = /^\/api\/admin\/bookings\/(BL-[A-Z0-9-]{8,61})$/.exec(path);
-      if (booking && request.method === "PATCH") return await updateBooking(request, booking[1], env);
       if (path === "/api/admin/push/subscribe" && request.method === "POST") {
         if (!isPushConfigured(env)) throw new ApiError(503, "Phone alerts are being configured.");
         const data = await readJSON(request);
@@ -172,15 +189,15 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
     }
     if (path.startsWith("/api/") || path.startsWith("/admin/")) throw new ApiError(404, "Page not found.");
     if (!["GET","HEAD"].includes(request.method)) throw new ApiError(405, "This method is not supported.");
-    if (path === "/404.html") return missingPage(request);
+    if (path === "/404.html") return await renderPage(request,env,notFoundHTML,404);
     let canonicalPath = path;
     if (path === "/index.html") canonicalPath = "/";
     if (path === "/privacy.html" || path === "/privacy/" || path === "/privacy/index.html") canonicalPath = "/privacy";
     const servicePath = path.replace(/\/index\.html$/, "").replace(/\/$/, "");
     if (PUBLIC_SERVICE_PAGES.has(servicePath)) canonicalPath = servicePath + "/";
     if (canonicalPath !== path) { url.pathname = canonicalPath; return Response.redirect(url.href,308); }
-    if (PUBLIC_SERVICE_PAGES.has(servicePath)) return await assets(request, env, servicePath + "/index.html");
-    return await assets(request, env, path === "/" ? "/index.html" : path === "/privacy" ? "/privacy.html" : undefined);
+    if (Object.hasOwn(publicPages,path)) return await renderPage(request,env,publicPages[path]);
+    return await assets(request,env);
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 503;
     if (!(error instanceof ApiError)) console.error("Site request could not finish.", path.startsWith("/api/") ? "api" : "page");

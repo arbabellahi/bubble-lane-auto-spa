@@ -11,7 +11,14 @@
     activeTab: 'bookings', deleteId: null, alertBusy: false, subscribed: false,
     subscription: null, registration: null, installPrompt: null, toastTimer: null
   };
-  const statusLabels = { new: 'New request', contacted: 'Contacted', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
+  const statusLabels = { new: 'New', contacted: 'Contacted', booked: 'Booked', done: 'Done', lost: 'Lost' };
+  const staffTabs = { owner:['bookings','business','close','photos','alerts'], manager:['bookings'], attendant:[] };
+  const replies = [
+    ['First response', 'Hi, this is Bubble Lane Auto Spa. Thanks for your request. What time works best for a quick call?'],
+    ['Confirm vehicle', 'Hi, this is Bubble Lane Auto Spa. Could you confirm the year, make and model of the vehicle for your request?'],
+    ['Follow-up', 'Hi, this is Bubble Lane Auto Spa following up on your request. Would you still like us to find a time for your visit?'],
+  ];
+  let lostSelection = null;
   const defaultCaption = 'Detailed at Bubble Lane Auto Spa';
   const photoTextLimit = 1000;
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -106,16 +113,20 @@
     } finally { window.clearTimeout(timer); }
   }
   function switchTab(name, focus = false) {
-    if (!['photos', 'bookings', 'alerts'].includes(name)) name = 'bookings';
+    const allowed = staffTabs[state.session?.role] || [];
+    if (!allowed.includes(name)) name = allowed[0];
     state.activeTab = name;
     for (const tab of document.querySelectorAll('[data-tab]')) {
       const selected = tab.dataset.tab === name;
+      tab.hidden = !allowed.includes(tab.dataset.tab);
       tab.setAttribute('aria-selected', String(selected));
       tab.tabIndex = selected ? 0 : -1;
       $('panel-' + tab.dataset.tab).hidden = !selected;
     }
+    if (!name) return;
     if (location.hash !== '#' + name) history.replaceState(null, '', location.pathname + location.search + '#' + name);
     if (focus) $('tab-' + name).focus();
+    if (name === 'business' || name === 'close') window.ownerOperations?.open(name, {api, session:state.session});
   }
   function maxPhotos() { return Number(state.session?.limits?.maxPhotos) || 30; }
   function maxUploadBytes() { return Number(state.session?.limits?.maxUploadBytes) || 8388608; }
@@ -696,7 +707,29 @@
     const valid = type === 'phone' ? /^\+?\d{7,15}$/.test(phone) : /^[^\s@<>?]+@[^\s@<>?]+\.[^\s@<>?]+$/.test(raw);
     const item = node(valid ? 'a' : 'span', 'contact-link');
     if (valid) item.href = type === 'phone' ? 'tel:' + phone : 'mailto:' + raw;
-    item.append(icon(type), node('span', '', raw)); return item;
+    item.append(icon(type), node('span', '', type === 'phone' && valid ? 'Call ' + raw : raw)); return item;
+  }
+  function smsActions(value) {
+    const phone = String(value || '').replace(/[^\d+]/g, '');
+    if (!/^\+?\d{7,15}$/.test(phone)) return null;
+    const group = node('div', 'sms-actions');
+    const label = node('label', '', 'Saved reply');
+    const select = node('select');
+    for (const [title, body] of replies) select.add(new Option(title, body));
+    const text = node('a', 'button button-secondary', 'Text');
+    const setReply = () => {
+      text.href = 'sms:' + phone + (isIOS ? '&body=' : '?body=') + encodeURIComponent(select.value);
+    };
+    select.addEventListener('change', setReply); setReply();
+    label.append(select); group.append(label,text);
+    return group;
+  }
+  function updateWaitClocks() {
+    const now = Date.now();
+    for (const clock of document.querySelectorAll('[data-wait-since]')) {
+      const elapsed = Math.max(0, Math.floor((now - Number(clock.dataset.waitSince)) / 60000));
+      clock.textContent = 'Waiting ' + elapsed + ' min';
+    }
   }
   function renderBookings() {
     const filter = $('booking-filter').value;
@@ -709,6 +742,13 @@
       const main = node('div', 'booking-card-main');
       const top = node('div', 'booking-card-top'); const person = node('div', 'booking-person');
       person.append(node('h3', '', booking.name || 'Customer'), node('p', 'booking-created', 'Received ' + createdDate(booking.createdAt) + ' · ' + id));
+      const received = Date.parse(booking.createdAt);
+      const responded = Date.parse(booking.contactedAt);
+      if (Number.isFinite(received) && Number.isFinite(responded)) {
+        person.append(node('p','reply-clock','First reply after ' + Math.max(0,Math.floor((responded-received)/60000)) + ' min'));
+      } else if (status === 'new' && Number.isFinite(received)) {
+        const clock = node('p','reply-clock'); clock.dataset.waitSince = String(received); person.append(clock);
+      }
       top.append(person, node('span', 'status-chip status-' + status, statusLabels[status])); main.append(top);
       const facts = node('dl', 'booking-facts');
       facts.append(fact('Service', booking.service, booking.menuEstimate), fact('Requested visit', preferredDate(booking.preferredDate), booking.preferredTime || 'Flexible time'), fact('Vehicle', booking.vehicle, booking.vehicleSize));
@@ -716,6 +756,8 @@
       const contacts = node('div', 'booking-contact');
       for (const item of [contact(booking.phone, 'phone'), contact(booking.email, 'mail')]) if (item) contacts.append(item);
       main.append(contacts);
+      const sms = smsActions(booking.phone); if (sms) main.append(sms);
+      if (status === 'lost' && booking.lostReason) main.append(node('p','lost-note','Lost reason: ' + booking.lostReason));
       if (booking.notes || booking.notificationStatus) {
         const details = node('details', 'booking-details'); details.open = state.bookingExpanded.has(id);
         details.append(node('summary', '', booking.notes ? 'Customer note & notification status' : 'Notification status'));
@@ -723,8 +765,8 @@
         if (booking.notificationStatus) details.append(node('p', 'delivery-note', 'Owner notifications: ' + booking.notificationStatus));
         const mail = node('a', 'contact-link', 'Find this reference in business Gmail');
         mail.href = 'https://mail.google.com/mail/?authuser=info%40bubblelaneautospa.com#search/' + encodeURIComponent('in:anywhere subject:"' + id + '"');
-        mail.target = '_blank'; mail.rel = 'noopener noreferrer'; details.append(mail);
-        if (!booking.emailReceiptConfirmed) {
+        mail.target = '_blank'; mail.rel = 'noopener noreferrer'; if (state.session?.owner) details.append(mail);
+        if (state.session?.owner && !booking.emailReceiptConfirmed) {
           const confirm = node('button', 'button', 'I verified this alert in the owner inbox');
           confirm.type = 'button';
           confirm.addEventListener('click', async () => {
@@ -748,13 +790,15 @@
       card.append(main, footer); fragment.append(card);
     });
     $('booking-list').replaceChildren(fragment);
+    updateWaitClocks();
     $('booking-empty').hidden = shown.length > 0;
     $('booking-empty-title').textContent = filter === 'all' ? 'You’re all caught up.' : 'No ' + (filter === 'new' ? 'new requests' : filter + ' bookings') + '.';
     $('booking-empty-copy').textContent = filter === 'all' ? 'New website booking requests will appear here.' : 'Choose another filter to see your other booking requests.';
   }
   async function loadBookings(silent = false) {
+    if (!staffTabs[state.session?.role]?.includes('bookings')) return false;
     if (state.bookingRequest) return state.bookingRequest;
-    if (silent && state.bookingBusy.size) return false;
+    if (silent && (state.bookingBusy.size || lostSelection || state.activeTab !== 'bookings')) return false;
     if (silent && document.activeElement?.closest('#booking-list')) return false;
     state.bookingRequest = (async () => {
       if (!silent) $('booking-loading').hidden = false;
@@ -780,18 +824,21 @@
     })();
     return state.bookingRequest;
   }
-  async function updateBooking(select) {
+  async function updateBooking(select, lostReason = '') {
     const id = select.dataset.bookingStatus; const booking = state.bookings.find((item) => String(item.id) === id);
     if (!booking || state.bookingBusy.has(id)) return;
     const previous = booking.status; const status = select.value;
     if (!statusLabels[status]) return;
+    if (status === 'lost' && !lostReason) {
+      lostSelection = select; $('lost-reason').value = ''; $('lost-dialog').showModal(); $('lost-reason').focus(); return;
+    }
     select.disabled = true; state.bookingBusy.add(id);
     try {
       if (state.bookingRequest) await state.bookingRequest;
-      await api('/api/admin/bookings/' + encodeURIComponent(id), { method: 'PATCH', json: { status } });
+      await api('/api/admin/bookings/' + encodeURIComponent(id), { method: 'PATCH', json: { status, expectedStatus: previous, lostReason } });
       booking.status = status; toast('Booking marked ' + statusLabels[status].toLowerCase() + '.');
       await loadBookings(false);
-    } catch (error) { select.value = previous; notice('booking-error', error.message); toast(error.message, true); }
+    } catch (error) { select.value = previous; if (error.status === 409) await loadBookings(); notice('booking-error', error.message); toast(error.message, true); }
     finally { state.bookingBusy.delete(id); select.disabled = false; for (const control of $('booking-list').querySelectorAll('[data-booking-status]')) control.disabled = state.bookingBusy.has(control.dataset.bookingStatus); }
   }
 
@@ -933,12 +980,20 @@
     $('access-title').textContent = 'Opening your dashboard'; $('access-copy').textContent = 'Checking your owner access…';
     try {
       const session = await api('/api/admin/session');
-      if (!session.owner || !session.csrfToken) { showAccess('Owner access only.', 'Please sign in with the owner account for Bubble Lane Auto Spa. If you used another account, sign out first.', true); return; }
+      if (!Object.hasOwn(staffTabs,session.role) || !session.csrfToken) { showAccess('Staff access required', 'Sign in with a ChatGPT account authorized by the owner.', true); return; }
       state.session = session; state.csrf = session.csrfToken;
-      descriptionSettings();
+      if (session.owner) descriptionSettings();
+      $('dashboard-heading').textContent = session.owner ? 'Owner dashboard' : session.role === 'manager' ? 'Manager dashboard' : 'Booth lookup';
+      $('access-role').textContent = session.role.charAt(0).toUpperCase() + session.role.slice(1) + ' access';
+      if (session.role === 'manager') $('welcome-copy').textContent = 'Follow up with customers and update their requests.';
+      if (session.role === 'attendant') $('welcome-copy').textContent = 'Your booth lookup will be available in Week 2.';
       $('access-state').hidden = true; $('dashboard').hidden = false;
-      switchTab(location.hash.slice(1));
-      await Promise.allSettled([loadPhotos(), loadBookings(), setupAlerts(), writeDescriptions()]);
+      switchTab(location.hash.slice(1) || (location.pathname === '/admin/photos' ? 'photos' : 'bookings'));
+      if ('serviceWorker' in navigator && (!session.owner || !session.notifications?.configured || !supportsPush() || (isIOS && !isStandalone()))) {
+        getRegistration().catch(() => {});
+      }
+      if (session.owner) await Promise.allSettled([loadPhotos(), loadBookings(), setupAlerts(), writeDescriptions()]);
+      else if (session.role === 'manager') await loadBookings();
     } catch (error) {
       if (error.status !== 401) showAccess('Couldn’t open your dashboard.', error.message, error.status === 403 ? true : false, error.status !== 403);
     }
@@ -946,7 +1001,7 @@
 
   for (const tab of document.querySelectorAll('[data-tab]')) tab.addEventListener('click', () => switchTab(tab.dataset.tab));
   document.querySelector('.dashboard-tabs').addEventListener('keydown', (event) => {
-    const tabs = [...document.querySelectorAll('[data-tab]')]; const index = tabs.indexOf(document.activeElement);
+    const tabs = [...document.querySelectorAll('[data-tab]:not([hidden])')]; const index = tabs.indexOf(document.activeElement);
     if (index < 0) return;
     let next;
     if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
@@ -963,6 +1018,23 @@
   $('refresh-bookings').addEventListener('click', async () => { $('refresh-bookings').disabled = true; await loadBookings(); $('refresh-bookings').disabled = false; });
   $('booking-filter').addEventListener('change', renderBookings);
   $('booking-list').addEventListener('change', (event) => { if (event.target.matches('[data-booking-status]')) updateBooking(event.target); });
+  $('lost-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const reason = $('lost-reason').value.trim();
+    if (!reason) { $('lost-reason').setCustomValidity('Enter a reason.'); $('lost-reason').reportValidity(); return; }
+    const select = lostSelection; lostSelection = null;
+    $('lost-dialog').close();
+    if (select) updateBooking(select,reason);
+  });
+  $('lost-reason').addEventListener('input', () => $('lost-reason').setCustomValidity(''));
+  $('lost-cancel').addEventListener('click', () => $('lost-dialog').close());
+  $('lost-dialog').addEventListener('close', () => {
+    $('lost-reason').setCustomValidity('');
+    if (!lostSelection) return;
+    const booking = state.bookings.find(item=>item.id === lostSelection.dataset.bookingStatus);
+    if (booking) lostSelection.value = booking.status;
+    lostSelection.focus(); lostSelection = null;
+  });
   $('photo-file').addEventListener('change', (event) => queueFiles(event.target.files));
   $('clear-upload').addEventListener('click', () => clearUpload());
   $('retry-descriptions').addEventListener('click', () => {
@@ -1034,6 +1106,7 @@
   window.addEventListener('online', () => { connectionChanged(); if (state.session) loadBookings(true); });
   window.addEventListener('offline', connectionChanged);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && state.session && navigator.onLine) loadBookings(true); });
+  window.setInterval(() => { if (!document.hidden && state.activeTab === 'bookings') updateWaitClocks(); }, 15000);
   window.setInterval(() => { if (!document.hidden && state.session && navigator.onLine && !state.bookingBusy.size) loadBookings(true); }, 60000);
   connectionChanged();
   start();

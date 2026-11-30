@@ -37,6 +37,9 @@ export const bookings = sqliteTable("bookings", {
   fingerprint: text("fingerprint").notNull(),
   createdAt: text("created_at").notNull(),
   status: text("status").notNull().default("new"),
+  contactedAt: text("contacted_at"),
+  lostReason: text("lost_reason"),
+  submissionHash: text("submission_hash"),
   name: text("name").notNull(),
   phone: text("phone").notNull(),
   email: text("email").notNull(),
@@ -67,3 +70,29 @@ export const conversionCounts = sqliteTable("conversion_counts", {
   page: text("page").notNull(),
   count: integer("count").notNull().default(0),
 }, (table) => [primaryKey({columns:[table.day, table.event, table.page]})]);
+
+// Each immutable revision also records the actor and time of the business change.
+export const businessRevisions = sqliteTable("business_revisions", {
+  revision: integer("revision").primaryKey(),
+  config: text("config").notNull(),
+  changedBy: text("changed_by").notNull(),
+  changedAt: text("changed_at").notNull(),
+});
+export const staffAccess = sqliteTable("staff_access", {
+  email: text("email").primaryKey(),
+  role: text("role").notNull(),
+  grantedAt: text("granted_at").notNull(),
+  grantedBy: text("granted_by").notNull(),
+});
+export const dailyClose = sqliteTable("daily_close", {
+  day: text("day").primaryKey(),
+  gross: integer("gross").notNull(),
+  payments: integer("payments").notNull(),
+  cash: integer("cash").notNull(),
+  card: integer("card").notNull(),
+  tips: integer("tips").notNull(),
+  packages: text("packages").notNull(),
+  revision: integer("revision").notNull(),
+  changedAt: text("changed_at").notNull(),
+  changedBy: text("changed_by").notNull(),
+});

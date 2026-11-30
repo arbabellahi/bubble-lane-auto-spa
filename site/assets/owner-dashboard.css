@@ -306,3 +306,21 @@ input::placeholder{color:#8794a7;opacity:1}
 }
 @media(max-width:365px){.owner-main{padding-left:13px;padding-right:13px}.owner-brand>span{font-size:16px}.owner-brand small{font-size:12px}.dashboard-tabs>button{font-size:14px;min-height:76px}.photo-actions{gap:8px}.cover-button{width:100%;order:3}.booking-card-footer label{flex-direction:column;align-items:flex-start}.booking-card-footer select{max-width:none;width:100%}.queue-image{height:215px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}.spinner{border-color:#c9e1f5;border-top-color:var(--blue);border-right-color:var(--blue)}}
+.sms-actions{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:12px 0}
+.sms-actions label{display:grid;gap:4px;font-size:.875rem;margin:0}
+.sms-actions select,.sms-actions a{min-height:44px}
+.reply-clock{font-weight:700;color:#0e587a;font-variant-numeric:tabular-nums;margin-top:6px}
+.lost-note{overflow-wrap:anywhere;font-size:.9375rem;margin-top:12px}
+.status-booked{background:#e0f2fd;color:#125875}.status-done{background:#e0f3e9;color:#1c6140}.status-lost{background:#f2ebed;color:#713647}
+#lost-dialog .action-row{margin-top:18px}#lost-dialog input{width:100%;min-height:44px}
+@media(max-width:640px){
+ .owner-main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .dashboard-tabs:has(button:not([hidden])){position:fixed;z-index:35;inset:auto 0 0;display:flex;margin:0;padding:5px 4px max(5px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 16px #092a4310}
+ .dashboard-tabs>button{min-height:54px;min-width:0;font-size:.8125rem;padding:4px;gap:1px;border-radius:6px;overflow-wrap:normal}
+ .dashboard-tabs>button svg{display:none}.dashboard-tabs .tab-badge{position:static;line-height:16px;min-width:18px}
+ .booking-contact .contact-link,.sms-actions select,.sms-actions a{min-height:48px}
+ .sms-actions label{flex:1;min-width:0}.sms-actions select{width:100%}
+ .owner-main :is(button,select,summary),.owner-main a:not(.skip-link),.signout-link{min-height:44px}
+ .owner-main a:not(.skip-link){display:inline-flex;align-items:center}
+ .toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+}

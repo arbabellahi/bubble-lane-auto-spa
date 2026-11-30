@@ -11,10 +11,12 @@
   <meta name="apple-mobile-web-app-title" content="Bubble Lane">
   <title>Owner Dashboard | Bubble Lane Auto Spa</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-  <link rel="apple-touch-icon" href="/assets/bubble-lane-logo.jpeg">
+  <link rel="apple-touch-icon" href="/assets/staff-icon-192.png">
   <link rel="manifest" href="/admin/manifest.webmanifest">
-  <link rel="stylesheet" href="/assets/owner-dashboard.css?v=full-captions-1">
-  <script src="/assets/owner-dashboard.js?v=booking-inbox-38" defer></script>
+  <link rel="stylesheet" href="/assets/owner-dashboard.css?v=week1">
+  <link rel="stylesheet" href="/assets/owner-operations.css?v=week1">
+  <script src="/assets/owner-operations.js?v=week1" defer></script>
+  <script src="/assets/owner-dashboard.js?v=week1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#owner-main">Skip to owner tools</a>
@@ -43,15 +45,17 @@
 
     <div id="dashboard" hidden>
       <div class="dashboard-intro">
-        <div><p class="eyebrow">YOUR BUSINESS, AT A GLANCE</p><h1>Owner dashboard</h1><p id="welcome-copy" class="muted">Open a booking to see the requested service, contact details and delivery status.</p></div>
-        <span class="private-label"><span aria-hidden="true">●</span> Private owner access</span>
+        <div><p class="eyebrow">BUBBLE LANE AUTO SPA</p><h1 id="dashboard-heading">Owner dashboard</h1><p id="welcome-copy" class="muted">Manage requests, update your menu or enter the day’s totals.</p></div>
+        <span class="private-label" id="access-role">Private access</span>
       </div>
 
       <nav class="dashboard-tabs" role="tablist" aria-label="Owner tools">
         <button id="tab-bookings" type="button" role="tab" aria-selected="true" aria-controls="panel-bookings" data-tab="bookings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h3"/></svg>
-          Booking inbox <span id="booking-badge" class="tab-badge" hidden>0</span>
+          Requests <span id="booking-badge" class="tab-badge" hidden>0</span>
         </button>
+        <button id="tab-business" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="panel-business" data-tab="business">Business info</button>
+        <button id="tab-close" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="panel-close" data-tab="close">End of day</button>
         <button id="tab-photos" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="panel-photos" data-tab="photos">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg>
           Website photos
@@ -61,6 +65,8 @@
           Phone alerts
         </button>
       </nav>
+      <section id="panel-business" class="tab-panel" role="tabpanel" aria-labelledby="tab-business" hidden><div id="v2-business"></div></section>
+      <section id="panel-close" class="tab-panel" role="tabpanel" aria-labelledby="tab-close" hidden><div id="v2-close"></div></section>
 
       <section id="panel-photos" class="tab-panel" role="tabpanel" aria-labelledby="tab-photos" hidden>
         <div class="panel-heading">
@@ -111,12 +117,12 @@
 
       <section id="panel-bookings" class="tab-panel" role="tabpanel" aria-labelledby="tab-bookings">
         <div class="panel-heading">
-          <div><p class="eyebrow">NEVER LOSE THE REQUEST</p><h2>Your booking inbox.</h2><p class="muted">Every saved request has a reference number. Open its notification status to check the primary email and phone alert. Contact the customer to confirm the visit.</p></div>
+          <div><h2>Requests inbox</h2><p class="muted">Call or text the customer. Mark the request Contacted after your first call or sent text to record reply time.</p></div>
           <button id="refresh-bookings" class="button button-secondary button-small" type="button">Refresh</button>
         </div>
         <div class="booking-toolbar">
           <p><strong id="new-booking-count">—</strong> new <span id="booking-updated" class="muted"></span></p>
-          <label for="booking-filter" class="filter-label">Show<select id="booking-filter"><option value="all">All recent bookings</option><option value="new">New requests</option><option value="contacted">Contacted</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
+          <label for="booking-filter" class="filter-label">Stage<select id="booking-filter"><option value="all">All requests</option><option value="new">New</option><option value="contacted">Contacted</option><option value="booked">Booked</option><option value="done">Done</option><option value="lost">Lost</option></select></label>
         </div>
         <p class="booking-scope">Status changes organize your inbox. They don’t send a confirmation to the customer.</p>
         <div id="booking-error" class="notice notice-error" role="alert" hidden></div>
@@ -167,6 +173,13 @@
     <noscript><div class="notice notice-warning">Turn on JavaScript to manage photos and bookings.</div></noscript>
   </main>
 
+  <dialog id="lost-dialog" class="confirm-dialog" aria-labelledby="lost-title">
+    <form id="lost-form">
+      <h2 id="lost-title">Mark request Lost</h2>
+      <label for="lost-reason">Reason</label><input id="lost-reason" required maxlength="160" placeholder="For example, the customer chose another date">
+      <div class="action-row"><button class="button button-primary" type="submit">Save as Lost</button><button id="lost-cancel" class="button button-secondary" type="button">Cancel</button></div>
+    </form>
+  </dialog>
   <dialog id="delete-dialog" class="confirm-dialog" aria-labelledby="delete-title" aria-describedby="delete-copy">
     <form method="dialog"><button class="dialog-close" type="submit" value="cancel" aria-label="Close">×</button></form>
     <p class="eyebrow">REMOVE A PHOTO</p><h2 id="delete-title">Take this one out?</h2><p id="delete-copy">This photo will be removed from your website slideshow. You can upload it again later.</p><p id="delete-photo-name" class="delete-photo-name"></p>

@@ -14,6 +14,7 @@ export function json(data: unknown, status = 200, extra: Record<string, string> 
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
+    "X-Robots-Tag": "noindex, nofollow",
     ...extra,
   }});
 }
@@ -105,26 +106,37 @@ export async function checkCSRF(request: Request, userId: string, env: Env) {
     new TextEncoder().encode("csrf:" + userId + ":" + match[1]));
   if (!valid) throw new ApiError(403, "Your page expired. Reload it before saving.");
 }
-export async function requireOwner(request: Request, env: Env) {
+export type StaffRole = "owner" | "manager" | "attendant";
+export async function requireStaff(request: Request, env: Env) {
   // These headers are injected/overwritten by Sites dispatch, never by browser code.
   const id = request.headers.get("oai-authenticated-user-id");
   const email = request.headers.get("oai-authenticated-user-email");
   if (!id || !email) throw new ApiError(401, "Sign in to manage your website.");
   if (!env.DB) throw new ApiError(503, "Owner tools are temporarily unavailable.");
   let row = await env.DB.prepare("SELECT user_id FROM owner WHERE id = 1").first<{user_id:string}>();
-  if (!row) {
-    const trustedOwner = env.ADMIN_OWNER_EMAIL?.trim().toLowerCase();
-    if (!trustedOwner || email.trim().toLowerCase() !== trustedOwner) {
-      throw new ApiError(403, "This account does not have owner access.");
-    }
+  const accountEmail = email.trim().toLowerCase();
+  if (!row && accountEmail === env.ADMIN_OWNER_EMAIL?.trim().toLowerCase()) {
     await env.DB.prepare("INSERT OR IGNORE INTO owner (id, user_id, created_at) VALUES (1, ?, ?)")
       .bind(id, new Date().toISOString()).run();
     row = await env.DB.prepare("SELECT user_id FROM owner WHERE id = 1").first<{user_id:string}>();
   }
-  if (row?.user_id !== id) throw new ApiError(403, "This account does not have owner access.");
-  let name = request.headers.get("oai-authenticated-user-full-name") || "Owner";
-  if (request.headers.get("oai-authenticated-user-full-name-encoding") === "percent-encoded-utf-8") {
-    try { name = decodeURIComponent(name); } catch { name = "Owner"; }
+  let role: StaffRole = "owner";
+  if (row?.user_id !== id) {
+    const grant = await env.DB.prepare("SELECT role FROM staff_access WHERE email = ?")
+      .bind(accountEmail).first<{role:string}>();
+    if (grant?.role !== "manager" && grant?.role !== "attendant") {
+      throw new ApiError(403, "This account does not have dashboard access.");
+    }
+    role = grant.role;
   }
-  return { id, displayName: name.slice(0, 100) };
+  let name = request.headers.get("oai-authenticated-user-full-name") || role;
+  if (request.headers.get("oai-authenticated-user-full-name-encoding") === "percent-encoded-utf-8") {
+    try { name = decodeURIComponent(name); } catch { name = role; }
+  }
+  return { id, role, displayName: name.slice(0, 100) };
+}
+export async function requireOwner(request: Request, env: Env) {
+  const staff = await requireStaff(request, env);
+  if (staff.role !== "owner") throw new ApiError(403, "This action requires owner access.");
+  return staff;
 }

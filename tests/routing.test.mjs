@@ -23,7 +23,7 @@ const origin = 'https://bubblelaneautospa.com';
 const existingPaths = new Set(['/index.html','/privacy.html','/inside-out-car-wash/index.html','/404.html']);
 function fixture() {
   const paths = [];
-  const env = {ASSETS:{fetch:async request => {
+  const env = {DB:{prepare:()=>({first:async()=>null})},ASSETS:{fetch:async request => {
     const path = new URL(request.url).pathname;
     paths.push(path);
     return new Response(request.method === 'HEAD' ? null : existingPaths.has(path) ? '<h1>Existing page</h1>' : 'resource not found',{
@@ -91,7 +91,7 @@ test('service and privacy canonical redirects preserve query parameters',async (
   }
   assert.equal(paths.length,0,'Redirects do not fetch assets');
   for (const path of ['/','/privacy','/inside-out-car-wash/']) assert.equal((await run(path)).status,200);
-  assert.deepEqual(paths,['/index.html','/privacy.html','/inside-out-car-wash/index.html']);
+  assert.deepEqual(paths,[],'Public HTML is rendered from the current catalog');
 });
 
 test('preferred-domain redirects preserve the complete requested path and query when the host reaches the Worker',async () => {

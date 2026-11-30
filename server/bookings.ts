@@ -1,23 +1,18 @@
 import { ApiError, json, privateHash, readJSON, sameOrigin, sha256, textField, type Env } from "./security.ts";
 import { isPushConfigured, sendOwnerPush, type OwnerPushSubscription } from "./push.ts";
+import { initialBusiness, readBusiness, hoursForDate, timeWindow, type BusinessConfig } from "./business.ts";
 
-const SERVICES: Record<string, { price: number | null; kind: string; plan?: "exterior" | "inside-out" }> = {
-  "Basic Express": {price:999,kind:"express"}, "Ultimate Express": {price:1999,kind:"express"},
-  Silver:{price:3499,kind:"full"}, Gold:{price:4999,kind:"full"}, Diamond:{price:6999,kind:"full"},
-  "Full Detail":{price:24999,kind:"detail"}, "Hand Wash":{price:null,kind:"quote"},
-  "Basic Monthly":{price:1999,kind:"monthly",plan:"exterior"}, "Ultimate Monthly":{price:3499,kind:"monthly",plan:"exterior"},
-  "Silver Monthly":{price:8999,kind:"monthly",plan:"inside-out"}, "Gold Monthly":{price:12999,kind:"monthly",plan:"inside-out"},
-  "Diamond Monthly":{price:17999,kind:"monthly",plan:"inside-out"},
-  "Monthly passes":{price:null,kind:"inquiry"}, "Dealer / fleet care":{price:null,kind:"inquiry"},
-  "Window Tint":{price:null,kind:"inquiry"}, "Ceramic Coating":{price:null,kind:"inquiry"},
-  "Paint Protection Film":{price:null,kind:"inquiry"}, "Remote Starter":{price:null,kind:"inquiry"},
-  "Engine Wash":{price:null,kind:"inquiry"},
-  "Mini Headlight Polish": {price:4999,kind:"headlights"},
-  "Regular Headlight Restoration": {price:5999,kind:"headlights"},
-  "Not sure yet":{price:null,kind:"help"},
-};
+function kindFor(service:string) {
+  if (service.endsWith(" Monthly")) return "monthly";
+  if (service.endsWith(" Express")) return "express";
+  if (["Silver","Gold","Diamond"].includes(service)) return "full";
+  if (service==="Full Detail") return "detail";
+  if (service==="Hand Wash") return "quote";
+  if (service.includes("Headlight")) return "headlights";
+  return service==="Not sure yet" ? "help" : "inquiry";
+}
 const SIZES: Record<string, string> = {"0":"Sedan","499":"SUV / crossover","999":"3-row / pickup / van"};
-const WINDOWS: Record<string, string> = {flexible:"Flexible",morning:"9am–12pm",afternoon:"12pm–3pm",late:"3pm–5pm"};
+const WINDOWS = ["flexible","morning","afternoon","late"];
 const owns = (object: object, key: string) => Object.prototype.hasOwnProperty.call(object, key);
 const money = (cents: number) => "$" + (cents / 100).toFixed(2);
 export function chicagoDay(now = new Date()) {
@@ -25,7 +20,7 @@ export function chicagoDay(now = new Date()) {
   const get = (type: string) => parts.find(p => p.type === type)?.value;
   return get("year") + "-" + get("month") + "-" + get("day");
 }
-export function validateBooking(data: Record<string, unknown>, today = chicagoDay()) {
+export function validateBooking(data: Record<string, unknown>, today = chicagoDay(), config:BusinessConfig=initialBusiness) {
   if (textField(data, "honey", 1000)) throw new ApiError(400, "Please use the booking form to send your request.");
   const id = textField(data, "request_reference", 64, 11);
   if (!/^BL-[A-Z0-9-]{8,61}$/.test(id)) throw new ApiError(400, "Reload the page to start a new request.");
@@ -38,7 +33,7 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
   const service = textField(data, "service", 80, 1);
   const size = textField(data, "size", 3, 1);
   const window = textField(data, "window", 12, 1);
-  if (!owns(SERVICES, service) || !owns(SIZES, size) || !owns(WINDOWS, window)) throw new ApiError(400, "Choose a service, vehicle size and time window from the form.");
+  if (!owns(config.services, service) || !config.services[service].enabled || !owns(SIZES, size) || !WINDOWS.includes(window)) throw new ApiError(400, "Choose an available service, vehicle size and time window from the form.");
   const isDealer = service === "Dealer / fleet care";
   const vehicle = textField(data, "vehicle", 160, isDealer ? 0 : 2) || "Business fleet";
   const date = textField(data, "date", 10);
@@ -47,14 +42,17 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date || date < today) {
       throw new ApiError(400, "Choose today or a future date.");
     }
-    if (parsed.getUTCDay() === 2) throw new ApiError(400, "We are closed Tuesdays. Choose Monday or Wednesday–Sunday.");
+    if (!hoursForDate(config,date)) throw new ApiError(400, "The spa is closed on that date. Choose another day.");
     const latest = new Date(today + "T12:00:00Z"); latest.setUTCFullYear(latest.getUTCFullYear() + 1);
     if (parsed > latest) throw new ApiError(400, "Choose a date within the next year.");
   }
-  const definition = SERVICES[service];
-  const price = definition.price === null ? null : definition.price + (definition.kind === "full" ? Number(size) : 0);
+  const selectedWindow=timeWindow(config,date,window);
+  if(!selectedWindow) throw new ApiError(400,"Choose a time during opening hours.");
+  const definition = {...config.services[service],kind:kindFor(service),plan: /^(Basic|Ultimate) Monthly$/.test(service) ? "exterior" : service.endsWith(" Monthly") ? "inside-out" : null};
+  const sizeFee=size==="499"?config.extras.suv:size==="999"?config.extras.large:0;
+  const price = definition.price === null ? null : definition.price + (definition.kind === "full" ? sizeFee : 0);
   const largerMonthly = definition.plan === "inside-out" && size !== "0";
-  const startingPrice = definition.kind === "detail" || largerMonthly;
+  const startingPrice = ["detail","inquiry","quote"].includes(definition.kind) || largerMonthly;
   let menuEstimate = price === null
     ? definition.kind === "quote" ? "Quote needed" : service === "Monthly passes" ? "Choose a monthly plan" :
       service === "Dealer / fleet care" ? "Business care inquiry" : definition.kind === "help" ? "We’ll help you choose" : "Appointment care inquiry"
@@ -76,6 +74,7 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
   if (data.coupon !== undefined && typeof data.coupon !== "string") throw new ApiError(400, "Enter a valid coupon code.");
   const coupon = textField(data, "coupon", 40).toUpperCase();
   if (coupon) {
+    if(Object.hasOwn(config.offers,coupon) && !config.offers[coupon].enabled) throw new ApiError(400,"That offer is unavailable. Remove the code to continue.");
     if (!["BUBBLE20", "BUBBLE10"].includes(coupon)) {
       throw new ApiError(400, "That coupon code is not recognized. Choose one offer: BUBBLE20 for your first membership month or BUBBLE10 for your first wash or detail visit. Offers cannot be combined.");
     }
@@ -87,13 +86,14 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
     }
     // Calculate from server prices. Only single-visit full-service washes have size supplements.
     const regularPrice = price!;
-    const discount = Math.round(regularPrice * (coupon === "BUBBLE20" ? 20 : 10) / 100);
+    const percent=config.offers[coupon].percent;
+    const discount = Math.round(regularPrice * percent / 100);
     const discountedPrice = regularPrice - discount;
     let offerNote: string;
     if (coupon === "BUBBLE20") {
       menuEstimate = (largerMonthly ? "From " : "") + money(discountedPrice) + " first month with BUBBLE20; then " +
         (largerMonthly ? "from " : "") + money(regularPrice) + "/month";
-      offerNote = "BUBBLE20 new-member first-month 20% offer — regular " + (largerMonthly ? "sedan base " : "") +
+      offerNote = "BUBBLE20 new-member first-month "+percent+"% offer — regular " + (largerMonthly ? "sedan base " : "") +
         "monthly rate " + money(regularPrice) + "; first-month savings " + money(discount) +
         (largerMonthly ? " on the sedan base rate" : "") + "; first-month estimate " +
         (largerMonthly ? "from " : "") + money(discountedPrice) + ". After the first month, the regular " +
@@ -103,7 +103,7 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
       const prefix = startingPrice ? "from " : "";
       menuEstimate = (startingPrice ? "From " : "") + money(discountedPrice) + " with " + coupon +
         " (regular " + prefix + money(regularPrice) + "; save " + money(discount) + ")";
-      offerNote = "BUBBLE10 first-visit wash or detail 10% offer — regular " + prefix + money(regularPrice) + "; discount " + money(discount) +
+      offerNote = "BUBBLE10 first-visit wash or detail "+percent+"% offer — regular " + prefix + money(regularPrice) + "; discount " + money(discount) +
         "; estimated total " + prefix + money(discountedPrice) +
         ". Includes the applicable full-service vehicle-size supplement; excludes add-ons, Hand Wash, other appointment care, monthly plans and dealer / fleet care. " +
         "Staff confirms first-visit eligibility at check-in at the spa." +
@@ -122,13 +122,13 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
     notes = notes ? notes + "\n\n" + planNote : planNote;
   }
   return {id,name,phone,email,service,vehicle,vehicleSize:isDealer ? "Fleet vehicles" : SIZES[size],preferredDate:date,
-    preferredTime:WINDOWS[window] + " (Chicago time)",menuEstimate,notes};
+    preferredTime:selectedWindow + " (Chicago time)",menuEstimate,notes};
 }
 type Booking = ReturnType<typeof validateBooking>;
 type BookingRow = {
   id:string; created_at:string; status:string; name:string; phone:string; email:string; service:string;
   vehicle:string; vehicle_size:string; preferred_date:string; preferred_time:string; menu_estimate:string;
-  notes:string; email_status:string; push_status:string;
+  notes:string; email_status:string; push_status:string; contacted_at:string|null; lost_reason:string|null;
 };
 export async function rateLimit(env: Env, key: string, maximum: number, seconds: number) {
   const now = Math.floor(Date.now() / 1000);
@@ -166,18 +166,22 @@ export async function recordPublicEvent(request: Request, env: Env) {
 }
 export async function createBooking(request: Request, env: Env, ctx: {waitUntil(promise: Promise<unknown>):void}) {
   sameOrigin(request);
-  const booking = validateBooking(await readJSON(request));
+  const data=await readJSON(request);
+  const submissionHash=await sha256(JSON.stringify(Object.keys(data).sort().map(key=>[key,data[key]])));
+  const existing=await env.DB.prepare("SELECT fingerprint,submission_hash FROM bookings WHERE id=?").bind(textField(data,"request_reference",64,11)).first<{fingerprint:string;submission_hash:string|null}>();
+  if(existing?.submission_hash===submissionHash) return json({success:true,reference:data.request_reference,message:"Request saved. Our team will confirm your visit."});
+  const current=await readBusiness(env);
+  if(!existing && data.catalog_revision!==undefined && data.catalog_revision!==current.revision) throw new ApiError(409,"The menu or hours changed while the form was open. Reload to review the current options before requesting a time.");
+  const booking = validateBooking(data,chicagoDay(),current.config);
   const fingerprint = await sha256(JSON.stringify(booking));
   // Pre-change requests were fingerprinted with the previous display hours.
   async function matchesStoredFingerprint(stored: string) {
     if (stored === fingerprint) return true;
-    const previousWindow = booking.preferredTime === WINDOWS.morning + " (Chicago time)" ? "10am–12pm"
-      : booking.preferredTime === WINDOWS.late + " (Chicago time)" ? "3pm–6pm" : null;
+    const previousWindow = data.window==="morning" ? "10am–12pm" : data.window==="late" ? "3pm–6pm" : null;
     return previousWindow !== null && stored === await sha256(JSON.stringify({
       ...booking, preferredTime:previousWindow + " (Chicago time)",
     }));
   }
-  const existing = await env.DB.prepare("SELECT fingerprint FROM bookings WHERE id = ?").bind(booking.id).first<{fingerprint:string}>();
   if (existing) {
     if (!await matchesStoredFingerprint(existing.fingerprint)) throw new ApiError(409, "This reference already belongs to another request. Reload the form.");
     return json({success:true,reference:booking.id,message:"Request saved. Our team will confirm your visit."});
@@ -185,11 +189,11 @@ export async function createBooking(request: Request, env: Env, ctx: {waitUntil(
   const client = request.headers.get("CF-Connecting-IP");
   await rateLimit(env, "booking:" + await privateHash(client || "shared-network", env), client ? 5 : 30, 3600);
   const result = await env.DB.prepare(
-    "INSERT OR IGNORE INTO bookings (id, fingerprint, created_at, status, name, phone, email, service, vehicle, vehicle_size, preferred_date, preferred_time, menu_estimate, notes, email_status, push_status) " +
-    "VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')")
+    "INSERT OR IGNORE INTO bookings (id, fingerprint, created_at, status, name, phone, email, service, vehicle, vehicle_size, preferred_date, preferred_time, menu_estimate, notes, email_status, push_status, submission_hash) " +
+    "VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)")
     .bind(booking.id, fingerprint, new Date().toISOString(), booking.name, booking.phone, booking.email,
       booking.service, booking.vehicle, booking.vehicleSize, booking.preferredDate, booking.preferredTime, booking.menuEstimate, booking.notes,
-      env.BOOKING_EMAIL_MODE === "gmail_reconciliation" ? "queued_gmail" : "pending").run();
+      env.BOOKING_EMAIL_MODE === "gmail_reconciliation" ? "queued_gmail" : "pending",submissionHash).run();
   if (!result.meta.changes) {
     const concurrent = await env.DB.prepare("SELECT fingerprint FROM bookings WHERE id = ?").bind(booking.id).first<{fingerprint:string}>();
     if (!concurrent || !await matchesStoredFingerprint(concurrent.fingerprint)) throw new ApiError(409, "This reference already belongs to another request. Reload the form.");
@@ -316,7 +320,7 @@ export async function listBookings(env: Env, url: URL) {
   const nextCursor = page.length > rows.length && last ? {before:last.created_at, id:last.id} : null;
   const counts = await env.DB.prepare("SELECT COUNT(*) AS count FROM bookings WHERE status = 'new'").first<{count:number}>();
   return json({bookings:rows.map(row => ({
-    id:row.id,createdAt:row.created_at,status:row.status,name:row.name,phone:row.phone,email:row.email,
+    id:row.id,createdAt:row.created_at,status:stage(row.status),contactedAt:row.contacted_at,lostReason:row.lost_reason,name:row.name,phone:row.phone,email:row.email,
     service:row.service,vehicle:row.vehicle,vehicleSize:row.vehicle_size,preferredDate:row.preferred_date,
     preferredTime:row.preferred_time,menuEstimate:row.menu_estimate,notes:row.notes,
     emailReceiptConfirmed:row.email_status === "owner_confirmed",
@@ -339,8 +343,17 @@ export async function confirmEmailReceipt(id: string, env: Env) {
 }
 export async function updateBooking(request: Request, id: string, env: Env) {
   const data = await readJSON(request);
-  if (!["new","contacted","confirmed","completed","cancelled"].includes(String(data.status))) throw new ApiError(400, "Choose a valid booking status.");
-  const result = await env.DB.prepare("UPDATE bookings SET status = ? WHERE id = ?").bind(data.status, id).run();
-  if (!result.meta.changes) throw new ApiError(404, "This request was not found.");
+  const next=stage(String(data.status));
+  if (!["new","contacted","booked","done","lost"].includes(next)) throw new ApiError(400, "Choose a valid booking status.");
+  const reason=next==="lost"?textField(data,"lostReason",240,1):null;
+  const row=await env.DB.prepare("SELECT status FROM bookings WHERE id=?").bind(id).first<{status:string}>();
+  if(!row) throw new ApiError(404,"This request was not found.");
+  if(data.expectedStatus!==undefined && stage(String(data.expectedStatus))!==stage(row.status)) throw new ApiError(409,"Another person updated this request. Refresh your inbox.");
+  const firstContact=next==="contacted"?new Date().toISOString():null;
+  const result = await env.DB.prepare("UPDATE bookings SET status=?, lost_reason=?, contacted_at=COALESCE(contacted_at,?) WHERE id=? AND status=?").bind(next,reason,firstContact,id,row.status).run();
+  if(!result.meta.changes) throw new ApiError(409,"Another person updated this request. Refresh your inbox.");
   return json({success:true});
+}
+function stage(value:string) {
+  return ({confirmed:"booked",completed:"done",cancelled:"lost"} as Record<string,string>)[value] || value;
 }

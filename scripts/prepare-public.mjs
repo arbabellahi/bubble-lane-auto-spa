@@ -8,7 +8,8 @@ await mkdir(output, { recursive: true });
 for (const entry of await readdir(path.join(root, "site"))) {
   await cp(path.join(root, "site", entry), path.join(output, entry), {
     recursive: true,
-    filter: (source) => !/blue-coupe-[^/]+\.png$/.test(source),
+    // All customer-facing HTML is rendered by the Worker from the current catalog.
+    filter: (source) => !source.endsWith(".html") && !/blue-coupe-[^/]+\.png$/.test(source),
   });
 }
 // The private shell is bundled in the Worker, never served as a static asset.

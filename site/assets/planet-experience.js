@@ -25,12 +25,18 @@ const lerp=(a,b,p)=>a+(b-a)*p;
 // A short, time-based follow keeps native scrolling direct at any refresh rate.
 // Service dwell comes from the timeline, never from delaying the visitor's input.
 const FOLLOW_TIME=.13;
+const savedCatalog=document.querySelector('#business-catalog');
+const business=savedCatalog?JSON.parse(savedCatalog.textContent):null;
+function chapterPrice(names,lead) {
+  const prices=names.map(name=>business?.services[name]).filter(s=>s?.enabled&&s.price!==null).map(s=>s.price);
+  return prices.length?lead+'$'+(Math.min(...prices)/100).toFixed(2):'See available services';
+}
 const chapters={
-  road:{at:.03,heading:'Life gets messy. We clean the inside too.',description:'Staffed vacuums, hand washes and heated detailing bays.',price:'Inside & Out from $34.99',request:'Not sure yet'},
-  wash:{at:.265,heading:'Bring on the bubbles.',description:'Stay in your car. No appointment needed.',price:'From $9.99',request:'Basic Express'},
-  interior:{at:.53,heading:'We vacuum. You relax.',description:'Cabin care, done by our team.',price:'From $34.99',request:'Silver'},
-  detail:{at:.745,heading:'Care in every corner.',description:'Full detail by appointment. Hand wash by quote.',price:'Full detail from $249.99',request:'Full Detail'},
-  finish:{at:.96,heading:'Keep that clean feeling.',description:'20% off your first membership month.',price:'Monthly from $19.99',request:'Basic Monthly',coupon:'BUBBLE20'}
+  road:{at:.03,heading:'Life gets messy. We clean the inside too.',description:'Staffed vacuums, hand washes and heated detailing bays.',price:chapterPrice(['Silver','Gold','Diamond'],'Inside & Out from '),request:'Not sure yet'},
+  wash:{at:.265,heading:'Bring on the bubbles.',description:'Stay in your car. No appointment needed.',price:chapterPrice(['Basic Express','Ultimate Express'],'From '),request:'Basic Express'},
+  interior:{at:.53,heading:'We vacuum. You relax.',description:'Cabin care, done by our team.',price:chapterPrice(['Silver','Gold','Diamond'],'From '),request:'Silver'},
+  detail:{at:.745,heading:'Care in every corner.',description:'Full detail by appointment. Hand wash by quote.',price:chapterPrice(['Full Detail'],'Full detail from '),request:'Full Detail'},
+  finish:{at:.96,heading:'Keep that clean feeling.',description:business?.offers.BUBBLE20.enabled?business.offers.BUBBLE20.percent+'% off your first membership month.':'Explore our monthly passes.',price:chapterPrice(Object.keys(business?.services||{}).filter(n=>n.endsWith(' Monthly')),'Monthly from '),request:'Basic Monthly',coupon:'BUBBLE20'}
 };
 const stepButtons=Array.from(root.querySelectorAll('[data-journey-step]'));
 const action=root.querySelector('#planet-stop-action'),book=root.querySelector('#journey-book');

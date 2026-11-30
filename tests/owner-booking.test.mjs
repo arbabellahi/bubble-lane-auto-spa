@@ -28,7 +28,10 @@ rawHook.deregister();
 
 // Exercise the production browser calculator alongside server validation without a DOM or network.
 const bookingClient = { exports: {} };
-runInNewContext(readFileSync(new URL('../site/assets/request-flow.js', import.meta.url), 'utf8'), { module: bookingClient, AbortController, setTimeout, clearTimeout });
+runInNewContext(readFileSync(new URL('../site/assets/request-flow.js', import.meta.url), 'utf8'), {
+  module:bookingClient, BUSINESS_CONFIG:JSON.parse(readFileSync(new URL('../server/business-defaults.json',import.meta.url),'utf8')),
+  AbortController,setTimeout,clearTimeout
+});
 const { getQuote } = bookingClient.exports;
 
 test('generic requests start with help, while explicit selections and service-specific links remain exact', () => {
@@ -144,6 +147,45 @@ function booking(overrides = {}) {
 }
 
 const dollars = cents => '$' + (cents / 100).toFixed(2);
+test('owner revisions change public HTML, schema and booking estimates together, with holiday, availability and concurrency guards', async t=>{
+  const f=fixture(t),csrf=await ownerSession(f);
+  const call=(path,options={})=>handleRequest(request(path,options),f.env,f.ctx);
+  const {config,revision}=await (await call('/api/admin/business',{owner:true})).json();
+  const day='2027-01-06';
+  config.services.Gold.price=6187;config.extras.suv=731;config.services['Engine Wash'].enabled=false;
+  config.holidays=[day];config.hours[1]={open:'10:30',close:'14:15'};config.offers.BUBBLE10.percent=15;
+  const save={method:'PUT',owner:true,csrf,data:{config,revision}};
+  assert.equal((await call('/api/admin/business',save)).status,200);
+  assert.equal((await call('/api/admin/business',save)).status,409);
+  const audit=await (await call('/api/admin/business',{owner:true})).json();
+  assert.ok(audit.history[0].changedBy.includes('owner-stable-id'));
+  const homepage=await (await call('/')).text();
+  assert.ok(homepage.includes('$61.87'));assert.ok(homepage.includes('10:30am–2:15pm'));assert.ok(homepage.includes(day));
+  const ld=Array.from(homepage.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g),m=>JSON.parse(m[1]));
+  const schema=JSON.stringify(ld);assert.ok(schema.includes('"61.87"'));assert.ok(schema.includes('specialOpeningHoursSpecification'));
+  assert.ok(!homepage.includes('value="Engine Wash"'));assert.ok(!homepage.includes('[[price:'));
+  const make=data=>call('/api/bookings',{method:'POST',data:booking(data)});
+  assert.equal((await make({service:'Engine Wash'})).status,400);
+  assert.equal((await make({date:day})).status,400);
+  const result=validateBooking(booking({coupon:'BUBBLE10',date:'2027-01-04'}),'2026-12-01',audit.config);
+  assert.match(result.menuEstimate,/\$58\.80/);assert.match(result.preferredTime,/10:30am–12pm/);
+  config.offers.BUBBLE10.enabled=false;
+  assert.throws(()=>validateBooking(booking({coupon:'BUBBLE10'}),'2026-12-01',config),/unavailable/);
+});
+test('daily close starts empty, stores exact cents/counts and protects concurrent edits',async t=>{
+  const f=fixture(t),csrf=await ownerSession(f);
+  const path='/api/admin/close?day=2026-01-11';
+  const call=(method,data)=>handleRequest(request(path,{owner:true,csrf,method,data}),f.env,f.ctx);
+  assert.equal((await (await call('GET')).json()).entry,null);
+  const data={day:'2026-01-11',gross:6500,payments:2,cash:3000,card:3500,tips:250,packages:{Silver:2},revision:0};
+  assert.equal((await call('PUT',{...data,card:2})).status,400);
+  assert.equal((await call('PUT',data)).status,200);
+  assert.equal((await call('PUT',data)).status,409);
+  const {entry}=await (await call('GET')).json();
+  assert.equal(entry.gross,6500);assert.deepEqual(entry.packages,{Silver:2});
+  assert.equal((await call('PUT',{...data,revision:entry.revision,tips:300})).status,200);
+  assert.equal(f.sqlite.prepare('SELECT count(*) AS n FROM daily_close').get().n,1);
+});
 test('headlight package links, form prices and stored estimates agree for both lenses', () => {
   const page = readFileSync(new URL('../site/headlight-restoration/index.html', import.meta.url), 'utf8');
   const home = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
@@ -200,6 +242,49 @@ test('verified custom-domain aliases work after dispatch normalization while for
     assert.throws(() => sameOrigin(request('/api/bookings', {method:'POST', origin})), error => error.status === 403);
   }
   assert.throws(() => sameOrigin(request('/api/bookings', {method:'POST', origin:'https://www.bubblelaneautospa.com', headers:{'Sec-Fetch-Site':'cross-site'}})), error => error.status === 403);
+});
+
+test('dashboard staff can use only their assigned screens; revocation and request transitions take effect immediately', async t => {
+  const f = fixture(t);
+  const ownerToken = await ownerSession(f);
+  const call = (path, options) => handleRequest(request(path, options), f.env, f.ctx);
+  const grant = async (email,role) => {
+    const reply = await call('/api/admin/staff', {method:'PUT',owner:true,csrf:ownerToken,data:{email,role}});
+    assert.equal(reply.status,200);
+    const identity = {owner:true,email,id:role+'-test-id'};
+    const session = await (await call('/api/admin/session',identity)).json();
+    assert.equal(session.role,role); assert.equal(session.owner,false);
+    return {...identity,csrf:session.csrfToken};
+  };
+  const manager = await grant('mgr@example.com','manager');
+  const attendant = await grant('booth@example.com','attendant');
+  for (const actor of [manager,attendant]) {
+    assert.equal((await call('/admin/',actor)).status,200);
+    for (const path of ['/admin/photos','/api/admin/photos','/api/admin/business','/api/admin/close','/api/admin/staff']) {
+      const denied = await call(path,actor); assert.equal(denied.status,403,path);
+      assert.match(denied.headers.get('X-Robots-Tag'),/noindex/);
+    }
+  }
+  assert.equal((await call('/api/admin/bookings',attendant)).status,403);
+  assert.equal((await call('/api/admin/bookings',manager)).status,200);
+  const item = booking();
+  assert.equal((await call('/api/bookings',{method:'POST',data:item})).status,201);
+  const path = '/api/admin/bookings/'+item.request_reference;
+  const change = (actor,data) => call(path,{...actor,method:'PATCH',data});
+  assert.equal((await change(attendant,{status:'contacted'})).status,403);
+  assert.equal((await change({...manager,csrf:ownerToken},{status:'contacted'})).status,403);
+  assert.equal((await change(manager,{status:'contacted',expectedStatus:'new'})).status,200);
+  const firstReply = f.sqlite.prepare('SELECT contacted_at FROM bookings WHERE id=?').get(item.request_reference).contacted_at;
+  assert.ok(Number.isFinite(Date.parse(firstReply)));
+  assert.equal((await change(manager,{status:'booked',expectedStatus:'new'})).status,409);
+  assert.equal((await change(manager,{status:'lost'})).status,400);
+  assert.equal((await change(manager,{status:'lost',lostReason:'Customer changed plans',expectedStatus:'contacted'})).status,200);
+  const saved = (await (await call('/api/admin/bookings',manager)).json()).bookings[0];
+  assert.equal(saved.contactedAt,firstReply); assert.equal(saved.lostReason,'Customer changed plans');
+  assert.equal((await call(path+'/email-receipt',{...manager,method:'POST',data:{}})).status,403);
+  assert.equal((await call('/api/admin/staff',{method:'DELETE',owner:true,csrf:ownerToken,data:{email:manager.email}})).status,200);
+  assert.equal((await call('/api/admin/bookings',manager)).status,403);
+  await f.drain();
 });
 
 test('owner bootstrap requires configured identity, then pins the stable Sites user ID', async t => {

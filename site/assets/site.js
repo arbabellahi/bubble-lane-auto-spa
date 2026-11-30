@@ -25,17 +25,27 @@
   updateMotion();
 
   var packages = {
-    silver: { name: 'Silver', price: 3499, category: 'full', number: '01', tagline: 'THE EVERYDAY REFRESH', description: 'Exterior wash, vacuum, glass and dash care.', includes: ['Ultimate exterior wash + hand-applied tire shine', 'Maintenance vacuum', 'Inside glass + dash wipe', 'Hand towel dry + door jambs'], care: ['exterior','wheels','interior'], visual: 'Your everyday refresh.' },
-    gold: { name: 'Gold', price: 4999, category: 'full', number: '02', tagline: 'A LITTLE EXTRA GLOW', description: 'Inside & out, a deep vacuum and rubber-mat care.', includes: ['Ultimate exterior wash + hand-applied tire shine', 'Interior glass, dash wipe + door jambs', 'Deep vacuum + air blow-out', 'Vents, console, cup holders + panels', 'Rubber floor-mat wash'], care: ['exterior','wheels','interior','mats'], visual: 'That fresh-car feeling.' },
-    diamond: { name: 'Diamond', price: 6999, category: 'full', number: '03', tagline: 'THE UPGRADED REFRESH', description: 'Gold care, seat wipe-down and surface protectant.', includes: ['Everything in Gold', 'Leather / vinyl seat wipe-down', 'Protectant on compatible surfaces'], care: ['exterior','wheels','interior','mats','seats'], visual: 'A little extra attention.' },
-    basic: { name: 'Basic Express', price: 999, category: 'express', number: '01', tagline: 'THE QUICK CLEAN', description: 'Exterior tunnel wash and power air dry.', includes: ['Presoak + soft-cloth tunnel wash', 'Power air dry'], care: ['exterior'], visual: 'Fresh for the road ahead.' },
-    ultimate: { name: 'Ultimate Express', price: 1999, category: 'express', number: '02', tagline: 'THE EXTRA SHINE', description: 'Extra exterior care, towel dry and tire shine.', includes: ['Everything in Basic Express', 'Underbody wash, triple foam + wheel cleaning', 'Hand pre-scrub: tires, front + rear', 'Hand towel dry', 'Hand-applied tire shine'], care: ['exterior','wheels'], visual: 'Bring on the glow.' },
-    detail: { name: 'Full Detail', price: 24999, from: true, category: 'detail', number: '01', tagline: 'THE FULL SPA TREATMENT', description: 'Personalized care. Scope and final price agreed with you.', includes: ['By appointment', 'Tell us your vehicle, condition and goals', 'Scope and final price agreed before work'], care: [], visual: 'Your car. Its own treatment.' },
-    hand: { name: 'Hand Wash', price: null, category: 'detail', number: '02', tagline: 'THE HANDS-ON OPTION', description: 'Hands-on exterior care, quoted for your vehicle.', includes: ['Hand wash options available', 'Tell us about your vehicle', 'Ask for a quote before your visit'], care: ['exterior'], visual: 'A hands-on kind of clean.' }
+    silver: { name: 'Silver', category: 'full', number: '01', tagline: 'THE EVERYDAY REFRESH', description: 'Exterior wash, vacuum, glass and dash care.', includes: ['Ultimate exterior wash + hand-applied tire shine', 'Maintenance vacuum', 'Inside glass + dash wipe', 'Hand towel dry + door jambs'], care: ['exterior','wheels','interior'], visual: 'Your everyday refresh.' },
+    gold: { name: 'Gold', category: 'full', number: '02', tagline: 'A LITTLE EXTRA GLOW', description: 'Inside & out, a deep vacuum and rubber-mat care.', includes: ['Ultimate exterior wash + hand-applied tire shine', 'Interior glass, dash wipe + door jambs', 'Deep vacuum + air blow-out', 'Vents, console, cup holders + panels', 'Rubber floor-mat wash'], care: ['exterior','wheels','interior','mats'], visual: 'That fresh-car feeling.' },
+    diamond: { name: 'Diamond', category: 'full', number: '03', tagline: 'THE UPGRADED REFRESH', description: 'Gold care, seat wipe-down and surface protectant.', includes: ['Everything in Gold', 'Leather / vinyl seat wipe-down', 'Protectant on compatible surfaces'], care: ['exterior','wheels','interior','mats','seats'], visual: 'A little extra attention.' },
+    basic: { name: 'Basic Express', category: 'express', number: '01', tagline: 'THE QUICK CLEAN', description: 'Exterior tunnel wash and power air dry.', includes: ['Presoak + soft-cloth tunnel wash', 'Power air dry'], care: ['exterior'], visual: 'Fresh for the road ahead.' },
+    ultimate: { name: 'Ultimate Express', category: 'express', number: '02', tagline: 'THE EXTRA SHINE', description: 'Extra exterior care, towel dry and tire shine.', includes: ['Everything in Basic Express', 'Underbody wash, triple foam + wheel cleaning', 'Hand pre-scrub: tires, front + rear', 'Hand towel dry', 'Hand-applied tire shine'], care: ['exterior','wheels'], visual: 'Bring on the glow.' },
+    detail: { name: 'Full Detail', from: true, category: 'detail', number: '01', tagline: 'THE FULL SPA TREATMENT', description: 'Personalized care. Scope and final price agreed with you.', includes: ['By appointment', 'Tell us your vehicle, condition and goals', 'Scope and final price agreed before work'], care: [], visual: 'Your car. Its own treatment.' },
+    hand: { name: 'Hand Wash', category: 'detail', number: '02', tagline: 'THE HANDS-ON OPTION', description: 'Hands-on exterior care, quoted for your vehicle.', includes: ['Hand wash options available', 'Tell us about your vehicle', 'Ask for a quote before your visit'], care: ['exterior'], visual: 'A hands-on kind of clean.' }
   };
+  var business = JSON.parse(document.getElementById('business-catalog').textContent);
+  Object.keys(packages).forEach(function(key) { packages[key].price=business.services[packages[key].name].price; });
+  packages.hand.from=packages.hand.price!==null;
+  function supplement(value){return value==='499'?business.extras.suv:value==='999'?business.extras.large:0;}
   var categoryOptions = { full: ['silver','gold','diamond'], express: ['basic','ultimate'], detail: ['detail','hand'] };
   var categoryDefaults = { full: 'gold', express: 'ultimate', detail: 'detail' };
-  var currentCategory = 'full', currentPackage = 'gold';
+  Object.keys(categoryOptions).forEach(function(category){
+    categoryOptions[category]=categoryOptions[category].filter(function(key){return business.services[packages[key].name].enabled;});
+    if(!categoryOptions[category].includes(categoryDefaults[category])) categoryDefaults[category]=categoryOptions[category][0];
+  });
+  var currentCategory=Object.keys(categoryOptions).find(function(k){return categoryOptions[k].length;}), currentPackage=categoryDefaults[currentCategory];
+  qa('[data-category]').forEach(function(tab){tab.hidden=!categoryOptions[tab.dataset.category].length;tab.setAttribute('aria-selected',String(tab.dataset.category===currentCategory));tab.tabIndex=tab.dataset.category===currentCategory?0:-1;});
+  if(!currentPackage && q('#menu-panel')){q('#menu-panel').hidden=true;}
   var vehicleSize = q('#vehicle-size');
   var optionSummaries = {
     silver: 'Ultimate wash · maintenance vacuum · glass & dash',
@@ -46,9 +56,9 @@
     detail: 'By appointment · agreed scope for your vehicle',
     hand: 'Hands-on exterior care · vehicle-specific quote'
   };
-  function rememberPackage() { if (window.BubbleLaneSelection) window.BubbleLaneSelection.set(packages[currentPackage].name, vehicleSize ? vehicleSize.value : '0', ''); }
+  function rememberPackage() { if (currentPackage && window.BubbleLaneSelection) window.BubbleLaneSelection.set(packages[currentPackage].name, vehicleSize ? vehicleSize.value : '0', ''); }
   function money(cents) { return '$' + (cents / 100).toFixed(2); }
-  function totalFor(data) { return data.price === null ? null : data.price + (data.category === 'full' ? Number(vehicleSize.value) : 0); }
+  function totalFor(data) { return data.price === null ? null : data.price + (data.category === 'full' ? supplement(vehicleSize.value) : 0); }
   function renderOptions() {
     var root = q('#package-options'); if (!root) return;
     root.replaceChildren();
@@ -65,13 +75,14 @@
   }
   function renderComparison() {
     var size = vehicleSize ? vehicleSize.value : '0';
-    qa('[data-compare-price]').forEach(function (el) { var data = packages[el.dataset.comparePrice]; if (data) el.textContent = money(data.price + Number(size)); });
+    qa('[data-compare-price]').forEach(function (el) { var data = packages[el.dataset.comparePrice]; if (data) el.textContent = money(data.price + supplement(size)); });
     var label = q('#compare-vehicle-label');
     if (label) label.textContent = (size === '499' ? 'SUV / crossover' : size === '999' ? '3-row / pickup / van' : 'Sedan') + ' prices · per visit';
     var compareSelect = q('#compare-vehicle-size'); if (compareSelect) compareSelect.value = size;
   }
   function renderPackage(rebuild) {
     var data = packages[currentPackage]; if (!q('#package-title')) return;
+    if (!data) return;
     if (rebuild) renderOptions();
     renderComparison();
     qa('[data-package]').forEach(function (button) { var active = button.dataset.package === currentPackage; button.classList.toggle('selected', active); button.setAttribute('aria-pressed', String(active)); });
@@ -101,7 +112,7 @@
     qa('[data-category]').forEach(function (item) { var active = item === button; item.setAttribute('aria-selected', String(active)); item.tabIndex = active ? 0 : -1; });
     q('#menu-panel').setAttribute('aria-labelledby', button.id); renderPackage(true); if (focus) button.focus();
   }
-  var categoryTabs = qa('[data-category]');
+  var categoryTabs = qa('[data-category]').filter(function(tab){return !tab.hidden;});
   categoryTabs.forEach(function (button, index) {
     button.addEventListener('click', function () { selectCategory(button, false); });
     button.addEventListener('keydown', function (e) { var next; if (e.key === 'ArrowRight') next = (index + 1) % categoryTabs.length; if (e.key === 'ArrowLeft') next = (index + categoryTabs.length - 1) % categoryTabs.length; if (e.key === 'Home') next = 0; if (e.key === 'End') next = categoryTabs.length - 1; if (next !== undefined) { e.preventDefault(); selectCategory(categoryTabs[next], true); } });
@@ -113,9 +124,9 @@
       currentPackage = key; renderPackage(false); rememberPackage();
     });
   });
-  if (vehicleSize) vehicleSize.addEventListener('change', function () { renderPackage(true); if (window.BubbleLaneSelection && window.BubbleLaneSelection.get()?.service === packages[currentPackage].name) rememberPackage(); });
+  if (vehicleSize) vehicleSize.addEventListener('change', function () { renderPackage(true); if (currentPackage && window.BubbleLaneSelection && window.BubbleLaneSelection.get()?.service === packages[currentPackage].name) rememberPackage(); });
   window.BubbleLanePackages = { select: function (key) {
-    var data = packages[key]; if (!data || currentPackage === key) return;
+    var data = packages[key]; if (!data || !business.services[data.name].enabled || currentPackage === key) return;
     if (currentCategory !== data.category) selectCategory(q('[data-category="' + data.category + '"]'), false);
     currentPackage = key; renderPackage(true);
   } };
@@ -125,7 +136,7 @@
   qa('[data-select-service]').forEach(function (button) {
     button.addEventListener('click', function (event) {
       event.preventDefault();
-      var key = button.dataset.selectService, data = packages[key]; if (!data) return;
+      var key = button.dataset.selectService, data = packages[key]; if (!data || !business.services[data.name].enabled) return;
       document.dispatchEvent(new CustomEvent('bubblelane:package-chosen', { detail: { key: key } }));
       selectCategory(q('[data-category="' + data.category + '"]'), false);
       currentPackage = key; renderPackage(true); rememberPackage();

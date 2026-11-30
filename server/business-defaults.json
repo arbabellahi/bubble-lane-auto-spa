@@ -1,0 +1,140 @@
+{
+  "hours": [
+    {
+      "open": "09:00",
+      "close": "17:00"
+    },
+    {
+      "open": "09:00",
+      "close": "17:00"
+    },
+    null,
+    {
+      "open": "09:00",
+      "close": "17:00"
+    },
+    {
+      "open": "09:00",
+      "close": "17:00"
+    },
+    {
+      "open": "09:00",
+      "close": "17:00"
+    },
+    {
+      "open": "09:00",
+      "close": "17:00"
+    }
+  ],
+  "holidays": [],
+  "services": {
+    "Basic Express": {
+      "price": 999,
+      "enabled": true
+    },
+    "Ultimate Express": {
+      "price": 1999,
+      "enabled": true
+    },
+    "Silver": {
+      "price": 3499,
+      "enabled": true
+    },
+    "Gold": {
+      "price": 4999,
+      "enabled": true
+    },
+    "Diamond": {
+      "price": 6999,
+      "enabled": true
+    },
+    "Full Detail": {
+      "price": 24999,
+      "enabled": true
+    },
+    "Hand Wash": {
+      "price": null,
+      "enabled": true
+    },
+    "Basic Monthly": {
+      "price": 1999,
+      "enabled": true
+    },
+    "Ultimate Monthly": {
+      "price": 3499,
+      "enabled": true
+    },
+    "Silver Monthly": {
+      "price": 8999,
+      "enabled": true
+    },
+    "Gold Monthly": {
+      "price": 12999,
+      "enabled": true
+    },
+    "Diamond Monthly": {
+      "price": 17999,
+      "enabled": true
+    },
+    "Monthly passes": {
+      "price": null,
+      "enabled": true
+    },
+    "Dealer / fleet care": {
+      "price": null,
+      "enabled": true
+    },
+    "Window Tint": {
+      "price": null,
+      "enabled": true
+    },
+    "Ceramic Coating": {
+      "price": null,
+      "enabled": true
+    },
+    "Paint Protection Film": {
+      "price": null,
+      "enabled": true
+    },
+    "Remote Starter": {
+      "price": null,
+      "enabled": true
+    },
+    "Engine Wash": {
+      "price": null,
+      "enabled": true
+    },
+    "Mini Headlight Polish": {
+      "price": 4999,
+      "enabled": true
+    },
+    "Regular Headlight Restoration": {
+      "price": 5999,
+      "enabled": true
+    },
+    "Not sure yet": {
+      "price": null,
+      "enabled": true
+    }
+  },
+  "offers": {
+    "BUBBLE10": {
+      "percent": 10,
+      "enabled": true
+    },
+    "BUBBLE20": {
+      "percent": 20,
+      "enabled": true
+    }
+  },
+  "extras": {
+    "suv": 499,
+    "large": 999,
+    "carpet": 499,
+    "rubber": 499,
+    "scent": 299,
+    "soil": 1999,
+    "dealerMini": 9000,
+    "dealerFull": 14000
+  }
+}
