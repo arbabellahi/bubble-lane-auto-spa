@@ -9,6 +9,7 @@
     'Regular Headlight Restoration': { kind: 'headlights', scope: 'Exterior sanding and polishing for heavier haze. No UV coating is included.' },
     'Basic Monthly': { kind: 'monthly', category: 'exterior' }, 'Ultimate Monthly': { kind: 'monthly', category: 'exterior' },
     'Silver Monthly': { kind: 'monthly', category: 'inside-out' }, 'Gold Monthly': { kind: 'monthly', category: 'inside-out' }, 'Diamond Monthly': { kind: 'monthly', category: 'inside-out' },
+    'Tunnel wash + spray-on ceramic finish': { kind: 'bundle' },
     'Window Tint': { kind: 'inquiry' },
     'Monthly passes': { kind: 'inquiry' }, 'Dealer / fleet care': { kind: 'inquiry' }, 'Not sure yet': { kind: 'help' }
   };
@@ -43,13 +44,12 @@
     var kind = services[serviceName(service)].kind;
     return (kind === 'monthly' ? ['BUBBLE20'] : ['full', 'express', 'detail'].includes(kind) ? ['BUBBLE10'] : []).filter(function(code){return catalog.offers[code].enabled;});
   }
-  var ceramic = catalog.services['Spray-on Ceramic Finish'], engine = catalog.services['Engine Wash'];
+  var engine = catalog.services['Engine Wash'];
   function availableAddon(name, item) {
-    return item && item.enabled && Number.isInteger(item.price) && owns(services,name) && catalog.services[name].enabled && ['full','express','detail','quote'].includes(services[name].kind);
+    return item && item.enabled && Number.isInteger(item.price) && owns(services,name) && catalog.services[name].enabled && ['full','express','detail','quote','bundle'].includes(services[name].kind);
   }
-  function canAddCeramic(name) { return availableAddon(name,ceramic); }
   function canAddEngine(name) { return availableAddon(name,engine); }
-  function getQuote(service, size, coupon, addCeramic, addEngine) {
+  function getQuote(service, size, coupon, addEngine) {
     var name = serviceName(service), data = services[name], vehicle = vehicleSize(size);
     var regularAmount = data.price === null ? null : data.price + (data.kind === 'full' ? vehicle.supplement : 0);
     var code = clean(coupon).toUpperCase();
@@ -70,6 +70,11 @@
     } else if (data.kind === 'express') {
       qualifier = 'Exterior wash · per visit'; summary = 'Menu price: ' + money(amount) + ' per visit';
       scope = 'Exterior service. Inside & out care is a separate package.';
+    } else if (data.kind === 'bundle') {
+      qualifier = 'Tunnel wash and spray finish included';
+      display += ' total';
+      summary = name + ' · ' + display;
+      scope = 'Exterior tunnel wash followed by a spray-on ceramic finish.';
     } else if (data.kind === 'headlights') {
       qualifier = 'Both front headlights';
       summary = name + ': ' + money(amount) + ' for the pair';
@@ -105,12 +110,12 @@
       scope = 'Offer eligibility is confirmed at the spa. ' + (data.kind === 'detail' ? 'Final detail pricing depends on your vehicle and condition. ' : '') + 'Add-ons and extra care are separate. One offer per visit.';
     }
     var breakdown = '';
-    var withCeramic = addCeramic && canAddCeramic(name), withEngine = addEngine && canAddEngine(name);
-    if (withCeramic || withEngine) {
-      var extra = (withCeramic ? ceramic.price : 0) + (withEngine ? engine.price : 0);
-      breakdown = (amount === null ? 'Wash by quote' : (isStartingPrice ? 'Wash from ' : 'Wash ') + money(amount)) + (discount ? ' with ' + code : '') + (withCeramic ? ' + ' + money(ceramic.price) + ' spray-on ceramic finish' : '') + (withEngine ? ' + engine-bay cleaning from ' + money(engine.price) : '');
+    var withEngine = addEngine && canAddEngine(name);
+    if (withEngine) {
+      var extra = engine.price;
+      breakdown = (amount === null ? 'Wash by quote' : (isStartingPrice ? 'Wash from ' : 'Wash ') + money(amount)) + (discount ? ' with ' + code : '') + ' + engine-bay cleaning from ' + money(engine.price);
       if (amount !== null) amount += extra;
-      if (withEngine) isStartingPrice = true;
+      isStartingPrice = true;
       display = amount === null ? 'Wash quote + ' + money(extra) : (isStartingPrice ? 'From ' : '') + money(amount);
       summary = breakdown;
       qualifier = breakdown;
@@ -151,7 +156,6 @@
     return {
       request_reference: reference,
       ...(data.engine_addon && canAddEngine(data.service) ? {engine_addon:true,engine_notice:clean(data.engine_notice)} : {}),
-      ...(data.ceramic_addon && canAddCeramic(data.service) ? {ceramic_addon:true} : {}),
       ...(Number.isInteger(catalog.revision) ? {catalog_revision:catalog.revision} : {}),
       name: clean(data.name), phone: clean(data.phone), email: clean(data.email),
       service: serviceName(data.service), size: String(data.size), vehicle: clean(data.vehicle),
@@ -207,10 +211,10 @@
   if (typeof window !== 'undefined') window.BubbleLaneBooking = { getQuote: getQuote };
   if (typeof document === 'undefined') return;
   var deliberateSelection = null;
-  function rememberSelection(service, size, coupon, addCeramic, addEngine) {
+  function rememberSelection(service, size, coupon, addEngine) {
     service = serviceName(service);
     if (services[service].kind === 'express') service = 'Not sure yet';
-    deliberateSelection = { service: service, engine: !!addEngine && canAddEngine(service), ceramic: !!addCeramic && canAddCeramic(service), size: owns(sizes, String(size)) ? String(size) : '0', coupon: couponsForService(service).includes(clean(coupon).toUpperCase()) ? clean(coupon).toUpperCase() : '' };
+    deliberateSelection = { service: service, engine: !!addEngine && canAddEngine(service), size: owns(sizes, String(size)) ? String(size) : '0', coupon: couponsForService(service).includes(clean(coupon).toUpperCase()) ? clean(coupon).toUpperCase() : '' };
     Array.from(document.querySelectorAll('[data-request-generic]')).forEach(function (button) {
       button.textContent = 'Request a time';
       button.setAttribute('aria-label', service === 'Not sure yet' ? 'Request a time' : 'Request ' + service);
@@ -223,7 +227,6 @@
   var sizeSelect = document.querySelector('#request-vehicle-size'), dateInput = document.querySelector('#request-date'), timeSelect = document.querySelector('#request-time');
   var engineInput = document.querySelector('#request-engine'), engineRow = document.querySelector('#request-engine-row');
   var engineAck = document.querySelector('#request-engine-ack'), engineTerms = document.querySelector('#request-engine-terms');
-  var ceramicInput = document.querySelector('#request-ceramic'), ceramicRow = document.querySelector('#request-ceramic-row');
   var couponInput = document.querySelector('#request-coupon'), couponRow = document.querySelector('#request-coupon-row');
   var steps = Array.from(form.querySelectorAll('[data-booking-step]')), progress = dialog.querySelector('.booking-progress'), progressItems = Array.from(dialog.querySelectorAll('[data-booking-progress]'));
   var backButton = document.querySelector('#booking-back'), nextButton = document.querySelector('#booking-next'), actions = dialog.querySelector('.booking-actions'), finalHelp = document.querySelector('#booking-send-help');
@@ -274,7 +277,7 @@
   function collect() {
     var service = serviceName(serviceSelect.value), notes = fieldValue('notes');
     if (service === 'Monthly passes' && monthlyInterest) notes = 'Monthly plan interest: ' + monthlyInterest + (notes ? '\n' + notes : '');
-    return { service: service, engine_addon: !!(engineInput && engineInput.checked && canAddEngine(service)), engine_notice: engineAck && engineAck.checked ? engineAck.value : '', ceramic_addon: !!(ceramicInput && ceramicInput.checked && canAddCeramic(service)), size: sizeSelect ? sizeSelect.value : '0', vehicle: service === 'Dealer / fleet care' ? 'Business fleet' : service === giftName ? 'Gift recipient vehicle' : fieldValue('vehicle'), date: fieldValue('preferred_date'), window: fieldValue('preferred_time'), name: fieldValue('name'), phone: fieldValue('phone'), email: fieldValue('email'), notes: notes, honey: fieldValue('_honey'), coupon: couponInput ? clean(couponInput.value).toUpperCase() : '', ...(service === 'Dealer / fleet care' ? {business_name:fieldValue('business_name'),vehicle_volume:fieldValue('vehicle_volume'),services_needed:fieldValue('services_needed'),schedule:fieldValue('schedule')} : {}) };
+    return { service: service, engine_addon: !!(engineInput && engineInput.checked && canAddEngine(service)), engine_notice: engineAck && engineAck.checked ? engineAck.value : '', size: sizeSelect ? sizeSelect.value : '0', vehicle: service === 'Dealer / fleet care' ? 'Business fleet' : service === giftName ? 'Gift recipient vehicle' : fieldValue('vehicle'), date: fieldValue('preferred_date'), window: fieldValue('preferred_time'), name: fieldValue('name'), phone: fieldValue('phone'), email: fieldValue('email'), notes: notes, honey: fieldValue('_honey'), coupon: couponInput ? clean(couponInput.value).toUpperCase() : '', ...(service === 'Dealer / fleet care' ? {business_name:fieldValue('business_name'),vehicle_volume:fieldValue('vehicle_volume'),services_needed:fieldValue('services_needed'),schedule:fieldValue('schedule')} : {}) };
   }
   function write(selector, value) { var node = dialog.querySelector(selector); if (node) node.textContent = value; }
   function writeOptional(selector, value) { var node = dialog.querySelector(selector); if (node) { node.textContent = value; node.hidden = !value; } }
@@ -299,9 +302,6 @@
       engineAck.disabled = !needsAck; engineAck.required = needsAck;
       if (!needsAck) engineAck.checked = false;
     }
-    var showCeramic = canAddCeramic(serviceSelect.value);
-    if (ceramicRow) ceramicRow.hidden = !showCeramic;
-    if (ceramicInput && !showCeramic) ceramicInput.checked = false;
     var dealer = serviceSelect.value === 'Dealer / fleet care';
     if (dealerFields) { dealerFields.hidden = !dealer; dealerFields.disabled = !dealer; Array.from(dealerFields.querySelectorAll('input, textarea, select')).forEach(function (field) { field.disabled = !dealer; }); }
     if (vehicleInput) { var needsVehicle = !dealer && serviceSelect.value !== giftName; vehicleInput.required = needsVehicle; vehicleInput.disabled = !needsVehicle; var vehicleLabel = vehicleInput.closest('label'); if (vehicleLabel) vehicleLabel.hidden = !needsVehicle; }
@@ -319,7 +319,7 @@
     if (couponRow) couponRow.hidden = !eligibleCoupons.length;
     write('#request-coupon-label', isMonthly ? 'New-member offer' : 'First wash or detail offer');
     write('#request-coupon-help', isMonthly ? 'BUBBLE20 takes ' + catalog.offers.BUBBLE20.percent + '% off your first month. The regular monthly rate applies afterward. Eligibility and activation are confirmed at the spa.' : 'BUBBLE10 takes ' + catalog.offers.BUBBLE10.percent + '% off your first Express, Silver, Gold or Diamond wash, or Full Detail. Excludes hand washes, add-ons and other offers. Eligibility is confirmed at the spa.');
-    var quote = getQuote(serviceSelect.value, sizeSelect ? sizeSelect.value : '0', couponInput ? couponInput.value : '', ceramicInput && ceramicInput.checked, engineInput && engineInput.checked);
+    var quote = getQuote(serviceSelect.value, sizeSelect ? sizeSelect.value : '0', couponInput ? couponInput.value : '', engineInput && engineInput.checked);
     write('#request-estimate-price', quote.display); write('#request-estimate-label', quote.qualifier); write('#request-estimate-scope', quote.scope);
     var offerSummary = quote.discount ? quote.coupon + (isMonthly ? ' · ' + catalog.offers.BUBBLE20.percent + '% off your first month' : ' · ' + catalog.offers.BUBBLE10.percent + '% off your first wash or detail') : removedCoupon ? removedCoupon + ' was removed after the service changed. ' + (quote.amount === null ? '' : 'The regular price is shown. ') + (eligibleCoupons.length ? 'Select an eligible offer above if you qualify.' : '') : '';
     writeOptional('#request-offer-summary', quote.couponError || offerSummary);
@@ -331,7 +331,7 @@
     updateReview();
   }
   function updateReview() {
-    var data = collect(), quote = getQuote(data.service, data.size, data.coupon, data.ceramic_addon, data.engine_addon), validDate = !validatePreferredDate(data.date, chicagoDay());
+    var data = collect(), quote = getQuote(data.service, data.size, data.coupon, data.engine_addon), validDate = !validatePreferredDate(data.date, chicagoDay());
     write('#booking-review-service', quote.service); write('#booking-review-vehicle', data.service === giftName ? 'Confirmed by the spa' : data.service === 'Dealer / fleet care' ? (data.vehicle_volume || 'Fleet inquiry') : (data.vehicle ? data.vehicle + ' · ' : '') + quote.sizeLabel);
     writeOptional('#booking-review-business', data.business_name || '');
     write('#booking-review-time', [data.date && (validDate ? readableDate(data.date) : 'Choose a valid date'), timeWindow(data.window)].filter(Boolean).join(' · '));
@@ -366,7 +366,7 @@
   }
   function showAccepted(focus) {
     if (!acceptedData) return;
-    var quote = getQuote(acceptedData.service, acceptedData.size, acceptedData.coupon, acceptedData.ceramic_addon, acceptedData.engine_addon);
+    var quote = getQuote(acceptedData.service, acceptedData.size, acceptedData.coupon, acceptedData.engine_addon);
     steps.forEach(function (step) { step.hidden = true; });
     if (progress) progress.hidden = true;
     if (actions) actions.hidden = true;
@@ -418,7 +418,6 @@
       serviceSelect.value = requested;
       if (engineInput) engineInput.checked = !!(generic && deliberateSelection ? deliberateSelection.engine : trigger.hasAttribute('data-engine'));
       if (engineAck) engineAck.checked = false;
-      if (ceramicInput) ceramicInput.checked = !!(generic && deliberateSelection ? deliberateSelection.ceramic : trigger.hasAttribute('data-ceramic'));
       removedCoupon = '';
       var requestedCoupon = generic && deliberateSelection ? deliberateSelection.coupon : clean(trigger.getAttribute('data-coupon')).toUpperCase();
       if (couponInput) {
@@ -427,7 +426,7 @@
       }
       monthlyInterest = requested === 'Monthly passes' ? clean(trigger.getAttribute('data-plan-interest')) : '';
       if (sizeSelect) { var menuSize = document.querySelector('#vehicle-size'); var inheritedSize = generic && deliberateSelection ? deliberateSelection.size : trigger.getAttribute('data-request-size') || (services[requested].kind === 'full' && menuSize ? menuSize.value : sizeSelect.value); sizeSelect.value = owns(sizes, inheritedSize) ? inheritedSize : '0'; }
-      if (!generic) rememberSelection(requested, sizeSelect ? sizeSelect.value : '0', requestedCoupon, ceramicInput && ceramicInput.checked, engineInput && engineInput.checked);
+      if (!generic) rememberSelection(requested, sizeSelect ? sizeSelect.value : '0', requestedCoupon, engineInput && engineInput.checked);
       clearFeedback(); Array.from(form.querySelectorAll('input, select, textarea')).forEach(function (field) { field.setCustomValidity(''); });
       refreshDateMinimum(); updateEstimate(); showStep(0, false);
     }
@@ -452,9 +451,8 @@
   // Closing never cancels an in-flight send or clears an accepted request.
   dialog.addEventListener('close', function () { document.body.style.overflow = savedOverflow; if (opener && opener.isConnected) opener.focus({ preventScroll: true }); opener = null; });
   if (backButton) backButton.addEventListener('click', function () { if (submissionState === 'pending' || submissionState === 'accepted') return; clearFeedback(); showStep(currentStep - 1, true); });
-  function rememberFormSelection() { rememberSelection(serviceSelect.value, sizeSelect ? sizeSelect.value : '0', couponInput ? couponInput.value : '', ceramicInput && ceramicInput.checked, engineInput && engineInput.checked); }
+  function rememberFormSelection() { rememberSelection(serviceSelect.value, sizeSelect ? sizeSelect.value : '0', couponInput ? couponInput.value : '', engineInput && engineInput.checked); }
   if (engineInput) engineInput.addEventListener('change',function () { clearFeedback(); updateEstimate(); rememberFormSelection(); });
-  if (ceramicInput) ceramicInput.addEventListener('change',function () { clearFeedback(); updateEstimate(); rememberFormSelection(); });
   serviceSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); rememberFormSelection(); });
   if (sizeSelect) sizeSelect.addEventListener('change', function () { clearFeedback(); updateEstimate(); rememberFormSelection(); });
   if (couponInput) couponInput.addEventListener('change', function () { removedCoupon = ''; clearFeedback(); updateEstimate(); rememberFormSelection(); });
@@ -516,10 +514,8 @@
   if (linkedEngine && !canAddEngine(linkedService)) {
     linkedService = ['Hand Wash','Silver','Gold','Diamond','Full Detail'].find(function (name) { return canAddEngine(name); }) || 'Not sure yet';
   }
-  if (!linkedEngine && linkedCeramic && !canAddCeramic(linkedService)) {
-    linkedService = ['Silver','Gold','Diamond','Hand Wash','Full Detail'].find(function (name) { return canAddCeramic(name); }) || 'Not sure yet';
-  }
-  var unavailableAddon = linkedEngine && !canAddEngine(linkedService) ? 'Engine-bay cleaning' : linkedCeramic && !canAddCeramic(linkedService) ? 'Spray-on ceramic finish' : '';
+  if (!linkedEngine && linkedCeramic) linkedService = 'Tunnel wash + spray-on ceramic finish';
+  var unavailableAddon = linkedEngine && !canAddEngine(linkedService) ? 'Engine-bay cleaning' : '';
   if (window.location.hash === '#request' && (unavailableAddon || owns(services,linkedService) && !catalog.services[linkedService].enabled)) {
     var unavailable=document.createElement('p');unavailable.setAttribute('role','status');unavailable.textContent=(unavailableAddon || linkedService)+' is currently unavailable. Choose another service below.';
     var menu=document.getElementById('services'); if(menu){menu.prepend(unavailable);menu.scrollIntoView();}
@@ -529,7 +525,6 @@
     var linkedTrigger = document.createElement('button');
     linkedTrigger.setAttribute('data-request', linkedService);
     if (linkedEngine && canAddEngine(linkedService)) linkedTrigger.setAttribute('data-engine','1');
-    if (linkedCeramic && canAddCeramic(linkedService)) linkedTrigger.setAttribute('data-ceramic','1');
     var linkedCoupon = clean(requestParams.get('coupon')).toUpperCase();
     if (couponsForService(linkedService).includes(linkedCoupon)) linkedTrigger.setAttribute('data-coupon', linkedCoupon);
     requestAnimationFrame(function () {

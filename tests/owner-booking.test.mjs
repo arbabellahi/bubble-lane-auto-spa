@@ -393,30 +393,27 @@ test('Hand Wash has a starting price while unpriced requests retain truthful inq
   }
 });
 
-test('spray-on ceramic is a flat wash add-on and never discounted or booked alone', () => {
-  for (const [service,size,coupon,expected] of [['Gold','499','BUBBLE10',8948],['Gold','0','BUBBLE10',8499],['Silver','0','',7499],['Hand Wash','0','',7999]]) {
-    const quote = getQuote(service,size,coupon,true);
-    assert.equal(quote.amount,expected);
-    const saved = validateBooking(booking({service,size,coupon,ceramic_addon:true}),'2026-11-25');
-    assert.match(saved.menuEstimate,/\$40\.00 spray-on ceramic finish/);
-    if (expected !== null) assert.ok(saved.menuEstimate.startsWith(quote.display));
-    else assert.match(saved.menuEstimate,/Wash by quote/);
-    assert.match(saved.notes,/Requested add-on/);
+test('tunnel ceramic bundle is a single total for every vehicle size', () => {
+  const service = 'Tunnel wash + spray-on ceramic finish';
+  for (const size of ['0','499','999']) {
+    const quote = getQuote(service,size,'');
+    assert.equal(quote.amount,3999);
+    assert.equal(quote.display,'$39.99 total');
+    assert.equal(validateBooking(booking({service,size}),'2026-11-25').menuEstimate,quote.display);
   }
-  for (const service of ['Remote Starter','Paint Protection Film','Ceramic Coating','Spray-on Ceramic Finish','Window Tint','Gold Monthly']) {
-    assert.throws(()=>validateBooking(booking({service,ceramic_addon:true}),'2026-11-25'));
-  }
+  assert.throws(()=>validateBooking(booking({service,coupon:'BUBBLE10'}),'2026-11-25'));
+  assert.throws(()=>validateBooking(booking({service:'Gold',ceramic_addon:true}),'2026-11-25'),/offer has changed/);
 });
 
 test('engine add-on starts at the quoted amount and requires the current notice',()=>{
   assert.throws(()=>validateBooking(booking({service:'Engine Wash'})),/add-on/);
   for(const notice of [undefined,true,'old-version']) assert.throws(()=>validateBooking(booking({engine_addon:true,engine_notice:notice})),/acknowledge/);
   assert.throws(()=>validateBooking(booking({service:'Window Tint',engine_addon:true,engine_notice:engineNotice.version})),/available wash/);
-  for(const [service,size,coupon,ceramic,total] of [['Hand Wash','0','',false,6998],['Hand Wash','999','',true,10998],['Gold','499','BUBBLE10',false,7947]]) {
-    const quote=getQuote(service,size,coupon,ceramic,true);
+  for(const [service,size,coupon,total] of [['Hand Wash','0','',6998],['Tunnel wash + spray-on ceramic finish','999','',6998],['Gold','499','BUBBLE10',7947]]) {
+    const quote=getQuote(service,size,coupon,true);
     assert.equal(quote.amount,total);
     assert.match(quote.display,/^From/);
-    const saved=validateBooking(booking({service,size,coupon,ceramic_addon:ceramic,engine_addon:true,engine_notice:engineNotice.version}));
+    const saved=validateBooking(booking({service,size,coupon,engine_addon:true,engine_notice:engineNotice.version}));
     assert(saved.menuEstimate.startsWith(quote.display));
     assert(saved.menuEstimate.includes('engine-bay cleaning from $29.99'));
     assert(saved.notes.includes(engineNotice.version));

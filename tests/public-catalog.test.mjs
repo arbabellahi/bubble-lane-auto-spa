@@ -18,7 +18,7 @@ test("all public pages render without template markers, including structured dat
 });
 test("older menus keep owner settings and later pricing edits across the specialty change",()=>{
   const saved=structuredClone(config);
-  delete saved.services["Spray-on Ceramic Finish"];
+  delete saved.services["Tunnel wash + spray-on ceramic finish"];
   saved.services["Ceramic Coating"]={price:null,enabled:true};
   saved.services["Remote Starter"]={price:null,enabled:true};
   saved.services["Paint Protection Film"]={price:null,enabled:true};
@@ -28,16 +28,27 @@ test("older menus keep owner settings and later pricing edits across the special
   assert.equal(next.services.Gold.price,6700);
   assert.equal(next.services["Window Tint"].price,29900);
   assert.equal(next.services["Window Tint"].enabled,false);
-  assert.equal(next.services["Spray-on Ceramic Finish"].price,4000);
+  assert.equal(next.services["Tunnel wash + spray-on ceramic finish"].price,3999);
   assert.equal(next.services["Remote Starter"],undefined);
-  next.services["Spray-on Ceramic Finish"].price=4100;
-  assert.equal(upgradeServices(next).services["Spray-on Ceramic Finish"].price,4100);
+  next.services["Tunnel wash + spray-on ceramic finish"].price=4100;
+  assert.equal(upgradeServices(next).services["Tunnel wash + spray-on ceramic finish"].price,4100);
+});
+test("version 2 ceramic add-ons migrate to the bundle without resetting unrelated prices",()=>{
+  const saved=structuredClone(config);
+  saved.menuVersion=2;
+  delete saved.services["Tunnel wash + spray-on ceramic finish"];
+  saved.services["Spray-on Ceramic Finish"]={price:4000,enabled:false};
+  saved.services["Hand Wash"].price=4599;
+  const next=upgradeServices(saved);
+  assert.deepEqual(next.services["Tunnel wash + spray-on ceramic finish"],{price:3999,enabled:false});
+  assert.equal(next.services["Hand Wash"].price,4599);
+  assert.equal(next.services["Spray-on Ceramic Finish"],undefined);
 });
 test("an owner change reaches first HTML, schema, net offer amounts and the request form",()=>{
   const current=structuredClone(config);
   current.services.Gold.price=5301;current.extras.suv=701;
   current.services["Mini Headlight Polish"].price=3700;
-  current.services["Spray-on Ceramic Finish"].price=60000;
+  current.services["Tunnel wash + spray-on ceramic finish"].price=60000;
   current.services["Window Tint"].enabled=false;
   current.offers.BUBBLE10.percent=15;current.offers.BUBBLE20.enabled=false;
   current.hours[2]={open:"11:00",close:"20:00"};current.holidays=["2026-12-25"];
@@ -52,7 +63,7 @@ test("an owner change reaches first HTML, schema, net offer amounts and the requ
   assert(!ld.hasOfferCatalog.itemListElement.some(o=>o.itemOffered.name==="Window Tint"));
   assert.doesNotMatch(home,/<option value="(?:Window Tint|BUBBLE20)">|href="\/window-tint\//);
   assert.match(render("window-tint/index.html",current),/This service is currently unavailable/);
-  assert.match(render("ceramic-coating/index.html",current),/class="hero-price">\+\$600\.00/);
+  assert.match(render("ceramic-coating/index.html",current),/class="hero-price">\$600\.00 total/);
   assert.match(render("dealers/index.html",current),/href="\/\?service=Dealer%20%2F%20fleet%20care#request"/);
   const client={exports:{}};
   vm.runInNewContext(readFileSync(new URL("assets/request-flow.js",root),"utf8"),{module:client,BUSINESS_CONFIG:current});

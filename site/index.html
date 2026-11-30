@@ -26,19 +26,19 @@
 <link rel="stylesheet" href="/assets/site.css?v=44">
 <link rel="stylesheet" href="/assets/brand-wordmark-v2.css">
 <link rel="stylesheet" href="/assets/booking.css?v=care-48">
-<link rel="stylesheet" href="/assets/planet-experience.css?v=39">
+<link rel="stylesheet" href="/assets/planet-experience.css?v=stationary-car-1">
 <link rel="stylesheet" href="/assets/bubble-motion.css?v=32">
 <link rel="stylesheet" href="/assets/pricing-emphasis.css">
 <link rel="preload" href="assets/fonts/roboto-black-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script src="/assets/site-shell.js?v=32" defer></script>
 <script src="/assets/site-events.js?v=25" defer></script>
 <script src="/assets/site.js?v=wk1" defer></script>
-<script src="/assets/request-flow.js?v=care-48" defer></script>
+<script src="/assets/request-flow.js?v=bundle-53" defer></script>
 <script src="/assets/owner-showcase.js?v=short-captions-1" defer></script>
 <script src="/assets/review-rotator.js?v=29" defer></script>
 <script src="/assets/monthly-offers.js?v=wk1" defer></script>
 <script src="/assets/bubble-motion.js?v=32" defer></script>
-<script src="/assets/planet-orbit.js?v=48" defer></script>
+<script src="/assets/planet-orbit.js?v=stationary-car-1" defer></script>
 <link rel="stylesheet" href="/assets/planet-links.css?v=48">
 <link rel="stylesheet" href="/assets/visit-status.css?v=48">
 <script src="/assets/planet-links.js?v=48" defer></script>
@@ -66,7 +66,7 @@
       <div class="journey-actions"><a class="button" id="planet-stop-action" href="#services">See prices</a></div>
       <div class="journey-visit"><a href="https://www.google.com/maps/dir/?api=1&amp;destination=731+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener">731 Addison Rd · Directions</a><span>[[hours]]</span></div>
     </div>
-    <div class="planet-stage" id="planet-stage" role="group" aria-label="An illustrated blue car travels around Bubble Lane: road dirt, tunnel wash, staffed vacuuming and hands-on detailing.">
+    <div class="planet-stage" id="planet-stage" role="group" aria-label="Bubble Lane wash journey. The tunnel, vacuum station and detail bays rotate behind the illustrated car.">
       <svg class="planet-fallback journey-fallback" viewBox="0 0 800 800" focusable="false">
 <defs>
  <radialGradient id="journey-ocean" cx="28%" cy="20%" r="83%"><stop stop-color="#c8f8ff"/><stop offset=".25" stop-color="#59d8fb"/><stop offset=".64" stop-color="#139fe4"/><stop offset="1" stop-color="#086ac1"/></radialGradient>
@@ -166,7 +166,20 @@
 <!-- Stationary lighting makes the rotating landscape feel like a solid globe. -->
 <circle cx="400" cy="400" r="233" fill="url(#journey-sphere-shade)" pointer-events="none"/>
 <path d="M242 288Q310 204 411 214" fill="none" stroke="#e7ffff" stroke-opacity=".25" stroke-width="13" stroke-linecap="round"/>
-<g id="journey-orbit-car"><g id="planet-fallback-car" transform="translate(400 147)">
+<g id="journey-orbit-car"><g id="planet-fallback-vacuum" class="planet-treatment-visual">
+ <rect x="505" y="121" width="29" height="39" rx="8" fill="#e8fbff" stroke="#128cc6" stroke-width="2"/><rect x="509" y="125" width="21" height="9" rx="3" fill="#0a84ff"/><circle cx="512" cy="162" r="4" fill="#144b6b"/><circle cx="528" cy="162" r="4" fill="#144b6b"/>
+ <path class="planet-vacuum-hose" d="M514 122C510 94 479 99 463 121S430 138 417 120" fill="none" stroke="#143a52" stroke-width="6" stroke-linecap="round"/>
+ <path class="planet-vacuum-flow" d="M514 122C510 94 479 99 463 121S430 138 417 120" fill="none" stroke="#78e8ff" stroke-width="2" stroke-dasharray="3 11"/>
+ <g class="planet-vacuum-worker"><path d="m480 139-3 23m9-23 5 23" stroke="#0c3350" stroke-width="7" stroke-linecap="round"/><path d="M482 113V139" stroke="#0a84ff" stroke-width="18" stroke-linecap="round"/><circle cx="482" cy="100" r="9" fill="#d7a17a"/><path d="M474 96q8-11 17 0" fill="#081536"/><path d="M476 96h15" stroke="#E8F5FF" stroke-width="2.4"/>
+ <path class="planet-vacuum-arm" d="m477 119-20 7-17-8" fill="none" stroke="#d7a17a" stroke-width="7" stroke-linecap="round"/><path class="planet-vacuum-nozzle" d="m440 118-23 3" stroke="#092c43" stroke-width="7" stroke-linecap="round"/></g>
+ <g class="planet-vacuum-dust" fill="#ba9461"><circle cx="405" cy="125" r="2.7"/><circle cx="397" cy="136" r="2"/><circle cx="415" cy="136" r="2.2"/></g>
+</g>
+<g id="planet-fallback-handwash" class="planet-treatment-visual journey-detail-attendant">
+ <path d="m317 139-5 23m12-23 4 23" stroke="#0c3350" stroke-width="7" stroke-linecap="round"/><path d="M320 113V139" stroke="#0a84ff" stroke-width="18" stroke-linecap="round"/><path d="M313 112h14M317 115v14" stroke="#e8fcff" stroke-width="2.5"/><circle cx="320" cy="100" r="9" fill="#ad734f"/><path d="M312 96q8-11 17 0" fill="#081536"/><path d="M314 96h16" stroke="#E8F5FF" stroke-width="2.4"/>
+ <g class="planet-detail-arm"><path d="m327 119 18 7 19-6" fill="none" stroke="#ad734f" stroke-width="7" stroke-linecap="round"/><rect x="354" y="112" width="24" height="12" rx="4" fill="#d8f7df" stroke="#fff" stroke-width="1.5" transform="rotate(-7 365 118)"/><path d="M359 115h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>
+ <rect x="283" y="142" width="25" height="23" rx="4" fill="#bcf1ff" stroke="#269ac8" stroke-width="2"/><path d="M287 142v-5a8 8 0 0 1 16 0v5" fill="none" stroke="#269ac8" stroke-width="2"/><path d="M287 155h17" stroke="#fff" stroke-width="2"/><g fill="#efffff" stroke="#a7e8f5" stroke-width="1"><circle cx="288" cy="142" r="4"/><circle cx="295" cy="139" r="5"/><circle cx="303" cy="142" r="4"/></g>
+</g>
+<g id="planet-fallback-car" transform="translate(400 147)">
  <ellipse cy="13" rx="71" ry="8" fill="#052a45" opacity=".28"/>
  <path d="M-71-9-63-23-33-28Q-8-53 21-44L48-28 67-22 78-9 72 2H-66Z" fill="url(#journey-car-paint)" stroke="#075ba6" stroke-width="2"/>
  <path d="M-27-29Q-7-47 19-40L41-28Z" fill="url(#journey-glass)" stroke="#c0f5ff" stroke-width="2"/>
@@ -191,19 +204,6 @@
  <g class="planet-svg-bubble" style="--float-delay:-1s;--float-duration:9s"><circle cx="316" cy="132" r="11"/><circle cx="285" cy="113" r="17"/><path d="M275 108q3-7 9-7M310 128q2-4 5-4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>
  <g class="planet-svg-bubble" style="--float-delay:-4s;--float-duration:11s"><circle cx="257" cy="87" r="10"/><circle cx="305" cy="83" r="6"/><circle cx="235" cy="119" r="5"/></g>
  <path d="m321 91 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#fff" stroke="none"/><path d="m268 139 1.5 4.5 4.5 1.5-4.5 1.5-1.5 4.5-1.5-4.5-4.5-1.5 4.5-1.5Z" fill="#f7b8df" stroke="none"/>
-</g>
-<g id="planet-fallback-vacuum" class="planet-treatment-visual">
- <rect x="505" y="121" width="29" height="39" rx="8" fill="#e8fbff" stroke="#128cc6" stroke-width="2"/><rect x="509" y="125" width="21" height="9" rx="3" fill="#0a84ff"/><circle cx="512" cy="162" r="4" fill="#144b6b"/><circle cx="528" cy="162" r="4" fill="#144b6b"/>
- <path class="planet-vacuum-hose" d="M514 122C510 94 479 99 463 121S430 138 417 120" fill="none" stroke="#143a52" stroke-width="6" stroke-linecap="round"/>
- <path class="planet-vacuum-flow" d="M514 122C510 94 479 99 463 121S430 138 417 120" fill="none" stroke="#78e8ff" stroke-width="2" stroke-dasharray="3 11"/>
- <g class="planet-vacuum-worker"><path d="m480 139-3 23m9-23 5 23" stroke="#0c3350" stroke-width="7" stroke-linecap="round"/><path d="M482 113V139" stroke="#0a84ff" stroke-width="18" stroke-linecap="round"/><circle cx="482" cy="100" r="9" fill="#d7a17a"/><path d="M474 96q8-11 17 0" fill="#081536"/><path d="M476 96h15" stroke="#E8F5FF" stroke-width="2.4"/>
- <path class="planet-vacuum-arm" d="m477 119-20 7-17-8" fill="none" stroke="#d7a17a" stroke-width="7" stroke-linecap="round"/><path class="planet-vacuum-nozzle" d="m440 118-23 3" stroke="#092c43" stroke-width="7" stroke-linecap="round"/></g>
- <g class="planet-vacuum-dust" fill="#ba9461"><circle cx="405" cy="125" r="2.7"/><circle cx="397" cy="136" r="2"/><circle cx="415" cy="136" r="2.2"/></g>
-</g>
-<g id="planet-fallback-handwash" class="planet-treatment-visual journey-detail-attendant">
- <path d="m317 139-5 23m12-23 4 23" stroke="#0c3350" stroke-width="7" stroke-linecap="round"/><path d="M320 113V139" stroke="#0a84ff" stroke-width="18" stroke-linecap="round"/><path d="M313 112h14M317 115v14" stroke="#e8fcff" stroke-width="2.5"/><circle cx="320" cy="100" r="9" fill="#ad734f"/><path d="M312 96q8-11 17 0" fill="#081536"/><path d="M314 96h16" stroke="#E8F5FF" stroke-width="2.4"/>
- <g class="planet-detail-arm"><path d="m327 119 18 7 19-6" fill="none" stroke="#ad734f" stroke-width="7" stroke-linecap="round"/><rect x="354" y="112" width="24" height="12" rx="4" fill="#d8f7df" stroke="#fff" stroke-width="1.5" transform="rotate(-7 365 118)"/><path d="M359 115h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>
- <rect x="283" y="142" width="25" height="23" rx="4" fill="#bcf1ff" stroke="#269ac8" stroke-width="2"/><path d="M287 142v-5a8 8 0 0 1 16 0v5" fill="none" stroke="#269ac8" stroke-width="2"/><path d="M287 155h17" stroke="#fff" stroke-width="2"/><g fill="#efffff" stroke="#a7e8f5" stroke-width="1"><circle cx="288" cy="142" r="4"/><circle cx="295" cy="139" r="5"/><circle cx="303" cy="142" r="4"/></g>
 </g>
 </g>
 <g class="planet-floating-bubbles" fill="url(#journey-bubble)" stroke="#b5f0ff" stroke-width="1.4">
@@ -316,10 +316,11 @@
       </div>
       </div><div class="membership-summary"><div class="membership-selection" aria-live="polite" aria-atomic="true"><h4 id="monthly-selected-name">Basic Exterior</h4><p id="monthly-benefits">Presoak, soft-cloth wash and power air dry. Up to one exterior wash per day.</p></div>
       <div class="membership-price" aria-live="polite" aria-atomic="true"><span>[[monthLabel]]</span><strong id="monthly-first-price">[[first:Basic Monthly]]</strong><p id="monthly-renewal-price"[[hide:BUBBLE20]]>Then <b class="price-figure">[[price:Basic Monthly]]</b>/month</p></div>
+      <p class="monthly-key-terms">One vehicle. Renews monthly after activation. [[passCancellation]]</p>
       <button type="button" class="button monthly-request" id="monthly-request" data-request="Basic Monthly" data-coupon="BUBBLE20" aria-label="Request Basic Exterior pass" aria-describedby="monthly-start-note">Request this pass</button>
       <p class="monthly-start-note" id="monthly-start-note">Request online. Activate and pay at the spa.</p>
 
-      </div></div><p class="monthly-key-terms">One vehicle per pass. Passes renew monthly after activation. For cancellation help, <a href="tel:+12243236938">call the spa</a> or visit during opening hours.</p>
+      </div></div>
       <!--pass-savings-->
       <!--gold-gift-banner-->
       <details class="monthly-plan-terms"><summary>Plan details &amp; offer terms</summary><p id="monthly-value-note">At 4 visits, save [[savings:Basic Monthly]] versus paying per wash.</p><small id="monthly-saving"[[hide:BUBBLE20]]>Save [[discount:Basic Monthly]] on your first month.</small>      <div class="membership-code-row"[[hide:BUBBLE20]]><button type="button" class="monthly-copy" id="copy-monthly-code">Copy BUBBLE20</button><span>New members · first month only</span></div>
@@ -377,7 +378,7 @@
 <div class="section-heading"><div><h2 id="specialty-heading">Specialty <em>services.</em></h2></div><p>Explore the service, then tell us about your vehicle.</p></div>
 <div class="specialty-grid">
 <a class="specialty-card" href="/headlight-restoration/"><h3>Headlight restoration</h3><p>Both lenses · from <strong class="price-figure">[[minimum:headlights]]</strong>. See before &amp; after.</p></a>
-<a class="specialty-card" href="/ceramic-coating/"[[hide:Spray-on Ceramic Finish]]><h3>Spray-on ceramic finish</h3><p>Wash add-on <strong class="price-figure">+[[price:Spray-on Ceramic Finish]]</strong>. Choose a wash first.</p></a>
+<a class="specialty-card" href="/ceramic-coating/"[[hide:Tunnel wash + spray-on ceramic finish]]><h3>Tunnel wash + spray-on ceramic finish</h3><p><strong class="price-figure">[[price:Tunnel wash + spray-on ceramic finish]]</strong> total.</p></a>
 <a class="specialty-card" href="/window-tint/"><h3>Window tint</h3><p>Standard film from <strong class="price-figure">[[price:Window Tint]]</strong>. Ceramic film is quoted for your vehicle.</p></a>
 <a class="specialty-card" href="/engine-wash/"[[hide:Engine Wash]]><h3>Engine-bay cleaning</h3><p>Wash add-on from <strong class="price-figure">[[price:Engine Wash]]</strong>. See the work and check suitability.</p></a>
 <a class="specialty-card" href="/auto-detailing/#hand-wash"[[hide:Hand Wash]]><h3>Exterior hand wash</h3><p>From <strong class="price-figure">[[price:Hand Wash]]</strong>. We confirm your price after checking vehicle size and condition.</p></a>
@@ -409,7 +410,7 @@
           <option value="Diamond">Diamond · from [[price:Diamond]]</option>
           <option value="Full Detail">Full Detail · from [[price:Full Detail]]</option>
           <option value="Hand Wash">Exterior hand wash · from [[price:Hand Wash]]</option>
-          <option value="Mini Headlight Polish">Mini Headlight Polish · [[price:Mini Headlight Polish]] for both</option>
+          <option value="Tunnel wash + spray-on ceramic finish">Tunnel wash + spray-on ceramic finish · [[price:Tunnel wash + spray-on ceramic finish]] total</option><option value="Mini Headlight Polish">Mini Headlight Polish · [[price:Mini Headlight Polish]] for both</option>
           <option value="Regular Headlight Restoration">Regular Headlight Restoration · [[price:Regular Headlight Restoration]] for both</option>
           <option value="Basic Monthly">Basic Monthly · [[price:Basic Monthly]]/month</option>
           <option value="Ultimate Monthly">Ultimate Monthly · [[price:Ultimate Monthly]]/month</option>
@@ -434,10 +435,6 @@
           <input id="request-vehicle" name="vehicle" required minlength="2" maxlength="100" placeholder="e.g. Honda CR-V" autocomplete="off">
         </label>
       </div>
-      <label id="request-ceramic-row" for="request-ceramic" hidden>
-        <input type="checkbox" id="request-ceramic" name="ceramic" value="1">
-        <span>Add spray-on ceramic finish <strong>+[[price:Spray-on Ceramic Finish]]</strong></span>
-      </label>
       <label id="request-engine-row" for="request-engine" hidden>
         <input type="checkbox" id="request-engine" name="engine" value="1">
         <span>Add engine-bay cleaning <strong>from [[price:Engine Wash]]</strong></span>

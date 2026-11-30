@@ -10,7 +10,7 @@ const groups:Record<string,string[]> = {
 const pages:Record<string,string[]> = {
   "express-wash":groups.express, "inside-out-car-wash":groups.inside,"memberships":groups.monthly,
   "auto-detailing":groups.detail,"headlight-restoration":groups.headlights,"engine-wash":["Engine Wash"],
-  "window-tint":["Window Tint"],"ceramic-coating":["Spray-on Ceramic Finish"],
+  "window-tint":["Window Tint"],"ceramic-coating":["Tunnel wash + spray-on ceramic finish"],
   "dealers":["Dealer / fleet care"]
 };
 const dayNames=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
@@ -42,6 +42,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
     switch(op) {
       case "hours": return rows.map(([d,t])=>d+" "+t).join(" · ");
       case "hoursList": return rows.map(([d,t])=>"<div><span>"+d+"</span><strong>"+t+"</strong></div>").join("");
+      case "passCancellation": return 'For cancellation help, <a href="tel:+12243236938">call (224) 323-6938</a> or visit the spa during open hours. Confirm your cutoff before activation.';
       case "engineRisk": return engineNotice.text;
       case "engineVersion": return engineNotice.version;
       case "window": return timeWindow(c,"",key)||"Unavailable";
@@ -77,7 +78,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
         if(c.holidays.length)node.specialOpeningHoursSpecification=c.holidays.map(day=>({"@type":"OpeningHoursSpecification",validFrom:day,validThrough:day,opens:"00:00",closes:"00:00"}));
       }
       const names=node["@type"]==="AutoWash"?Object.keys(c.services):node["@type"]==="Service"?pages[slug]||[]:[];
-      const offers=names.filter(name=>c.services[name]?.enabled&&c.services[name].price!==null).map(name=>({"@type":"Offer",price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD",itemOffered:{"@type":"Service",name,...(name==="Spray-on Ceramic Finish"?{description:"Add-on with a wash. The wash is priced separately."}:name==="Engine Wash"?{description:"Engine-bay cleaning add-on starting price. Vehicle inspection and approval of the final price are required."}:name==="Hand Wash"?{description:"Exterior hand wash starting price. Staff confirms the price for the vehicle’s size and condition before work."}:name==="Window Tint"?{description:"Starting price. Final quote depends on vehicle and film."}:{})}}));
+      const offers=names.filter(name=>c.services[name]?.enabled&&c.services[name].price!==null).map(name=>({"@type":"Offer",price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD",itemOffered:{"@type":"Service",name,...(name==="Tunnel wash + spray-on ceramic finish"?{description:"Total includes the tunnel wash and spray-on ceramic finish."}:name==="Engine Wash"?{description:"Engine-bay cleaning add-on starting price. Vehicle inspection and approval of the final price are required."}:name==="Hand Wash"?{description:"Exterior hand wash starting price. Staff confirms the price for the vehicle’s size and condition before work."}:name==="Window Tint"?{description:"Starting price. Final quote depends on vehicle and film."}:{})}}));
       if(node["@type"]==="AutoWash")node.hasOfferCatalog={"@type":"OfferCatalog",name:"Wash and detailing menu",itemListElement:offers};
       else if(offers.length)node.offers=offers;
     }

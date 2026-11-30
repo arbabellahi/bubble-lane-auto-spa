@@ -74,7 +74,14 @@
 .journey-experience:not(.webgl-preview) { height: auto; min-height: 0; }
 .journey-experience:not(.webgl-preview) .journey-stage { position: relative; }
 @media (min-width:761px) and (min-height:621px) {
-  .journey-experience:not(.webgl-preview) .journey-stage { height: clamp(620px, 86svh, 920px); }
+  .journey-experience:not(.webgl-preview) .journey-stage {
+    height: auto;
+    min-height: clamp(620px, 86svh, 920px);
+    max-height: none;
+    grid-template-rows: minmax(min-content, 1fr) auto;
+    row-gap: 12px;
+  }
+  .journey-experience:not(.webgl-preview) .journey-controls { grid-row: 2; margin-block: 0; }
 }
 @media (max-width:760px) and (orientation:portrait) {
   .journey-experience:not(.webgl-preview) .journey-stage {

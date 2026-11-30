@@ -56,15 +56,20 @@ export function validateConfig(input:unknown):BusinessConfig {
 // Upgrade old saved menus on read. The next owner edit saves the current service list.
 export function upgradeServices(config:BusinessConfig):BusinessConfig {
   const services={...config.services};
-  const ceramic=services["Ceramic Coating"];
-  if (config.menuVersion!==initialBusiness.menuVersion) {
-    for(const name of ["Hand Wash","Engine Wash"]) services[name]={...initialBusiness.services[name],enabled:services[name]?.enabled ?? true};
+  const legacyCoating = services["Ceramic Coating"];
+  if ((config.menuVersion ?? 0) < 2) {
+    for (const key of ["Hand Wash", "Engine Wash"]) {
+      services[key] = {...initialBusiness.services[key], enabled: services[key]?.enabled ?? true};
+    }
   }
-  if (!ceramic && !services["Remote Starter"] && !services["Paint Protection Film"]) return {...config,services,menuVersion:initialBusiness.menuVersion};
-  if (!services["Spray-on Ceramic Finish"]) {
-    services["Spray-on Ceramic Finish"]={...initialBusiness.services["Spray-on Ceramic Finish"],enabled:ceramic?.enabled ?? true};
-    services["Window Tint"]={...initialBusiness.services["Window Tint"],enabled:services["Window Tint"]?.enabled ?? true};
+  const bundle = "Tunnel wash + spray-on ceramic finish";
+  if (!services[bundle]) {
+    services[bundle] = {...initialBusiness.services[bundle], enabled: services["Spray-on Ceramic Finish"]?.enabled ?? legacyCoating?.enabled ?? true};
   }
+  if (legacyCoating && !services["Spray-on Ceramic Finish"]) {
+    services["Window Tint"] = {...initialBusiness.services["Window Tint"], enabled: services["Window Tint"]?.enabled ?? true};
+  }
+  delete services["Spray-on Ceramic Finish"];
   delete services["Ceramic Coating"];
   delete services["Remote Starter"];
   delete services["Paint Protection Film"];

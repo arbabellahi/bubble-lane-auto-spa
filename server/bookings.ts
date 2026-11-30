@@ -5,6 +5,7 @@ import {giftCatalog,GOLD_GIFT} from "./gold-gift.ts";
 import { initialBusiness, readBusiness, hoursForDate, timeWindow, type BusinessConfig } from "./business.ts";
 
 function kindFor(service:string) {
+  if (service === "Tunnel wash + spray-on ceramic finish") return "bundle";
   if (service.endsWith(" Monthly")) return "monthly";
   if (service.endsWith(" Express")) return "express";
   if (["Silver","Gold","Diamond"].includes(service)) return "full";
@@ -53,16 +54,13 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
   const selectedWindow=timeWindow(config,date,window);
   if(!selectedWindow) throw new ApiError(400,"Choose a time during opening hours.");
   const definition = {...config.services[service],kind:kindFor(service),plan: /^(Basic|Ultimate) Monthly$/.test(service) ? "exterior" : service.endsWith(" Monthly") ? "inside-out" : null};
-  if (data.ceramic_addon !== undefined && typeof data.ceramic_addon !== "boolean") throw new ApiError(400,"Choose a valid wash add-on.");
-  const addon = config.services["Spray-on Ceramic Finish"];
-  const hasCeramic = data.ceramic_addon === true;
-  if (hasCeramic && (!["full","express","detail","quote"].includes(definition.kind) || !addon?.enabled || addon.price === null)) {
-    throw new ApiError(400,"Choose an available wash for the spray-on ceramic finish.");
+  if (data.ceramic_addon !== undefined && data.ceramic_addon !== false) {
+    throw new ApiError(400, "The ceramic offer has changed. Refresh and select the tunnel wash + spray-on ceramic finish bundle.");
   }
   if (data.engine_addon !== undefined && typeof data.engine_addon !== "boolean") throw new ApiError(400,"Choose a valid engine-bay add-on.");
   const hasEngine = data.engine_addon === true;
   const engine = config.services["Engine Wash"];
-  if (hasEngine && (!["full","express","detail","quote"].includes(definition.kind) || !engine?.enabled || engine.price===null)) {
+  if (hasEngine && (!["full","express","detail","quote","bundle"].includes(definition.kind) || !engine?.enabled || engine.price===null)) {
     throw new ApiError(400,"Choose an available wash for engine-bay cleaning.");
   }
   if (hasEngine && data.engine_notice !== engineNotice.version) throw new ApiError(400,"Read and acknowledge the engine-bay notice before sending this request.");
@@ -74,6 +72,7 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
     ? definition.kind === "quote" ? "Quote needed" : service === "Monthly passes" ? "Choose a monthly plan" :
       service === "Dealer / fleet care" ? "Business care inquiry" : definition.kind === "help" ? "We’ll help you choose" : "Appointment care inquiry"
     : (startingPrice ? "From " : "") + money(price) + (definition.kind === "monthly" ? "/month" : "");
+  if (definition.kind === "bundle") menuEstimate += " total";
   let washAmount = price;
   if(service===GOLD_GIFT) menuEstimate="Gift inquiry · price confirmed by the spa";
   let notes = textField(data, "notes", 2000);
@@ -132,12 +131,11 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
     offerNote += " Offers cannot be combined. Google reviews and photos are optional and are never required for a discount.";
     notes = notes ? notes + "\n\n" + offerNote : offerNote;
   }
-  if (hasCeramic || hasEngine) {
-    const extra = (hasCeramic ? addon.price! : 0) + (hasEngine ? engine.price! : 0);
+  if (hasEngine) {
+    const extra = engine.price!;
     const wash = washAmount === null ? "Wash by quote" : (startingPrice ? "Wash from " : "Wash ") + money(washAmount);
     const breakdown = wash + (coupon ? " with " + coupon : "") +
-      (hasCeramic ? " + " + money(addon.price!) + " spray-on ceramic finish" : "") +
-      (hasEngine ? " + engine-bay cleaning from " + money(engine.price!) : "");
+      " + engine-bay cleaning from " + money(engine.price!);
     menuEstimate = washAmount === null ? breakdown : (startingPrice || hasEngine ? "From " : "") + money(washAmount + extra) + " (" + breakdown + ")";
     notes = [notes, "Requested add-on: " + breakdown + ".",hasEngine ? "Engine-bay notice acknowledged ("+engineNotice.version+"). Inspect vehicle and obtain final approval before work." : ""].filter(Boolean).join("\n\n");
   }

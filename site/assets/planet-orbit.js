@@ -1,4 +1,4 @@
-// The illustrated road moves under the wheels while the car circles the globe.
+// The stations rotate under a fixed camera and car at the top of the road.
 (() => {
   'use strict';
   const hero = document.querySelector('#planet-experience');
@@ -46,13 +46,9 @@
       previousValues.set(name, rounded);
     }
   }
-  function rotate(element, degrees) {
-    element.setAttribute('transform', 'rotate(' + degrees.toFixed(3) + ' 400 400)');
-  }
   function paint() {
     const position = angle % 360;
-    rotate(world, startAngle - angle * 0.25);
-    rotate(car, angle * 0.75);
+    world.setAttribute('transform', 'rotate(' + (startAngle - position).toFixed(3) + ' 400 400)');
     const spin = (angle * 247 / 9) % 360;
     for (const wheel of wheels) {
       wheel.element.setAttribute('transform', wheel.base + ' rotate(' + spin.toFixed(2) + ')');
