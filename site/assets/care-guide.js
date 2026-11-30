@@ -33,9 +33,9 @@
       mats: rubberMats,
       seats: 'Leather or vinyl seat wipe-down. Shampoo, extraction and stain treatment are separate detailing services.'
     },
-    basic: { exterior: 'Presoak, soft-cloth tunnel wash and power air dry.' },
+    basic: { exterior: 'Exterior scrub, soft-cloth tunnel wash, exterior window cleaning and power air dry.' },
     ultimate: {
-      exterior: 'Basic Express care, plus an underbody wash and triple foam. Ask the booth team about hand finishing before purchase.',
+      exterior: 'Includes the Basic Express scrub and exterior windows, plus underbody wash, triple foam and a hand towel dry.',
       wheels: 'Wheel cleaning is included.'
     },
     hand: { exterior: 'Our team washes the exterior by hand. You approve the final price after we review the size and condition of your vehicle.' }

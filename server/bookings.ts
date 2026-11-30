@@ -5,7 +5,7 @@ import {giftCatalog,GOLD_GIFT} from "./gold-gift.ts";
 import { initialBusiness, readBusiness, hoursForDate, timeWindow, type BusinessConfig } from "./business.ts";
 
 function kindFor(service:string) {
-  if (service === "Tunnel wash + spray-on ceramic finish") return "bundle";
+  if (service === "Tunnel wash + spray-on ceramic finish" || service === "Hand wash + spray-on ceramic finish") return "bundle";
   if (service.endsWith(" Monthly")) return "monthly";
   if (service.endsWith(" Express")) return "express";
   if (["Silver","Gold","Diamond"].includes(service)) return "full";
@@ -55,7 +55,7 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
   if(!selectedWindow) throw new ApiError(400,"Choose a time during opening hours.");
   const definition = {...config.services[service],kind:kindFor(service),plan: /^(Basic|Ultimate) Monthly$/.test(service) ? "exterior" : service.endsWith(" Monthly") ? "inside-out" : null};
   if (data.ceramic_addon !== undefined && data.ceramic_addon !== false) {
-    throw new ApiError(400, "The ceramic offer has changed. Refresh and select the tunnel wash + spray-on ceramic finish bundle.");
+    throw new ApiError(400, "The ceramic offer has changed. Refresh and choose a wash and spray-on ceramic bundle.");
   }
   if (data.engine_addon !== undefined && typeof data.engine_addon !== "boolean") throw new ApiError(400,"Choose a valid engine-bay add-on.");
   const hasEngine = data.engine_addon === true;

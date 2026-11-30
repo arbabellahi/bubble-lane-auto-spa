@@ -71,3 +71,22 @@ test("an owner change reaches first HTML, schema, net offer amounts and the requ
   assert.equal(client.exports.validatePreferredDate("2026-12-01","2026-11-30"),"");
   assert.match(client.exports.validatePreferredDate("2026-12-25","2026-11-30"),/closed/);
 });
+
+test("hand ceramic bundle reaches existing menus, public prices, booking links and schema",()=>{
+  const key="Hand wash + spray-on ceramic finish";
+  const saved=structuredClone(config);
+  delete saved.services[key];
+  saved.menuVersion=3;
+  const current=upgradeServices(saved);
+  assert.deepEqual(current.services[key],{price:6900,enabled:true});
+  current.services[key].price=7100;
+  assert.equal(upgradeServices(current).services[key].price,7100);
+  const home=render("index.html",current);
+  assert.ok(home.includes('<option value="'+key+'">'+key+' · $71.00 total</option>'));
+  const detail=render("ceramic-coating/index.html",current);
+  assert.ok(detail.includes('href="/?service='+encodeURIComponent(key)+'#request"'));
+  assert.ok(schema(detail)["@graph"][0].offers.some(o=>o.itemOffered.name===key && o.price==="71.00"));
+  current.services[key].enabled=false;
+  assert.ok(!render("index.html",current).includes('<option value="'+key+'">'));
+  assert.ok(!render("ceramic-coating/index.html",current).includes('href="/?service='+encodeURIComponent(key)+'#request"'));
+});

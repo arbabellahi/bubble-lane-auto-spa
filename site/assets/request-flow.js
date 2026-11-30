@@ -9,7 +9,8 @@
     'Regular Headlight Restoration': { kind: 'headlights', scope: 'Exterior sanding and polishing for heavier haze. No UV coating is included.' },
     'Basic Monthly': { kind: 'monthly', category: 'exterior' }, 'Ultimate Monthly': { kind: 'monthly', category: 'exterior' },
     'Silver Monthly': { kind: 'monthly', category: 'inside-out' }, 'Gold Monthly': { kind: 'monthly', category: 'inside-out' }, 'Diamond Monthly': { kind: 'monthly', category: 'inside-out' },
-    'Tunnel wash + spray-on ceramic finish': { kind: 'bundle' },
+    'Tunnel wash + spray-on ceramic finish': { kind: 'bundle', wash: 'Tunnel wash' },
+    'Hand wash + spray-on ceramic finish': { kind: 'bundle', wash: 'Hand wash' },
     'Window Tint': { kind: 'inquiry' },
     'Monthly passes': { kind: 'inquiry' }, 'Dealer / fleet care': { kind: 'inquiry' }, 'Not sure yet': { kind: 'help' }
   };
@@ -69,12 +70,14 @@
       scope = 'Maintenance cleaning. Additional care is priced and approved before work begins.';
     } else if (data.kind === 'express') {
       qualifier = 'Exterior wash · per visit'; summary = 'Menu price: ' + money(amount) + ' per visit';
-      scope = 'Exterior service. Inside & out care is a separate package.';
+      scope = name === 'Ultimate Express'
+        ? 'Basic Express plus underbody wash, triple foam, wheel cleaning and a hand towel dry.'
+        : 'Exterior scrub, tunnel wash, exterior window cleaning and power air dry.';
     } else if (data.kind === 'bundle') {
-      qualifier = 'Tunnel wash and spray finish included';
+      qualifier = data.wash + ' and spray finish included';
       display += ' total';
       summary = name + ' · ' + display;
-      scope = 'Exterior tunnel wash followed by a spray-on ceramic finish.';
+      scope = 'Includes one exterior ' + data.wash.toLowerCase() + ' followed by a spray-on ceramic finish.';
     } else if (data.kind === 'headlights') {
       qualifier = 'Both front headlights';
       summary = name + ': ' + money(amount) + ' for the pair';
@@ -89,7 +92,9 @@
       summary = discount ? name + ': ' + display + ' with BUBBLE20; then ' + (isStartingPrice ? 'from ' : '') + money(regularAmount) + '/month.' : name + ': ' + display + '.';
       planAllowance = data.category === 'inside-out' ? '4 inside & out visits per billing month · max 1 per day · no rollover' : 'Unlimited exterior washes · max 1 per day';
       planTerms = planAllowance + '. One vehicle. Renews monthly after activation until canceled.';
-      scope = planTerms + ' ' + (sizeQualification ? sizeQualification + ' ' : '') + 'Eligibility, activation and payment are confirmed at the spa. This request does not activate a membership.';
+      var exteriorBenefit = name === 'Ultimate Monthly' ? 'Basic Exterior plus underbody wash, triple foam, wheel cleaning and a hand towel dry. ' :
+        name === 'Basic Monthly' ? 'Exterior scrub, tunnel wash, exterior window cleaning and power air dry. ' : '';
+      scope = exteriorBenefit + planTerms + ' ' + (catalog.passCancellation || '') + ' ' + (sizeQualification ? sizeQualification + ' ' : '') + 'Eligibility, activation and payment are confirmed at the spa. This request does not activate a membership.';
     } else if (data.kind === 'gift') {
       display = 'Gift inquiry';
       qualifier = 'One month of Gold';

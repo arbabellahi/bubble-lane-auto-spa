@@ -13,6 +13,10 @@ export type BusinessConfig = {
 // Initial values are the menu and schedule already published when this dashboard launched.
 // After the first save, reads use the most recent audited revision.
 export const initialBusiness:BusinessConfig = defaults;
+export const passCancellation = {
+  method: "To cancel, call (224) 323-6938 or visit the spa in person during open hours.",
+  cutoff: "Ask for the cancellation deadline before activation."
+};
 export const packageNames = ["Basic Express","Ultimate Express","Silver","Gold","Diamond","Full Detail","Hand Wash","Dealer Mini","Dealer Full"];
 export function isDay(value:unknown):value is string {
   if(typeof value!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -65,6 +69,10 @@ export function upgradeServices(config:BusinessConfig):BusinessConfig {
   const bundle = "Tunnel wash + spray-on ceramic finish";
   if (!services[bundle]) {
     services[bundle] = {...initialBusiness.services[bundle], enabled: services["Spray-on Ceramic Finish"]?.enabled ?? legacyCoating?.enabled ?? true};
+  }
+  const handBundle = "Hand wash + spray-on ceramic finish";
+  if (!services[handBundle]) {
+    services[handBundle] = {...initialBusiness.services[handBundle], enabled: services[bundle].enabled && services["Hand Wash"].enabled};
   }
   if (legacyCoating && !services["Spray-on Ceramic Finish"]) {
     services["Window Tint"] = {...initialBusiness.services["Window Tint"], enabled: services["Window Tint"]?.enabled ?? true};

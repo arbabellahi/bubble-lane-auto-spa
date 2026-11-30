@@ -28,8 +28,8 @@
     silver: { name: 'Silver', category: 'full', number: '01', tagline: 'THE EVERYDAY REFRESH', description: 'Exterior wash, vacuum, glass and dash care.', includes: ['Ultimate exterior wash + hand-applied tire shine', 'Maintenance vacuum', 'Inside glass + dash wipe', 'Hand towel dry + door jambs'], care: ['exterior','wheels','interior'], visual: 'Your everyday refresh.' },
     gold: { name: 'Gold', category: 'full', number: '02', tagline: 'A LITTLE EXTRA GLOW', description: 'Inside & out, a deep vacuum and rubber-mat care.', includes: ['Ultimate exterior wash + hand-applied tire shine', 'Interior glass, dash wipe + door jambs', 'Deep vacuum + air blow-out', 'Vents, console, cup holders + panels', 'Rubber floor-mat wash'], care: ['exterior','wheels','interior','mats'], visual: 'That fresh-car feeling.' },
     diamond: { name: 'Diamond', category: 'full', number: '03', tagline: 'THE UPGRADED REFRESH', description: 'Gold care, seat wipe-down and surface protectant.', includes: ['Everything in Gold', 'Leather / vinyl seat wipe-down', 'Protectant on compatible surfaces'], care: ['exterior','wheels','interior','mats','seats'], visual: 'A little extra attention.' },
-    basic: { name: 'Basic Express', category: 'express', number: '01', tagline: 'THE QUICK CLEAN', description: 'Exterior tunnel wash and power air dry.', includes: ['Presoak + soft-cloth tunnel wash', 'Power air dry'], care: ['exterior'], visual: 'Fresh for the road ahead.' },
-    ultimate: { name: 'Ultimate Express', category: 'express', number: '02', tagline: 'THE EXTRA SHINE', description: 'Underbody wash, triple foam and wheel cleaning.', includes: ['Everything in Basic Express', 'Underbody wash, triple foam + wheel cleaning', 'Confirm hand-finishing steps at the booth'], care: ['exterior','wheels'], visual: 'Bring on the glow.' },
+    basic: { name: 'Basic Express', category: 'express', number: '01', tagline: 'THE QUICK CLEAN', description: 'Exterior scrub, soft-cloth tunnel wash, exterior window cleaning and power air dry.', includes: ['Presoak, exterior scrub + soft-cloth tunnel wash', 'Exterior window cleaning + power air dry'], care: ['exterior'], visual: 'Fresh for the road ahead.' },
+    ultimate: { name: 'Ultimate Express', category: 'express', number: '02', tagline: 'THE EXTRA SHINE', description: 'Underbody wash, triple foam and wheel cleaning.', includes: ['Everything in Basic Express', 'Underbody wash, triple foam + wheel cleaning', 'Hand towel dry'], care: ['exterior','wheels'], visual: 'Bring on the glow.' },
     detail: { name: 'Full Detail', from: true, category: 'detail', number: '01', tagline: 'THE FULL SPA TREATMENT', description: 'Personalized care. Scope and final price agreed with you.', includes: ['By appointment', 'Tell us your vehicle, condition and goals', 'Scope and final price agreed before work'], care: [], visual: 'Your car. Its own treatment.' },
     hand: { name: 'Hand Wash', category: 'detail', number: '02', tagline: 'THE HANDS-ON OPTION', description: 'Our team washes the exterior by hand. Your vehicle’s size and condition determine the final price.', includes: ['Exterior hand wash', 'Scope and final price approved before work'], care: ['exterior'], visual: 'A hands-on kind of clean.' }
   };
@@ -51,8 +51,8 @@
     silver: 'Ultimate wash · maintenance vacuum · glass & dash',
     gold: 'Silver + deep vacuum, air blow-out & rubber mats',
     diamond: 'Gold + leather/vinyl seat wipe & protectant',
-    basic: 'Exterior tunnel wash · power air dry',
-    ultimate: 'Basic + underbody, triple foam & wheel cleaning',
+    basic: 'Exterior scrub · tunnel wash · exterior windows',
+    ultimate: 'Basic + underbody, foam, wheel cleaning & hand towel dry',
     detail: 'By appointment · agreed scope for your vehicle',
     hand: 'Exterior wash by hand'
   };

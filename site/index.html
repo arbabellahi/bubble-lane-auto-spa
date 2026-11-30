@@ -32,11 +32,11 @@
 <link rel="preload" href="assets/fonts/roboto-black-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script src="/assets/site-shell.js?v=32" defer></script>
 <script src="/assets/site-events.js?v=25" defer></script>
-<script src="/assets/site.js?v=wk1" defer></script>
-<script src="/assets/request-flow.js?v=bundle-53" defer></script>
+<script src="/assets/site.js?v=express-terms" defer></script>
+<script src="/assets/request-flow.js?v=ceramic-69" defer></script>
 <script src="/assets/owner-showcase.js?v=short-captions-1" defer></script>
 <script src="/assets/review-rotator.js?v=29" defer></script>
-<script src="/assets/monthly-offers.js?v=wk1" defer></script>
+<script src="/assets/monthly-offers.js?v=express-terms" defer></script>
 <script src="/assets/bubble-motion.js?v=32" defer></script>
 <script src="/assets/planet-orbit.js?v=stationary-car-1" defer></script>
 <link rel="stylesheet" href="/assets/planet-links.css?v=48">
@@ -314,7 +314,7 @@
         <button type="button" data-monthly-plan="Gold Monthly"[[hide:Gold Monthly]] aria-pressed="false"><span>Gold</span><b>[[price:Gold Monthly]]<small>/month</small></b></button>
         <button type="button" data-monthly-plan="Diamond Monthly"[[hide:Diamond Monthly]] aria-pressed="false"><span>Diamond</span><b>[[price:Diamond Monthly]]<small>/month</small></b></button>
       </div>
-      </div><div class="membership-summary"><div class="membership-selection" aria-live="polite" aria-atomic="true"><h4 id="monthly-selected-name">Basic Exterior</h4><p id="monthly-benefits">Presoak, soft-cloth wash and power air dry. Up to one exterior wash per day.</p></div>
+      </div><div class="membership-summary"><div class="membership-selection" aria-live="polite" aria-atomic="true"><h4 id="monthly-selected-name">Basic Exterior</h4><p id="monthly-benefits">Exterior scrub, soft-cloth tunnel wash, exterior window cleaning and power air dry. Up to one exterior wash per day.</p></div>
       <div class="membership-price" aria-live="polite" aria-atomic="true"><span>[[monthLabel]]</span><strong id="monthly-first-price">[[first:Basic Monthly]]</strong><p id="monthly-renewal-price"[[hide:BUBBLE20]]>Then <b class="price-figure">[[price:Basic Monthly]]</b>/month</p></div>
       <p class="monthly-key-terms">One vehicle. Renews monthly after activation. [[passCancellation]]</p>
       <button type="button" class="button monthly-request" id="monthly-request" data-request="Basic Monthly" data-coupon="BUBBLE20" aria-label="Request Basic Exterior pass" aria-describedby="monthly-start-note">Request this pass</button>
@@ -378,7 +378,8 @@
 <div class="section-heading"><div><h2 id="specialty-heading">Specialty <em>services.</em></h2></div><p>Explore the service, then tell us about your vehicle.</p></div>
 <div class="specialty-grid">
 <a class="specialty-card" href="/headlight-restoration/"><h3>Headlight restoration</h3><p>Both lenses · from <strong class="price-figure">[[minimum:headlights]]</strong>. See before &amp; after.</p></a>
-<a class="specialty-card" href="/ceramic-coating/"[[hide:Tunnel wash + spray-on ceramic finish]]><h3>Tunnel wash + spray-on ceramic finish</h3><p><strong class="price-figure">[[price:Tunnel wash + spray-on ceramic finish]]</strong> total.</p></a>
+<a class="specialty-card" href="/ceramic-coating/#wash-bundles"[[hide:Tunnel wash + spray-on ceramic finish]]><h3>Tunnel wash + spray-on ceramic finish</h3><p><strong class="price-figure">[[price:Tunnel wash + spray-on ceramic finish]]</strong> total.</p></a>
+<a class="specialty-card" href="/ceramic-coating/#wash-bundles"[[hide:Hand wash + spray-on ceramic finish]]><h3>Hand wash + spray-on ceramic finish</h3><p><strong class="price-figure">[[price:Hand wash + spray-on ceramic finish]]</strong> total.</p></a>
 <a class="specialty-card" href="/window-tint/"><h3>Window tint</h3><p>Standard film from <strong class="price-figure">[[price:Window Tint]]</strong>. Ceramic film is quoted for your vehicle.</p></a>
 <a class="specialty-card" href="/engine-wash/"[[hide:Engine Wash]]><h3>Engine-bay cleaning</h3><p>Wash add-on from <strong class="price-figure">[[price:Engine Wash]]</strong>. See the work and check suitability.</p></a>
 <a class="specialty-card" href="/auto-detailing/#hand-wash"[[hide:Hand Wash]]><h3>Exterior hand wash</h3><p>From <strong class="price-figure">[[price:Hand Wash]]</strong>. We confirm your price after checking vehicle size and condition.</p></a>
@@ -410,7 +411,8 @@
           <option value="Diamond">Diamond · from [[price:Diamond]]</option>
           <option value="Full Detail">Full Detail · from [[price:Full Detail]]</option>
           <option value="Hand Wash">Exterior hand wash · from [[price:Hand Wash]]</option>
-          <option value="Tunnel wash + spray-on ceramic finish">Tunnel wash + spray-on ceramic finish · [[price:Tunnel wash + spray-on ceramic finish]] total</option><option value="Mini Headlight Polish">Mini Headlight Polish · [[price:Mini Headlight Polish]] for both</option>
+          <option value="Tunnel wash + spray-on ceramic finish">Tunnel wash + spray-on ceramic finish · [[price:Tunnel wash + spray-on ceramic finish]] total</option>
+          <option value="Hand wash + spray-on ceramic finish">Hand wash + spray-on ceramic finish · [[price:Hand wash + spray-on ceramic finish]] total</option><option value="Mini Headlight Polish">Mini Headlight Polish · [[price:Mini Headlight Polish]] for both</option>
           <option value="Regular Headlight Restoration">Regular Headlight Restoration · [[price:Regular Headlight Restoration]] for both</option>
           <option value="Basic Monthly">Basic Monthly · [[price:Basic Monthly]]/month</option>
           <option value="Ultimate Monthly">Ultimate Monthly · [[price:Ultimate Monthly]]/month</option>

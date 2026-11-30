@@ -393,15 +393,18 @@ test('Hand Wash has a starting price while unpriced requests retain truthful inq
   }
 });
 
-test('tunnel ceramic bundle is a single total for every vehicle size', () => {
-  const service = 'Tunnel wash + spray-on ceramic finish';
-  for (const size of ['0','499','999']) {
-    const quote = getQuote(service,size,'');
-    assert.equal(quote.amount,3999);
-    assert.equal(quote.display,'$39.99 total');
-    assert.equal(validateBooking(booking({service,size}),'2026-11-25').menuEstimate,quote.display);
+test('both ceramic bundles include exactly one wash at every vehicle size', () => {
+  for (const [wash,cents,total] of [['Tunnel wash',3999,'$39.99 total'],['Hand wash',6900,'$69.00 total']]) {
+    const service = wash + ' + spray-on ceramic finish';
+    for (const size of ['0','499','999']) {
+      const quote = getQuote(service,size,'');
+      assert.equal(quote.amount,cents);
+      assert.equal(quote.display,total);
+      assert.match(quote.qualifier,new RegExp(wash,'i'));
+      assert.equal(validateBooking(booking({service,size}),'2026-11-25').menuEstimate,total);
+    }
+    assert.throws(()=>validateBooking(booking({service,coupon:'BUBBLE10'}),'2026-11-25'));
   }
-  assert.throws(()=>validateBooking(booking({service,coupon:'BUBBLE10'}),'2026-11-25'));
   assert.throws(()=>validateBooking(booking({service:'Gold',ceramic_addon:true}),'2026-11-25'),/offer has changed/);
 });
 

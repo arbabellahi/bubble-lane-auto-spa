@@ -1,5 +1,5 @@
 {
-  "menuVersion": 3,
+  "menuVersion": 4,
   "hours": [
     {
       "open": "09:30",
@@ -91,6 +91,10 @@
     },
     "Tunnel wash + spray-on ceramic finish": {
       "price": 3999,
+      "enabled": true
+    },
+    "Hand wash + spray-on ceramic finish": {
+      "price": 6900,
       "enabled": true
     },
     "Engine Wash": {

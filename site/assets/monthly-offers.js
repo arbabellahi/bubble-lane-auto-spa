@@ -11,8 +11,8 @@
   var planButtons = Array.from(root.querySelectorAll('[data-monthly-plan]'));
   var selectedPlan = planButtons.find(function(b){return catalog.services[b.dataset.monthlyPlan].enabled;})?.dataset.monthlyPlan;
   var plans = {
-    'Basic Monthly': { title: 'Basic Exterior', single: 'Basic Express', benefits: 'Presoak, soft-cloth wash and power air dry. Up to one exterior wash per day.' },
-    'Ultimate Monthly': { title: 'Ultimate Exterior', single: 'Ultimate Express', benefits: 'Basic care plus underbody wash, triple foam and wheel cleaning. Confirm hand-finishing steps at the booth. Up to one exterior wash per day.' },
+    'Basic Monthly': { title: 'Basic Exterior', single: 'Basic Express', benefits: 'Exterior scrub, soft-cloth tunnel wash, exterior window cleaning and power air dry. Up to one exterior wash per day.' },
+    'Ultimate Monthly': { title: 'Ultimate Exterior', single: 'Ultimate Express', benefits: 'Everything in Basic Exterior, plus underbody wash, triple foam, wheel cleaning and a hand towel dry. Up to one exterior wash per day.' },
     'Silver Monthly': { title: 'Silver Inside & Out', single: 'Silver', benefits: '4 visits per billing month. Ultimate wash, maintenance vacuum, inside glass, dash, towel dry and door jambs. Sedan pricing.' },
     'Gold Monthly': { title: 'Gold Inside & Out', single: 'Gold', benefits: '4 visits per billing month. Silver care plus deep vacuum, air blow-out, vents, console, cup holders, panels and rubber-mat wash. Sedan pricing.' },
     'Diamond Monthly': { title: 'Diamond Inside & Out', single: 'Diamond', benefits: '4 visits per billing month. Gold care plus leather or vinyl seat wipe-down and protectant on compatible surfaces. Sedan pricing.' }
