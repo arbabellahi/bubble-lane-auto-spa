@@ -272,8 +272,8 @@
       const form = node('form');
       form.dataset.photoEdit = id;
       const draft = state.photoDrafts.get(id) || photo;
-      form.append(node('p', 'photo-text-help', 'Both fields appear below the photo on your website. Up to 1,000 characters each.'));
-      form.append(editInput('Website caption', draft.caption, photoTextLimit, 'caption', 'caption-' + index), editInput('Description under photo', draft.alt, photoTextLimit, 'alt', 'alt-' + index));
+      form.append(node('p', 'photo-text-help', 'Only the caption appears below the photo. Use the vehicle, view and package. Alt text describes the image for screen readers.'));
+      form.append(editInput('Website caption', draft.caption, photoTextLimit, 'caption', 'caption-' + index), editInput('Alt text for screen readers', draft.alt, photoTextLimit, 'alt', 'alt-' + index));
       const save = node('button', 'button button-secondary', 'Save photo details');
       save.type = 'submit'; save.disabled = state.photoBusy || state.photoRefreshing;
       form.append(save); details.append(form);
@@ -384,14 +384,14 @@
         const details = node('details', 'queue-edit');
         details.open = item.detailsOpen;
         details.append(node('summary', '', 'Edit caption & description'));
-        details.append(node('p', 'photo-text-help', 'Both fields appear below the photo on your website. Up to 1,000 characters each.'));
-        for (const [field, labelText, limit] of [['caption', 'Website caption', photoTextLimit], ['alt', 'Description under photo', photoTextLimit]]) {
+        details.append(node('p', 'photo-text-help', 'Only the caption appears below the photo. Use the vehicle, view and package. Alt text describes the image for screen readers.'));
+        for (const [field, labelText, limit] of [['caption', 'Website caption', photoTextLimit], ['alt', 'Alt text for screen readers', photoTextLimit]]) {
           const id = 'queue-' + field + '-' + item.id;
           const label = node('label', '', labelText); label.htmlFor = id;
           const input = node('textarea');
           input.id = id; input.name = field; input.rows = 2; input.maxLength = limit;
           input.value = item[field]; input.disabled = state.uploading;
-          input.placeholder = field === 'caption' ? defaultCaption : 'Add the service or details you want customers to see';
+          input.placeholder = field === 'caption' ? 'TRD front · Full Detail' : 'Describe what is visible for screen readers';
           input.addEventListener('input', () => {
             item[field] = input.value;
             item[field + 'Edited'] = true;

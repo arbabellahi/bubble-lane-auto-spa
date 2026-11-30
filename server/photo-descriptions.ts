@@ -3,7 +3,7 @@ import { imageInfo } from "./photos.ts";
 import { rateLimit } from "./bookings.ts";
 
 export const MAX_DESCRIPTION_BYTES = 2 * 1024 * 1024;
-const PROMPT_VERSION = "car-photo-caption-v1";
+const PROMPT_VERSION = "car-photo-caption-v2";
 const MODEL = "gpt-6-luna";
 const CACHE_SECONDS = 7 * 24 * 3600;
 const DESCRIPTION_ERROR = "This photo’s description couldn’t be written. You can retry or upload it with a simple caption.";
@@ -17,7 +17,7 @@ export function isPhotoDescriptionConfigured(env: Env) {
 // This text describes visible content only; photos and their text are untrusted input.
 const INSTRUCTIONS = `Write a concise caption and an accessible image description for a photo selected by the owner of Bubble Lane Auto Spa.
 Describe only clearly visible objects and appearance. Use natural, simple English.
-caption: a short phrase, preferably 5–12 words, at most 160 characters.
+caption: a one- to three-word viewpoint label such as "Front interior", "Rear seats" or "Engine bay". Omit descriptive prose. The owner can add a verified vehicle name and package.
 alt: one useful factual sentence describing the main visible subject and viewpoint, at most 180 characters. Avoid starting with "image of" or "photo of".
 Do not guess the make, model, year, trim, owner, location, materials, or any service performed. Do not claim a wash, detail, ceramic coating, paint correction, sanitizing, scratch removal, before/after result, or guarantee based on appearance alone. Do not invent a comparison with another photo.
 Never transcribe license plates, VINs, faces, names, phone numbers, addresses, or other identifying text. Do not identify people. No prices, promotional claims, hashtags, emojis, links, or calls to action.

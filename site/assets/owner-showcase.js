@@ -5,7 +5,6 @@
   var image = gallery.querySelector('#showcase-photo');
   var stage = gallery.querySelector('#showcase-photo-stage');
   var caption = gallery.querySelector('#showcase-caption');
-  var description = gallery.querySelector('#showcase-description');
   var controls = gallery.querySelector('#showcase-controls');
   var previous = gallery.querySelector('#showcase-previous');
   var next = gallery.querySelector('#showcase-next');
@@ -21,7 +20,6 @@
   image.hidden = !hasCover;
   stage.setAttribute('aria-busy', hasCover && image.complete && image.naturalWidth > 0 ? 'false' : 'true');
   caption.textContent = hasCover ? '' : 'Loading our latest work…';
-  if (description) { description.textContent = ''; description.hidden = true; }
   if (hasCover) {
     image.addEventListener('load', function () {
       if (!photos.length) stage.setAttribute('aria-busy', 'false');
@@ -52,16 +50,17 @@
     var service = /^(silver)\s*[-–—]\s*clean$/i.exec(alt) || /^(gold|diamond)\s*[-–—]\s*(?:extra\s+)?deep\s*clean$/i.exec(alt);
     if (vehicle && service && !/[\r\n]/.test(alt)) {
       var packageName = service[1].charAt(0).toUpperCase() + service[1].slice(1).toLowerCase();
-      text = vehicle + ' · ' + packageName + ' inside & out';
+      text = vehicle + ' · ' + packageName + (packageName === 'Silver' ? '' : ' deep clean');
       alt = text;
     }
+    if (vehicle && alt === 'Full Detail') text = vehicle + ' · Full Detail';
     return {
       id: typeof photo.id === 'string' ? photo.id : String(index), url: url,
       sources: Array.isArray(photo.sources) ? photo.sources.map(function (source) {
         return source && typeof source.url === 'string' && Number.isInteger(source.width) && source.width > 0 && source.width <= 12000 && fullURL(source.url)
           ? {url:fullURL(source.url),width:source.width} : null;
       }).filter(Boolean).sort(function(a,b) { return a.width-b.width; }) : [],
-      caption: text || 'Detailed at Bubble Lane Auto Spa.',
+      caption: /^Detailed at Bubble Lane Auto Spa[.]?$/i.test(text) ? '' : text,
       alt: alt || text || 'Customer vehicle after detailing at Bubble Lane Auto Spa',
       width: Number(photo.width) > 0 ? Math.round(Number(photo.width)) : 1536,
       height: Number(photo.height) > 0 ? Math.round(Number(photo.height)) : 1152,
@@ -80,7 +79,6 @@
     displayedPhoto = null;
     stage.setAttribute('aria-busy', 'false');
     caption.textContent = message;
-    if (description) { description.textContent = ''; description.hidden = true; }
     clearError(); updateControls();
   }
   function showCatalogError() {
@@ -93,7 +91,6 @@
     }
     showEmpty('error', 'Our photos couldn’t load right now. Please refresh to try again.');
   }
-  function comparableText(value) { return value.trim().replace(/\s+/g, ' ').toLowerCase(); }
   function photoSourceKey(photo) { return JSON.stringify([photo.id, photo.url, photo.sources, photo.width, photo.height]); }
   function setPhotoSource(target, photo) {
     // Select a derivative for the actual contained-photo width, not the wider frame.
@@ -111,23 +108,15 @@
     activeIndex = targetIndex = index;
     displayedPhoto = photo;
     setPhotoSource(image, photo);
-    // The full text is in figcaption; keep the image alternative concise.
-    image.alt = photo.alt.length <= 180 ? photo.alt : photo.caption.length <= 180 ? photo.caption : 'Customer vehicle at Bubble Lane Auto Spa';
+    image.alt = photo.alt;
     image.width = photo.width;
     image.height = photo.height;
     image.hidden = false;
     gallery.dataset.galleryState = 'ready';
     caption.textContent = photo.caption;
-    // The owner's description was previously only exposed as image alt text.
-    // Keep it visible beneath the caption without repeating an identical fallback.
-    if (description) {
-      var detail = comparableText(photo.alt) === comparableText(photo.caption) ? '' : photo.alt;
-      description.textContent = detail;
-      description.hidden = !detail;
-    }
     stage.setAttribute('aria-busy', 'false');
     clearError(); updateControls();
-    if (speak && announcement) announcement.textContent = 'Photo ' + (index + 1) + ' of ' + photos.length + '. ' + photo.caption + (description && !description.hidden ? '. ' + description.textContent : '');
+    if (speak && announcement) announcement.textContent = 'Photo ' + (index + 1) + ' of ' + photos.length + '. ' + photo.caption;
   }
   function loadPhoto(photo) {
     if (image.complete && image.naturalWidth > 0 && displayedPhoto && photoSourceKey(displayedPhoto) === photoSourceKey(photo) && gallery.dataset.galleryState === 'ready') return Promise.resolve();
@@ -247,7 +236,6 @@
       renderRevision++;
       if (displayedPhoto && displayed < 0) {
         image.hidden = true; displayedPhoto = null; caption.textContent = '';
-        if (description) { description.textContent = ''; description.hidden = true; }
       }
       photos = published;
       activeIndex = displayed >= 0 ? displayed : nextIndex;

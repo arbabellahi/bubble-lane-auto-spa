@@ -89,7 +89,7 @@ async function publishMercedesInterior(env: Env) {
       "INSERT OR IGNORE INTO photos (id, asset_path, caption, alt, width, height, content_type, position, published, created_at) " +
       "SELECT ?, ?, ?, ?, 900, 1200, 'image/webp', position + 1, 1, ? FROM photos WHERE id = ? " +
       "AND NOT EXISTS (SELECT 1 FROM settings WHERE key = ?) AND (SELECT COUNT(*) FROM photos) < ?")
-      .bind(id, "/assets/mercedes-amg-gt-interior-900.webp", "Mercedes-AMG GT · Diamond — deep detail",
+      .bind(id, "/assets/mercedes-amg-gt-interior-900.webp", "Mercedes-AMG GT front · Diamond deep clean",
         "Mercedes-AMG GT dashboard, center console and leather interior after cleaning at Bubble Lane Auto Spa",
         "2026-11-30T00:00:00Z", trdId, marker, MAX_PHOTOS),
     env.DB.prepare(

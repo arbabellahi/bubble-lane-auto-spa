@@ -139,7 +139,7 @@ test('reviewed captions keep the saved package for each view and respect later o
 
   const catalog = await (await publicPhotos(f.env)).json();
   assert.deepEqual(catalog.photos.map(p => p.id), [front, rear]);
-  assert.ok(catalog.photos.every(p => p.caption === 'BMW · Silver Inside & Out'));
+  assert.deepEqual(catalog.photos.map(p => p.caption), ['BMW front · Silver', 'BMW rear · Silver']);
   assert.match(catalog.photos[0].alt, /front seats/i);
   assert.match(catalog.photos[1].alt, /rear bench/i);
 
@@ -151,4 +151,15 @@ test('reviewed captions keep the saved package for each view and respect later o
   f.db.prepare('UPDATE photos SET caption = ?, alt = ? WHERE id = ?').run('BMW', 'Silver - Clean', rear);
   await listPhotos(f.env);
   assert.equal(f.db.prepare('SELECT alt FROM photos WHERE id = ?').get(rear).alt, 'Silver - Clean');
+});
+
+test('short labels upgrade previously reviewed production rows while retaining later alt text and owner captions', async t => {
+  const f = fixture(t);
+  f.db.prepare("INSERT INTO settings (key,value) VALUES ('gallery_descriptions_20261130','1')").run();
+  f.add('948c66ec-0172-4a8d-96bf-268cd1137222', 'Toyota TRD · Full Detail', 'Updated accessible description', 0);
+  f.add('3ec00f00-a715-4134-bd61-79ba01f94ef6', 'Owner label', 'Owner alt', 1);
+  const {photos} = await (await publicPhotos(f.env)).json();
+  assert.deepEqual(photos.map(p => p.caption), ['TRD front · Full Detail', 'Mercedes-AMG GT front · Diamond deep clean', 'Owner label']);
+  assert.equal(photos[0].alt, 'Updated accessible description');
+  assert.equal(photos[2].alt, 'Owner alt');
 });

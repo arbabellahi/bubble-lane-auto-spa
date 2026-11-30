@@ -20,7 +20,7 @@ function showcase(photos, options = {}) {
     addEventListener(name, handler) { this.listeners.set(name, handler); }
     click() { this.listeners.get('click')?.({ preventDefault() {} }); }
   }
-  const ids = ['showcase-photo', 'showcase-photo-stage', 'showcase-caption', 'showcase-description',
+  const ids = ['showcase-photo', 'showcase-photo-stage', 'showcase-caption',
     'showcase-controls', 'showcase-previous', 'showcase-next', 'showcase-count', 'showcase-announcement', 'showcase-error'];
   const elements = new Map(ids.map(id => [id, new Element()]));
   if (options.cover) {
@@ -82,42 +82,43 @@ async function waitFor(check, label) {
   throw new Error(label);
 }
 
-test('public photos show the complete multiline caption and description as safe literal text', async () => {
+test('only the caption is visible and the image retains its full accessible description', async () => {
   const caption = 'TRD\n' + 'Full caption beyond the previous 160-character cutoff. '.repeat(8) + '<em>Owner wording</em>';
   const description = 'Diamond - Deep Clean\n' + 'Service details beyond the previous 180-character description limit. '.repeat(7) + '<img src=x onerror=alert(1)>';
   assert.ok(caption.length > 160 && description.length > 180);
   const h = showcase([catalogPhoto('customer-truck', caption, description)]);
   await rendered(h, 1, 1);
   assert.equal(h.get('showcase-caption').textContent, caption);
-  assert.equal(h.get('showcase-description').textContent, description);
-  assert.equal(h.get('showcase-description').hidden, false);
+  assert.equal(h.get('showcase-photo').alt, description);
+  const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /id="showcase-description"/);
 });
 
-test('photo navigation shows distinct descriptions and clears duplicated or absent text', async () => {
+test('photo navigation displays one caption and updates the image alternative', async () => {
   const h = showcase([
     catalogPhoto('truck-photo', 'TRD', 'Diamond - Deep Clean', 0),
     catalogPhoto('cadillac-photo', 'Cadillac detail', '  CADILLAC\n detail  ', 1),
     catalogPhoto('interior-photo', 'Interior detail', '', 2),
   ]);
   await rendered(h, 1, 3);
-  assert.equal(h.get('showcase-caption').textContent, 'TRD · Diamond inside & out');
-  assert.equal(h.get('showcase-description').textContent, '');
-  assert.equal(h.get('showcase-description').hidden, true);
+  assert.equal(h.get('showcase-caption').textContent, 'TRD · Diamond deep clean');
+
+
   h.get('showcase-next').click();
   await rendered(h, 2, 3);
   assert.equal(h.get('showcase-caption').textContent, 'Cadillac detail');
-  assert.equal(h.get('showcase-description').hidden, true);
-  assert.equal(h.get('showcase-description').textContent, '', 'The prior photo’s service must not remain on another photo.');
+
+
   h.get('showcase-next').click();
   await rendered(h, 3, 3);
   assert.equal(h.get('showcase-caption').textContent, 'Interior detail');
-  assert.equal(h.get('showcase-description').hidden, true);
-  assert.equal(h.get('showcase-description').textContent, '');
+
+
   h.get('showcase-next').click();
   await rendered(h, 1, 3);
-  assert.equal(h.get('showcase-caption').textContent, 'TRD · Diamond inside & out');
-  assert.equal(h.get('showcase-description').hidden, true);
-  assert.equal(h.get('showcase-description').textContent, '');
+  assert.equal(h.get('showcase-caption').textContent, 'TRD · Diamond deep clean');
+
+
 });
 
 test('all 17 existing photos stay navigable with concise known vehicle/package captions', async () => {
@@ -131,8 +132,8 @@ test('all 17 existing photos stay navigable with concise known vehicle/package c
   for (let index = 0; index < labels.length; index++) {
     await rendered(h, index+1, 17);
     const [vehicle, service] = labels[index];
-    assert.equal(h.get('showcase-caption').textContent, `${vehicle} · ${service.split('-')[0]} inside & out`);
-    assert.equal(h.get('showcase-description').hidden, true);
+    assert.equal(h.get('showcase-caption').textContent, `${vehicle} · ${service.split('-')[0]}${service.startsWith('Silver') ? '' : ' deep clean'}`);
+
     h.get('showcase-next').click();
   }
   await rendered(h, 1, 17);
@@ -180,12 +181,12 @@ test('returning to an open gallery shows the owner’s saved caption without rel
   const h=showcase(photos);
   await rendered(h,1,17);
   for(let index=1;index<16;index++){h.get('showcase-next').click();await rendered(h,index+1,17);}
-  assert.equal(h.get('showcase-caption').textContent,'BMW · Silver inside & out');
+  assert.equal(h.get('showcase-caption').textContent,'BMW · Silver');
   const writes=h.get('showcase-photo').sourceWrites,loads=h.imageLoads.length;
   h.setCatalogue(photos.map((photo,index) => index===15 ? {...photo,caption:'Mercedes',alt:'Full Detailed'} : photo));
   h.visibility(true);h.visibility(false);h.fireWindow('focus');
-  await waitFor(() => h.get('showcase-caption').textContent==='Mercedes','The saved owner caption should replace stale in-memory text');
-  assert.equal(h.get('showcase-description').textContent,'Full Detail');
+  await waitFor(() => h.get('showcase-caption').textContent==='Mercedes · Full Detail','The saved owner caption should replace stale in-memory text');
+  assert.equal(h.get('showcase-photo').alt,'Full Detail');
   assert.equal(h.get('showcase-count').textContent,'16 / 17');
   assert.equal(h.get('showcase-photo').src,'https://bubblelaneautospa.com/media/customer-15');
   assert.equal(h.get('showcase-photo').sourceWrites,writes,'A text-only update does not restart the photo download');
@@ -195,7 +196,7 @@ test('returning to an open gallery shows the owner’s saved caption without rel
   h.setCatalogue(photos.map((photo,index) => index===15 ? {...photo,caption:exact,alt:'Owner description\nComplete and unchanged.'} : photo));
   h.fireWindow('pageshow',{persisted:true});
   await waitFor(() => h.get('showcase-caption').textContent===exact,'Back/forward cache restores must refresh metadata');
-  assert.equal(h.get('showcase-description').textContent,'Owner description\nComplete and unchanged.');
+  assert.equal(h.get('showcase-photo').alt,'Owner description\nComplete and unchanged.');
   assert.equal(h.get('showcase-count').textContent,'16 / 17');
 });
 
@@ -244,7 +245,7 @@ test('return events wait until the gallery is visible instead of requesting meta
   h.inView(false);h.setCatalogue([{...photo,caption:'Mercedes',alt:'Full Detailed'}]);h.fireWindow('focus');
   await new Promise(resolve => setTimeout(resolve,150));assert.equal(h.fetchCount(),1);
   h.inView(true);
-  await waitFor(() => h.get('showcase-caption').textContent==='Mercedes','A deferred refresh should run when the gallery returns');
+  await waitFor(() => h.get('showcase-caption').textContent==='Mercedes · Full Detail','A deferred refresh should run when the gallery returns');
   assert.equal(h.fetchCount(),2);
 });
 
@@ -256,11 +257,11 @@ test('legacy grammar cleanup preserves custom wording and does not invent a make
     catalogPhoto('trim-photo','TRD','Diamond - Deep Clean',2),
   ]);
   await rendered(h,1,3);
-  assert.equal(h.get('showcase-caption').textContent,'Mercedes');
-  assert.equal(h.get('showcase-description').textContent,'Full Detail');
+  assert.equal(h.get('showcase-caption').textContent,'Mercedes · Full Detail');
+  assert.equal(h.get('showcase-photo').alt,'Full Detail');
   h.get('showcase-next').click();await rendered(h,2,3);
   assert.equal(h.get('showcase-caption').textContent,'Full\nDetailed');
-  assert.equal(h.get('showcase-description').textContent,'Full Detailed — owner wording');
+  assert.equal(h.get('showcase-photo').alt,'Full Detailed — owner wording');
   h.get('showcase-next').click();await rendered(h,3,3);
-  assert.equal(h.get('showcase-caption').textContent,'TRD · Diamond inside & out');
+  assert.equal(h.get('showcase-caption').textContent,'TRD · Diamond deep clean');
 });
