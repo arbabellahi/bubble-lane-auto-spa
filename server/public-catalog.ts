@@ -123,7 +123,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
         </div>
       </section>` : "");
   }
-  const priceAssets = '<link rel="stylesheet" href="/assets/customer-prices.css"><link rel="stylesheet" href="/assets/brand-refinement.css?v=2"><script src="/assets/price-tags.js" defer></script>';
+  const priceAssets = '<link rel="stylesheet" href="/assets/customer-prices.css"><link rel="stylesheet" href="/assets/brand-refinement.css?v=3"><script src="/assets/price-tags.js" defer></script>';
   const calculatorAsset = hasCalculator ? '<script type="module" src="/assets/pass-savings.js"></script>' : '';
   return html.replace("</head>",()=>'<script type="application/json" id="business-catalog">'+asJson({...c,revision,passCancellation:passCancellation.method+" "+passCancellation.cutoff})+'</script>'+priceAssets+calculatorAsset+'</head>');
 }

@@ -19,4 +19,6 @@ These source repositories are curated collections, not official manufacturer dow
 - All selected files parse as XML; scans found no script elements, foreignObject elements, inline event handlers or external resource links. Render them as image resources rather than inline markup.
 - Runtime visual review at mobile/desktop sizes remains required. The SVGs are not generated approximations.
 
-The nine selected SVGs total 61,774 bytes uncompressed. Alternate source variants remain outside recommended/ for comparison only and need not be deployed.
+The initial nine selected SVGs total 61,774 bytes uncompressed. Alternate source variants remain outside recommended/ for comparison only and need not be deployed.
+
+The expandable A–Z directory adds 24 owner-confirmed makes from the same pinned diegojasso collection. Alfa Romeo, Buick and GMC are served as lossless WebP renderings to reduce download size. All other additions retain the supplied SVG. Each manifest entry identifies the source artwork and gives the byte count and SHA-256 of the deployed image.

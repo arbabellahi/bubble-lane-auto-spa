@@ -70,5 +70,197 @@
     "bytes": 2542,
     "viewBox": "0 0 82 32",
     "sha256": "bd46252f7a8699cfcae986abffb0c7dd62e3c1fe2ce473dade80ea680d938206"
+  },
+  {
+    "name": "acura",
+    "file": "acura.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/acura.svg",
+    "bytes": 2826,
+    "viewBox": "0 0 160 86.3931",
+    "sha256": "d33d5aeee382deeeaa103af1bb98dac4f2e2386740e8a4fe5d0ba49fcc34f02b"
+  },
+  {
+    "name": "alfa-romeo",
+    "file": "alfa-romeo.webp",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/alfa-romeo.svg",
+    "bytes": 8172,
+    "viewBox": "0 0 120 120",
+    "sha256": "8ebd5f6eebbdb8d78ff7e768fda59ecbf0cce114d1cc8cca678338fbe2793a89"
+  },
+  {
+    "name": "buick",
+    "file": "buick.webp",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/buick.svg",
+    "bytes": 9616,
+    "viewBox": "0 0 3465.8369 797.28827",
+    "sha256": "59c570bcac977745578b68ad0fe604d514f53097d4980e6f965235367c109566"
+  },
+  {
+    "name": "chevrolet",
+    "file": "chevrolet.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/chevrolet.svg",
+    "bytes": 7434,
+    "viewBox": "0 0 120 26",
+    "sha256": "2f1a2fcf51000732baee8cd03d1a7f53f9f644779dd8456132254afe403f5317"
+  },
+  {
+    "name": "chrysler",
+    "file": "chrysler.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/chrysler.svg",
+    "bytes": 3912,
+    "viewBox": "0 0 132.29167 7.1510302",
+    "sha256": "be4a201ce3cd6a18d6d94bf96465ea2e891cc9ec7389d6542bf151717ae6d7f1"
+  },
+  {
+    "name": "dodge",
+    "file": "dodge.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/dodge.svg",
+    "bytes": 2695,
+    "viewBox": "0 0 232 40.6",
+    "sha256": "59743b2d79677165a4052db05d1963341281f5060ed9c5475ee3800676c87f2d"
+  },
+  {
+    "name": "genesis",
+    "file": "genesis.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/genesis.svg",
+    "bytes": 5682,
+    "viewBox": "15.04 57.31 929.91 325.69",
+    "sha256": "ae0ef28f8592bc3fddfda96eabb14c69fc342d8ed8fe9cb242d20efe8bcb131f"
+  },
+  {
+    "name": "gmc",
+    "file": "gmc.webp",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/gmc.svg",
+    "bytes": 12786,
+    "viewBox": "0 0 150 34",
+    "sha256": "d418c633881a24a7e441257982519b4931a0d9178a22c171d073d89f6287dea1"
+  },
+  {
+    "name": "hyundai",
+    "file": "hyundai.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/hyundai.svg",
+    "bytes": 3098,
+    "viewBox": "0 0 999.99997 128.62",
+    "sha256": "21f78546da086165ed2e3e606dcb96a0b797b353072b128cc58fd72a677f5ca3"
+  },
+  {
+    "name": "infiniti",
+    "file": "infiniti.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/infiniti.svg",
+    "bytes": 726,
+    "viewBox": "0 0 3000 1441",
+    "sha256": "661b3e99add7859b3ecc2dbd3140374b32fec4e9c23bd27f56a6db91d7442252"
+  },
+  {
+    "name": "jaguar",
+    "file": "jaguar.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/jaguar.svg",
+    "bytes": 2137,
+    "viewBox": "0 0 120 63",
+    "sha256": "b91722293ca78d7200a3d46523db8f1d7f266b03d6ceef024b0cbf276ec878bf"
+  },
+  {
+    "name": "jeep",
+    "file": "jeep.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/jeep.svg",
+    "bytes": 4039,
+    "viewBox": "0 0 1000.0001 403.20984",
+    "sha256": "d09348d210ba06290eaae2e6c80f86aae136f4e3da773c12855ee81f9469c3dd"
+  },
+  {
+    "name": "kia",
+    "file": "kia.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/kia.svg",
+    "bytes": 897,
+    "viewBox": "0 0 100 25",
+    "sha256": "c368a9cb7a5621c053a3ca50e265714dd2bc297d2ba4a2b376eb9717af78b52f"
+  },
+  {
+    "name": "lincoln",
+    "file": "lincoln.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/lincoln.svg",
+    "bytes": 4592,
+    "viewBox": "0 0 1366 492",
+    "sha256": "a9de2554bd9ab32ec06a5c9a79d2cab5e8c18caf0c4687ed69988cb4730292cc"
+  },
+  {
+    "name": "maserati",
+    "file": "maserati.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/maserati.svg",
+    "bytes": 5365,
+    "viewBox": "0 0 10141 4114",
+    "sha256": "36a0eb14defcf59c12ca88e680b989a233ae6f095d05b05560369886fbe42c6e"
+  },
+  {
+    "name": "mazda",
+    "file": "mazda.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/mazda.svg",
+    "bytes": 4625,
+    "viewBox": "0 0 950.00001 842.94683",
+    "sha256": "9040e2f2dcecdc03e26812875f6f0949785bdf7e0833ce0388bb1eed4151af52"
+  },
+  {
+    "name": "mini",
+    "file": "mini.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/mini.svg",
+    "bytes": 1639,
+    "viewBox": "0 0 500 219.323",
+    "sha256": "fbd686ed944deb4164d81ac8f236c1a1a5bf53d5b098e0dcde32b3d5908ffa05"
+  },
+  {
+    "name": "mitsubishi",
+    "file": "mitsubishi.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/mitsubishi.svg",
+    "bytes": 211,
+    "viewBox": "0 0 224.9 193.97",
+    "sha256": "f046b31d22ad09540148cc2975f7a1f084f0adf6f665bdb03d6ec49d9812c807"
+  },
+  {
+    "name": "nissan",
+    "file": "nissan.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/nissan.svg",
+    "bytes": 2081,
+    "viewBox": "0 0 264.58 221.38",
+    "sha256": "10df98e39361f350262428848948a0e6e94159abd0f0062a54f21fa03a28faa5"
+  },
+  {
+    "name": "ram",
+    "file": "ram.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/ram.svg",
+    "bytes": 1853,
+    "viewBox": "0 0 132.29169 12.4734",
+    "sha256": "0c5c7ff8b8eac2642a7c869ed072133832ccc1777fec3aebf84f3e34b4e5770f"
+  },
+  {
+    "name": "subaru",
+    "file": "subaru.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/subaru.svg",
+    "bytes": 3299,
+    "viewBox": "0 0 14791.1 2000",
+    "sha256": "d834c405f3e9430fb60161644a732361f72b429f68cec161d6fded256d21683e"
+  },
+  {
+    "name": "tesla",
+    "file": "tesla.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/tesla.svg",
+    "bytes": 638,
+    "viewBox": "0 0 342 35",
+    "sha256": "9a4ef12e272d66638061416d8bb8d580badc19c4c6c79336e058cfe91b443f2c"
+  },
+  {
+    "name": "volkswagen",
+    "file": "volkswagen.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/volkswagen.svg",
+    "bytes": 1052,
+    "viewBox": "0 0 1024 1024",
+    "sha256": "31a98c108c5bfd5be8cae28bd09b0bf1e86608f58918ba6da1f7902a07f9ee8c"
+  },
+  {
+    "name": "volvo",
+    "file": "volvo.svg",
+    "source": "https://github.com/diegojasso/car-logos-SVG/blob/0d69b26e835638cc3b7d2285d16118c1ee3ee014/logos/volvo.svg",
+    "bytes": 2357,
+    "viewBox": "0 0 800 110.066",
+    "sha256": "cfd344acc3526a9a9ed7acbfc8708725284336dc80edb8811eaf7999909fd2a3"
   }
 ]
