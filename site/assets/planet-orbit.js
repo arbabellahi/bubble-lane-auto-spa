@@ -7,7 +7,7 @@
   if (new URL(location.href).searchParams.get('scene') === 'webgl') {
     hero.classList.add('webgl-preview');
     const script = document.createElement('script');
-    script.src = '/assets/planet-experience.js?v=38';
+    script.src = '/assets/planet-experience.js?v=ocean-2';
     document.head.append(script);
     return;
   }

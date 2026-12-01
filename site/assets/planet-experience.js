@@ -415,12 +415,11 @@ function buildScene(){
   mk(new THREE.CylinderGeometry(.13,.15,.25,16),M.cyan,1.23,.14,.63,wipe);
   const bucketHandle=mk(new THREE.TorusGeometry(.115,.013,6,18,Math.PI),M.silver,1.23,.28,.63,wipe);bucketHandle.rotation.y=Math.PI/2;
 
-  // Blue-white glass stays dominant; a few rims catch soft pink/green light.
   // Instance colors preserve the single draw call and leave wash foam neutral.
   const bubMat=new THREE.ShaderMaterial({uniforms:{uT:{value:0}},vertexShader:'varying vec3 n;varying vec3 v;varying vec3 rimTint;void main(){vec4 p=vec4(position,1.0);vec3 nn=normal;rimTint=vec3(.92,.99,1.0);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;nn=mat3(instanceMatrix)*nn;\n#endif\n#ifdef USE_INSTANCING_COLOR\nrimTint=instanceColor;\n#endif\nvec4 mv=modelViewMatrix*p;n=normalize(normalMatrix*nn);v=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',fragmentShader:'uniform float uT;varying vec3 n;varying vec3 v;varying vec3 rimTint;void main(){vec3 N=normalize(n);vec3 V=normalize(v);float f=1.0-abs(dot(N,V));float rim=pow(f,2.1);vec3 col=mix(vec3(.28,.79,1.0),vec3(.92,.99,1.0),rim);float tint=smoothstep(.68,.99,f)*(.4+.06*sin(uT*.16+N.x*3.+N.y*2.));col=mix(col,rimTint,tint);float shine=pow(max(dot(reflect(-normalize(vec3(-.4,.8,.7)),N),V),0.),42.);gl_FragColor=vec4(col+shine*.8,clamp(rim*.68+.035+shine*.65,0.,.92));}',transparent:true,depthWrite:false});
   const sphere=new THREE.SphereGeometry(1,18,14);
   const count=smallScreen?11:17,bubbles=new THREE.InstancedMesh(sphere,bubMat,count);bubbles.frustumCulled=false;stage.add(bubbles);
-  const bubbleRims=[new THREE.Color().setRGB(.92,.99,1),new THREE.Color('#F29ACB'),new THREE.Color('#82DFA1')];
+  const bubbleRims=[new THREE.Color().setRGB(.92,.99,1),new THREE.Color('#009FE3'),new THREE.Color('#B6E8FF')];
   for(let i=0;i<count;i++)bubbles.setColorAt(i,bubbleRims[i%7===1?1:i%7===4?2:0]);
   bubbles.instanceColor.needsUpdate=true;
   const bubbleState=Array.from({length:count},(_,i)=>({x:(rnd()-.5)*13,y:-3+rnd()*10,z:1+rnd()*2.6,s:.11+rnd()*.22,phase:rnd()*TAU,rate:.1+rnd()*.08}));
@@ -435,8 +434,8 @@ function buildScene(){
   cleanTrail.instanceColor.needsUpdate=true;
   const sparkGroup=new THREE.Group();sparkGroup.scale.setScalar(heroScale);sparkGroup.position.set(0,R+.07+.23*heroScale,.03+.37*heroScale);stage.add(sparkGroup);
   const sparkMat=new THREE.MeshBasicMaterial({color:'#e8fcff',transparent:true,opacity:0});
-  const pinkSpark=new THREE.MeshBasicMaterial({color:'#F29ACB',transparent:true,opacity:0}),greenSpark=new THREE.MeshBasicMaterial({color:'#82DFA1',transparent:true,opacity:0});
-  for(let i=0;i<8;i++){const star=new THREE.Group(),glint=i===2?pinkSpark:i===5?greenSpark:sparkMat;mk(box(.18,.022,.018),glint,0,0,0,star);mk(box(.022,.18,.018),glint,0,0,0,star);star.position.set((rnd()-.5)*2.2,.2+rnd()*.6,rnd()*.5);sparkGroup.add(star);}
+  const oceanSpark=new THREE.MeshBasicMaterial({color:'#009FE3',transparent:true,opacity:0}),iceSpark=new THREE.MeshBasicMaterial({color:'#B6E8FF',transparent:true,opacity:0});
+  for(let i=0;i<8;i++){const star=new THREE.Group(),glint=i===2?oceanSpark:i===5?iceSpark:sparkMat;mk(box(.18,.022,.018),glint,0,0,0,star);mk(box(.022,.18,.018),glint,0,0,0,star);star.position.set((rnd()-.5)*2.2,.2+rnd()*.6,rnd()*.5);sparkGroup.add(star);}
 
   // Fit a sphere enclosing every building in BOTH axes. This is independent of
   // viewport shape and avoids the previous shifted-target / clipped-globe camera.
@@ -497,7 +496,7 @@ function buildScene(){
     if(mode==='wash'){foamState.forEach((b,i)=>{const p=(time*.4+b.phase)%1;dummy.position.set((b.x+Math.sin(time*1.3+i)*.06)*heroScale,R+.07+(.13+p*.9)*heroScale,.03+(b.z+.07)*heroScale);dummy.scale.setScalar(b.s*heroScale*Math.sin(p*Math.PI)*journey.foam);dummy.updateMatrix();foam.setMatrixAt(i,dummy.matrix);});foam.instanceMatrix.needsUpdate=true;}
     cleanTrail.visible=journey.cleanTrail>.01;
     if(cleanTrail.visible){for(let i=0;i<trailCount;i++){const p=(time*.23+i/trailCount)%1;dummy.position.set((-1.03-p*1.08)*heroScale,R+.07+(.2+p*.7+Math.sin(i*2)*.08)*heroScale,(.5+Math.sin(i*1.3)*.12)*heroScale);dummy.scale.setScalar((.07+(i%3)*.025)*heroScale*Math.sin(p*Math.PI)*journey.cleanTrail);dummy.updateMatrix();cleanTrail.setMatrixAt(i,dummy.matrix);}cleanTrail.instanceMatrix.needsUpdate=true;}
-    sparkMat.opacity=journey.detailShine*(.42+.12*Math.sin(time*1.2));pinkSpark.opacity=greenSpark.opacity=sparkMat.opacity*.65;sparkGroup.rotation.z=Math.sin(time*.2)*.1;
+    sparkMat.opacity=journey.detailShine*(.42+.12*Math.sin(time*1.2));oceanSpark.opacity=iceSpark.opacity=sparkMat.opacity*.65;sparkGroup.rotation.z=Math.sin(time*.2)*.1;
     mx+=(tx-mx)*(1-Math.exp(-dt*2.6));my+=(ty-my)*(1-Math.exp(-dt*2.6));camera.position.set(cameraBase.x+mx*.3,cameraBase.y+my*.2,cameraBase.z);camera.lookAt(look);
     // The sun is fixed. Reuse its map at service stops instead of re-rendering
     // every building for ambient bubbles and small hand/brush movements.

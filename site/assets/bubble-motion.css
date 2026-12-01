@@ -15,14 +15,6 @@
 .ambient-bubble-field{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none}
 .ambient-bubble{position:absolute;display:block;width:var(--orb-size,70px);aspect-ratio:1;--orb-distance:1}
 .bubble-field-light .bubble-shell{border-color:#167fa98a;background:radial-gradient(ellipse at 28% 20%,#fffffff0,#ffffff60 7%,transparent 24%),radial-gradient(ellipse at 73% 81%,#16b1d94a,transparent 49%),linear-gradient(135deg,#bffaf619,#058bc12e);box-shadow:inset 3px 4px 10px #ffffffba,inset -3px -4px 10px #099dc348,0 5px 18px #13729410}
-/* Pink and fairy-green glints add a little magic to the blue glass, only here. */
-.journey-bubble-field .bubble-pink{--bubble-rim:#CF79A9;--bubble-glass:#F29ACB79;--bubble-shade:#E48AB544;--bubble-wash:#FBE4F11F}
-.journey-bubble-field .bubble-green{--bubble-rim:#55AF7C;--bubble-glass:#82DFA17D;--bubble-shade:#65BB8948;--bubble-wash:#D9F6E11F}
-.journey-stage>.journey-bubble-field .ambient-bubble:is(.bubble-pink,.bubble-green) .bubble-shell{border-color:var(--bubble-rim);background:radial-gradient(ellipse at 28% 20%,#fffffff0,#ffffff70 7%,transparent 24%),radial-gradient(ellipse at 73% 81%,var(--bubble-glass),transparent 54%),linear-gradient(135deg,var(--bubble-wash),#058BC11A);box-shadow:inset 3px 4px 10px #FFFFFFD9,inset -3px -4px 12px var(--bubble-shade),0 6px 20px #13729412}
-.journey-stage>.journey-bubble-field .ambient-bubble:is(.bubble-pink,.bubble-green) .bubble-shell:after{border-right-color:var(--bubble-rim);border-left-color:#FFFFFF66}
-.journey-bubble-field .journey-sparkle{position:absolute;left:var(--sparkle-x);top:var(--sparkle-y);width:var(--sparkle-size,18px);aspect-ratio:1;display:block;pointer-events:none;opacity:.48;background:var(--fairy-pink,#F29ACB);clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);animation:fairy-glint var(--sparkle-duration,12s) ease-in-out var(--sparkle-delay,-2s) infinite;animation-play-state:paused;transform-origin:center}
-.journey-bubble-field .sparkle-green{background:var(--fairy-green,#82DFA1)}
-.journey-experience.motion-region-active .journey-sparkle{animation-play-state:running}
 .motion-region-active .bubble-shell{animation-play-state:running}
 .tour-utilities{display:flex;align-items:center;justify-content:flex-end;gap:20px}
 .tour-utilities>a{font-size:.8125rem;color:#dcf3f2;text-decoration:underline;text-underline-offset:4px}
@@ -36,9 +28,7 @@
 @keyframes bubble-float{0%,100%{transform:translate3d(0,0,0) rotate(-3deg) scale(.99)}50%{transform:translate3d(calc(var(--orb-sway,24px)*var(--orb-distance,1)),calc(var(--orb-lift,70px)*var(--orb-distance,1)*-1),0) rotate(3deg) scale(1.02)}}
 @keyframes car-light-pass{0%,64%{opacity:0;transform:translate3d(-210%,0,0) skewX(-18deg)}69%{opacity:.4}88%{opacity:.4;transform:translate3d(440%,0,0) skewX(-18deg)}93%,100%{opacity:0;transform:translate3d(440%,0,0) skewX(-18deg)}}
 @keyframes service-bubble-bob{0%,100%{transform:translateY(4px) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
-@keyframes fairy-glint{0%,100%{opacity:.28;transform:translate3d(0,4px,0) rotate(-7deg) scale(.88)}50%{opacity:.72;transform:translate3d(2px,-5px,0) rotate(7deg) scale(1.06)}}
 .motion-paused .bubble-shell,.page-hidden .bubble-shell,.bubble-save-data .bubble-shell,.bubble-dialog-open .bubble-shell{animation-play-state:paused!important;will-change:auto}
-.motion-paused .journey-sparkle,.page-hidden .journey-sparkle,.bubble-save-data .journey-sparkle,.bubble-dialog-open .journey-sparkle{animation-play-state:paused!important}
 .motion-paused .care-visual:after,.page-hidden .care-visual:after,.bubble-save-data .care-visual:after,.bubble-dialog-open .care-visual:after,.motion-paused .specialty-bubble-large,.page-hidden .specialty-bubble-large,.bubble-save-data .specialty-bubble-large,.bubble-dialog-open .specialty-bubble-large{animation-play-state:paused!important}
 @media(max-width:700px){
  .bubble-motion .hero-bubble{--orb-distance:.68}
@@ -55,14 +45,7 @@
  .tour-utilities>a{font-size:.75rem}
  .tour-utilities .motion-toggle{font-size:.6875rem;min-height:44px;padding:7px 9px;gap:5px}
 }
-@media(max-width:760px){
- .journey-bubble-field .journey-sparkle{width:14px}
- .journey-bubble-field .sparkle-1{left:12%;top:34%}
- .journey-bubble-field .sparkle-2{left:85%;top:39%}
- .journey-bubble-field .sparkle-3{left:17%;top:70%}
- .journey-bubble-field .sparkle-4{display:none}
-}
 @media(prefers-reduced-motion:reduce){
- .bubble-shell,.journey-sparkle,.bubble-motion #package-tour .care-visual:after,.bubble-motion .specialty-panel:not([hidden]) .specialty-bubble-large{animation:none!important;transform:none!important;will-change:auto}
+ .bubble-shell,.bubble-motion #package-tour .care-visual:after,.bubble-motion .specialty-panel:not([hidden]) .specialty-bubble-large{animation:none!important;transform:none!important;will-change:auto}
  .bubble-motion #package-tour .care-visual:after{display:none}
 }
