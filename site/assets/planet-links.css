@@ -1,0 +1,45 @@
+.planet-building-link { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.planet-building-target {
+  pointer-events: all;
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.planet-building-link:focus { outline: none; }
+.planet-building-link:focus-visible .planet-building-target {
+  stroke: #071d36;
+  fill: rgba(232,245,255,.22);
+}
+@media (hover: hover) {
+  .planet-building-link:hover .planet-building-target { stroke: #075dbe; fill: rgba(232,245,255,.16); }
+}
+.planet-building-pin { pointer-events: none; }
+[data-planet-interacting="true"] .journey-fallback * { animation-play-state: paused !important; }
+.planet-link-directory { display: none; }
+@media (max-width:760px), (pointer:coarse) {
+  .journey-controls:has(.planet-link-directory[open]) { z-index: 6; }
+  .planet-link-directory { display: block; position: relative; margin: 0; }
+  .planet-link-directory summary {
+    cursor: pointer;
+    color: #071d36;
+    min-height: 44px;
+    width: fit-content;
+    padding: .65rem .1rem;
+    font-size: .9rem;
+    font-weight: 700;
+  }
+  .planet-link-directory nav {
+    position: absolute;
+    bottom: 100%;
+    inset-inline-start: 0;
+    background: #f4faff;
+    border: 1px solid #075dbe;
+    border-radius: .65rem;
+    padding: .3rem .6rem;
+    box-shadow: 0 .3rem .8rem #071d3625;
+  }
+  .planet-link-directory a { min-height: 44px; display: flex; align-items: center; padding: .55rem; color: #071d36; }
+}
+#planet-experience.webgl-preview .planet-link-directory { display: block; }
+#tab-express, #tab-full, #tab-detail, #visit-heading { scroll-margin-top: 6rem; }

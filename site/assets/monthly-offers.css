@@ -1,0 +1,105 @@
+.monthly-offers{background:linear-gradient(135deg,#bce9e5,#d8eff8);color:#12384e;scroll-margin-top:100px}
+.monthly-heading{max-width:1400px;margin:0 auto 32px}.monthly-heading .eyebrow{color:#086598;margin-bottom:16px}
+.monthly-heading h2{font-family:Lane Display,Arial,sans-serif;font-size:clamp(38px,4.5vw,64px);line-height:1.05;letter-spacing:-.035em;text-transform:uppercase;font-style:italic;font-weight:900}
+.monthly-heading h2 em{color:#0872c5;font:inherit}
+.value-card-grid{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:25px;align-items:start}
+.monthly-card,.offer-card{position:relative;overflow:hidden;min-width:0;border-radius:16px;padding:clamp(24px,3vw,38px);border:1px solid #81bdc8;box-shadow:0 14px 35px #07527a14,inset 0 1px 0 #eaffff80}
+.monthly-card{background:#e0f6f1}.offer-card{background:linear-gradient(135deg,#074680,#095fae);border-color:#0879bd;color:#f2fffd;scroll-margin-top:110px}
+.monthly-card::before,.offer-card::before{content:"";position:absolute;left:0;top:1px;width:32%;height:3px;border-radius:50%;background:linear-gradient(90deg,transparent,#29c9dd 30%,#f3ffff 50%,#29c9dd 70%,transparent);box-shadow:0 2px 8px #77f7ff50;opacity:0;transform:translate3d(-115%,0,0);pointer-events:none}
+.monthly-card.value-sheen-active::before,.offer-card.value-sheen-active::before{animation:value-edge-sheen 850ms cubic-bezier(.24,.68,.32,1) both}
+@keyframes value-edge-sheen{0%{transform:translate3d(-115%,0,0);opacity:0}14%{opacity:.95}80%{opacity:.8}100%{transform:translate3d(340%,0,0);opacity:0}}
+.motion-paused .value-sheen-active::before,.page-hidden .value-sheen-active::before{animation:none!important;opacity:0!important}
+@media(prefers-reduced-motion:reduce){.monthly-card.value-sheen-active::before,.offer-card.value-sheen-active::before{animation:none!important;opacity:0!important}}
+.value-kicker{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;line-height:1.6;color:#246072}
+.monthly-card h3,.offer-card h3{font-family:Lane Display,Arial,sans-serif;font-size:clamp(28px,2.7vw,36px);font-weight:900;letter-spacing:-.035em;line-height:1.12;margin:14px 0}
+.monthly-card>p,.offer-card>p{font-size:16px;line-height:1.65;margin:0 0 20px;color:#365c6b}.offer-card>p{color:#d6eff7}
+.membership-badge{background:var(--lime);color:#15323a;border-radius:20px;padding:8px 11px;font-size:11px;font-weight:900;white-space:nowrap}
+.monthly-card .offer-topline .value-kicker{color:#246072}
+.monthly-card .plan-family-label{font-size:15px;font-weight:800;line-height:1.5;margin:21px 0 9px;color:#153d53}
+.plan-family-label span{display:block;font-size:12px;font-weight:500;color:#426a77}
+.monthly-plan-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.inside-plan-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.monthly-plan-options button{position:relative;min-height:83px;min-width:0;text-align:left;background:#ccece8;border:1px solid #8db9bc;color:#173d53;border-radius:8px;padding:12px;transition:background .15s ease,border-color .15s ease}
+.monthly-plan-options button:hover{border-color:#0872c5;background:#bde7e8}
+.monthly-plan-options button[aria-pressed=true]{background:#075f9e;border-color:#075f9e;color:#f1ffff;box-shadow:0 0 0 2px #26c7ce60}
+.monthly-plan-options button>span{display:block;font-size:14px;font-weight:800;margin-bottom:6px}
+.monthly-plan-options b{display:block;font-size:22px;line-height:1.15;letter-spacing:-.025em;white-space:nowrap}
+.monthly-plan-options small{display:block;font-size:11px;font-weight:500;letter-spacing:0;line-height:1.5;margin-top:3px}
+.monthly-plan-options button:focus-visible,.monthly-copy:focus-visible,.monthly-plan-terms summary:focus-visible{outline:3px solid #0877e7;outline-offset:3px}
+.membership-selection{padding:18px 0 16px;min-height:126px}
+.membership-selection h4{font-size:17px;font-weight:800;line-height:1.4;margin:0 0 5px;color:#0b577f}
+.membership-selection p{font-size:14px;line-height:1.6;color:#315b6a;margin:0}
+.membership-selection #monthly-value-note{font-size:12px;font-weight:700;color:#20634d;margin-top:7px}
+.membership-price{padding:17px 0;border-top:1px solid #94c7c4;border-bottom:1px solid #94c7c4;margin-bottom:18px;display:grid;grid-template-columns:auto 1fr;column-gap:18px;align-items:center}
+.membership-price>span{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:.07em;color:#327080;margin-bottom:5px}
+.membership-price>strong{grid-row:2/4;font-size:clamp(38px,3.4vw,49px);font-weight:900;line-height:1.15;letter-spacing:-.04em;color:#075f9e}
+.membership-price>p{font-size:15px;font-weight:800;line-height:1.5;color:#173d53;margin:0}
+.membership-price>small{font-size:12px;color:#426a77;line-height:1.5}
+.membership-code-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:13px 0 0}
+.monthly-copy{min-height:44px;border:1px solid #8fbebf;background:#d3eeea;color:#16587b;padding:8px 12px;border-radius:6px;font-size:13px;font-weight:800}
+.monthly-copy:hover{background:#bde6e3}.membership-code-row>span{font-size:12px;line-height:1.5;color:#426a77}
+.monthly-card .monthly-copy-status{font-size:13px;line-height:1.6;margin:8px 0 0;color:#20634d}.monthly-copy-status:empty{display:none}
+.monthly-card .monthly-key-terms{font-size:12px;line-height:1.7;color:#42626c;margin:13px 0 0}
+.monthly-plan-terms{border-top:1px solid #a0c9c8;margin-top:15px;padding-top:3px}.monthly-plan-terms summary{cursor:pointer;min-height:44px;padding:11px 0;font-size:14px;font-weight:700;color:#195273}
+.monthly-plan-terms p{font-size:13px;line-height:1.7;color:#365b69;margin:3px 0 12px}
+.monthly-offers label{display:block;font-size:14px;font-weight:700;line-height:1.6;color:inherit}
+.monthly-offers select{display:block;width:100%;min-width:0;min-height:48px;background:#cfeeea;color:#153d53;border:1px solid #83b8c0;border-radius:7px;font:inherit;font-size:16px;font-weight:400;margin-top:7px;padding:12px 34px 12px 12px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 7 5 5 5-5' fill='none' stroke='%23153d53' stroke-width='2'/%3E%3C/svg%3E");background-position:right 10px center;background-repeat:no-repeat;background-size:18px}
+.monthly-offers select:focus-visible{outline:3px solid #0877e7;outline-offset:3px}
+.offer-card select:focus-visible{outline-color:var(--lime)}
+.monthly-card .monthly-price-note{font-size:14px;line-height:1.7;margin-bottom:20px}.monthly-price-note strong{display:block;color:#173d53;font-size:16px}
+.monthly-card .monthly-request{background:#086fc8;border-color:#086fc8;color:#f0fffd;min-height:50px;font-size:16px;font-weight:700;width:100%}
+.monthly-card .monthly-request:hover{background:#07599f;border-color:#07599f}
+.monthly-card .monthly-start-note{font-size:14px;line-height:1.6;margin:10px 0 14px;color:#315b6a;text-align:center}
+.monthly-card .value-fine-print{font-size:12px;line-height:1.6;color:#456b77;margin:14px 0 0}
+.offer-topline{display:flex;align-items:center;justify-content:space-between;gap:15px}.offer-topline .value-kicker{color:#c2eff7}
+.offer-badge{flex-shrink:0;background:var(--lime);color:#15323a;border-radius:30px;padding:8px 14px;font-size:19px;font-weight:900;line-height:1.2}
+.offer-card h3{color:#f0fffd}.offer-card select{background-color:#d5f1ed;border-color:#b9e7e6;color:#173d53}
+.promotion-art{position:relative;overflow:hidden;isolation:isolate;border:1px solid #37b1d0;border-radius:12px;background:radial-gradient(ellipse at 70% 130%,#04aac4 0%,#0760ac 42%,#082a58 80%);padding:23px 24px;margin:22px 0 24px;min-height:185px;color:var(--lime)}
+.promo-art-caption{display:block;position:relative;z-index:2;font-size:12px;font-weight:800;letter-spacing:.13em;color:#c2f8ff}
+.promotion-art>strong{position:relative;z-index:2;display:inline-block;font-family:Lane Display,Arial,sans-serif;font-size:106px;font-weight:900;font-style:italic;letter-spacing:-.07em;line-height:1.1;text-shadow:0 4px 0 #022f6360}
+.promotion-art>strong small{font-size:53px;letter-spacing:-.05em}.promo-art-off{position:relative;z-index:2;display:inline-block;font-size:22px;font-weight:900;line-height:1;margin-left:12px;vertical-align:11px}
+.promo-art-code{position:relative;z-index:2;display:block;font-size:12px;font-weight:800;letter-spacing:.1em;color:#dafdff}
+.promo-orbit{position:absolute;z-index:0;width:116px;height:116px;border-radius:50%;border:1px solid #a4f7ff9c;background:radial-gradient(circle at 30% 23%,#f5ffffde 0%,#cdfaff3d 12%,#21b4ff14 27%,#004f8c38 63%,#03c2e077 88%,#e4feff96 100%);box-shadow:inset -5px -6px 17px #042b5936,inset 3px 3px 8px #b2faff5c,0 9px 22px #002b6633}
+.promo-orbit-one{right:-20px;bottom:-25px;width:155px;height:155px}.promo-orbit-two{right:47px;top:15px;width:58px;height:58px}
+.offer-price-row{display:flex;align-items:flex-end;flex-wrap:wrap;gap:14px 25px;margin:24px 0 12px}
+.offer-price-label{display:block;font-size:12px;line-height:1.5;color:#d0eaf6;margin-bottom:3px}
+.offer-price-row s{font-size:25px;color:#bfdaec}.offer-price-row strong{font-size:43px;line-height:1.1;letter-spacing:-.035em;color:var(--lime);font-weight:900}
+#offer-savings{background:#0c7890;color:#e8fff9;border:1px solid #68bcc7;border-radius:5px;padding:6px 10px;font-size:14px;font-weight:700;margin-bottom:3px}
+.offer-card .offer-vehicle-note{font-size:14px;margin-bottom:22px;line-height:1.6;color:#d5edf7}
+.offer-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.offer-actions .button{flex:1;min-height:50px;font-size:16px;font-weight:800;white-space:normal;justify-content:center}
+.offer-copy{min-height:48px;border:1px solid #76bed6;background:#06457c;color:#e1faf8;border-radius:6px;padding:11px 14px;font-size:14px;font-weight:700}.offer-copy:hover{background:#076b9c}
+.offer-actions button:focus-visible,.offer-terms summary:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.offer-card .offer-copy-status{font-size:14px;line-height:1.6;margin:12px 0 0;color:#d3f7ea;overflow-wrap:anywhere}.offer-copy-status:empty{display:none}
+.offer-terms{border-top:1px solid #65a1c8;margin-top:20px;padding-top:5px}.offer-terms summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:14px;font-weight:700;color:#e0f7f7}
+.offer-terms p{font-size:14px;line-height:1.7;color:#d4eaf5;margin:2px 0 5px}
+#request-dialog .request-coupon-row{border:1px solid #80bbba;background:#c8eee3;border-radius:8px;padding:13px 14px;margin:2px 0 17px}
+#request-dialog .request-coupon-row label{display:block;font-size:15px;line-height:1.5;margin:0 0 7px;font-weight:700}
+#request-dialog .request-coupon-row select{width:100%;min-width:0;margin:0;font-size:16px}
+#request-dialog .request-coupon-row p{font-size:13px;line-height:1.6;color:#365f69;margin:8px 0 0}
+#request-dialog #request-offer-summary{font-size:14px;font-weight:700;color:#17573f;line-height:1.6;margin-top:10px}
+#request-dialog .request-monthly-summary{font-size:14px;line-height:1.7;overflow-wrap:anywhere;border-left:3px solid #0877e7;padding:9px 12px;background:#cdece9;color:#244f68;margin:0 0 15px}
+#request-dialog #booking-success-offer{font-size:14px;line-height:1.7;padding:14px;background:#c5eadc;border:1px solid #88bca5;border-radius:7px;color:#23563f}
+#request-dialog #request-renewal-summary,#request-dialog #booking-review-renewal,#request-dialog #booking-success-renewal{font-size:14px;line-height:1.65;color:#174e6b;font-weight:700;margin-top:8px;overflow-wrap:anywhere}
+.appointment-options{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0}.appointment-options button{border:1px solid #8bbec9;border-radius:6px;min-height:44px;background:#c5e9e6;color:#125782;padding:10px 14px;font-size:14px;font-weight:700;text-align:left}.appointment-options button:hover{background:#afdfe1}.appointment-options button:focus-visible{outline:3px solid #0877e7;outline-offset:3px}
+.review-invitation{max-width:1400px;margin:38px auto 0;display:flex;align-items:center;justify-content:space-between;gap:28px;padding:30px 34px;border:1px solid #69b3be;border-radius:12px;background:linear-gradient(115deg,#b2e7dc,#c3e9f4);color:#12384e}
+.review-invitation .eyebrow{color:#19627a;font-size:11px;margin:0 0 8px}.review-invitation h3{font-family:Lane Display,Arial,sans-serif;font-size:29px;font-weight:900;letter-spacing:-.035em;margin:0 0 10px;line-height:1.1}
+.review-invitation p{font-size:15px;line-height:1.6;max-width:550px;margin:0;color:#305b6c}.review-invitation .review-actions{flex:0 1 280px;min-width:225px}.review-invitation .button{min-height:48px;font-size:14px;font-weight:800;width:100%;justify-content:center}.review-invitation .review-note{font-size:12px;line-height:1.6;margin-top:11px;color:#426674}
+@media(max-width:800px){.value-card-grid{grid-template-columns:1fr;gap:22px}.monthly-heading{margin-bottom:25px}.monthly-card,.offer-card{padding:26px}.monthly-heading h2{font-size:clamp(36px,7vw,49px)}}
+@media(max-width:600px){.review-invitation{display:block;padding:25px}.review-invitation .review-actions{margin-top:20px;min-width:0}}
+@media(max-width:480px){.monthly-offers{scroll-margin-top:90px}.monthly-card,.offer-card{padding:23px 20px}.offer-actions{align-items:stretch;flex-direction:column;gap:10px}.offer-actions .button,.offer-copy{width:100%}.offer-price-row{gap:12px 20px}.offer-price-row strong{font-size:35px}.offer-badge{font-size:18px;padding:8px 12px}.offer-topline{gap:10px}.offer-topline .value-kicker{font-size:10px}.monthly-heading h2{font-size:36px}.monthly-card h3,.offer-card h3{font-size:29px}.membership-badge{padding:7px 9px;font-size:10px}.monthly-plan-options button{padding:10px 8px}.monthly-plan-options b{font-size:20px}.membership-price{column-gap:12px}.membership-price>p{font-size:13px}.membership-price>small{font-size:11px}.monthly-plan-options button>span{font-size:13px}.membership-selection{min-height:0}.promotion-art{padding:22px}.review-invitation h3{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.monthly-plan-options button{transition:none}}
+
+/* Short, attributed customer excerpts beside the service decision. */
+.customer-proof{max-width:1400px;margin:36px auto 0;border-top:1px solid #8bbfc8;padding-top:28px;color:#153d53}
+.customer-proof-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:17px}
+.customer-proof-heading h3{color:#f1ffff;font-size:clamp(22px,2.2vw,28px);line-height:1.25;margin:0;font-weight:800}
+.customer-proof-heading .text-link{font-size:14px;color:#d8ff91;padding:10px 0;min-height:44px}
+.customer-proof-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.customer-proof-grid figure{margin:0;min-width:0;border:1px solid #8fc5c9;border-radius:12px;padding:22px;background:#d4efed}
+.customer-proof-stars{font-size:18px;letter-spacing:3px;line-height:1.5;color:#075f9e;margin-bottom:10px}
+.customer-proof-grid blockquote{font-size:18px;line-height:1.5;font-weight:600;margin:0 0 17px;color:#12384e}
+.customer-proof-grid figcaption{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline;font-size:14px;line-height:1.5;color:#365c6b}
+.customer-proof-grid figcaption strong{color:#12384e}
+.customer-proof .customer-proof-source{font-size:14px;line-height:1.6;color:#ddf6f5;margin:13px 0 0}
+.review-invitation .review-read-link{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:7px;font-size:14px;font-weight:700;color:#075f9e;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:600px){.customer-proof-grid{grid-template-columns:1fr;gap:12px}.customer-proof-heading{gap:4px}.customer-proof-grid figure{padding:20px}.customer-proof-heading h3{color:#f1ffff;font-size:24px}}

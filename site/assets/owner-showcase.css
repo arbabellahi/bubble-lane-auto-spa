@@ -1,0 +1,87 @@
+/* Owner-managed customer photos. This section does not scroll-lock or autoplay. */
+.owner-showcase{--bubble-layer-opacity:.62;--bubble-layer-z:0;position:relative;isolation:isolate;background:linear-gradient(120deg,#082b61 0%,#0865ca 67%,#087cf0 100%);color:#fff;padding:156px var(--pad) 64px;min-height:720px}
+.showcase-inner{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(32px,4vw,66px);align-items:center;max-width:1400px;margin:0 auto;position:relative;z-index:1}
+.showcase-copy{min-width:0}
+.showcase-eyebrow{display:inline-block;max-width:100%;background:#fff;color:#0a1330;border-left:4px solid var(--lime);border-radius:4px;padding:9px 12px;font-size:12px;font-weight:700;line-height:1.5;letter-spacing:.07em;margin-bottom:26px}
+.showcase-copy h1{font-family:Lane Display,Arial,sans-serif;font-size:clamp(48px,5.6vw,82px);font-style:italic;font-weight:900;text-transform:uppercase;line-height:1.02;letter-spacing:-.04em;margin:0}
+.showcase-copy h1 em{font:inherit;letter-spacing:inherit;color:var(--lime)}
+.showcase-intro{font-size:16px;line-height:1.7;color:#e6f2ff;margin-top:23px}
+.showcase-actions{display:flex;align-items:center;gap:26px;flex-wrap:wrap;margin-top:28px}
+.showcase-actions>.button{font-size:15px;min-height:50px;padding:14px 27px}
+.showcase-actions>.text-link{font-size:15px;font-weight:700;color:#fff;min-height:48px;border-bottom:1px solid #b8d8f3;padding:10px 0}
+.showcase-actions>.text-link:hover{color:var(--lime);border-color:var(--lime)}
+.showcase-prices{display:flex;align-items:center;flex-wrap:wrap;gap:25px;margin-top:29px}
+.showcase-prices>div{display:flex;align-items:center;gap:13px}
+.showcase-prices>div>span{max-width:110px;font-size:14px;font-weight:700;letter-spacing:.09em;line-height:1.55;color:#d8ebfc}
+.showcase-prices>div>strong{color:var(--lime);font-family:Lane Display,Arial,sans-serif;font-size:42px;line-height:1;letter-spacing:-.04em}
+.showcase-prices small{font-size:24px;vertical-align:top;line-height:1.4}
+.showcase-prices>a{display:block;border-left:1px solid #b8dcff7a;padding-left:24px;font-size:14px;line-height:1.45;color:#fff}
+.showcase-prices>a strong{white-space:nowrap}
+.showcase-prices>a span{display:block;font-size:12px;margin-top:5px;color:#d8ebfc}
+.showcase-copy>.motion-toggle{margin-top:27px;width:fit-content;min-height:44px;font-size:14px;padding:10px 14px;border-color:#a7cef2;background:#082b6159}
+.showcase-copy>.motion-toggle>span:first-child{font-size:14px;color:var(--lime)}
+.showcase-gallery{min-width:0;width:100%;background:#fff;color:#0a1330;border:1px solid #c7e5ff;border-radius:14px;overflow:hidden;box-shadow:0 22px 65px #00275b45}
+.showcase-gallery:focus-visible{outline:3px solid var(--lime);outline-offset:6px}
+.showcase-photo-stage{position:relative;aspect-ratio:4/3;background:#edf4fb;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none}
+.showcase-photo-stage>img{width:100%;height:100%;max-width:none;object-fit:contain;object-position:center;display:block;user-select:none;-webkit-user-drag:none}
+.showcase-figure figcaption{padding:20px 24px 12px}
+.showcase-photo-label{display:block;color:#075ecb;font-size:12px;font-weight:800;letter-spacing:.08em;line-height:1.5;margin-bottom:6px}
+#showcase-caption{font-size:16px;font-weight:600;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap;color:#183a61}
+#showcase-description{font-size:16px;font-weight:400;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;color:#42617c;margin:7px 0 0}
+.showcase-controls{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:0 24px 20px}
+.showcase-controls>span{font-size:14px;font-weight:700;color:#5e728c;font-variant-numeric:tabular-nums;white-space:nowrap}
+.showcase-controls>div{display:flex;gap:8px}
+.showcase-controls button{min-width:72px;min-height:44px;border:1px solid #b9d2ed;border-radius:6px;background:#f3f8ff;color:#075ecb;padding:10px 15px;font-size:14px;font-weight:700;line-height:1.4}
+.showcase-controls button:hover{background:#e5f1ff;border-color:#0877e7}
+.showcase-controls button:focus-visible{outline-color:#075ecb;outline-offset:3px}
+.showcase-error{padding:0 24px 20px;color:#715124;font-size:16px;line-height:1.5}
+.showcase-gallery [hidden]{display:none!important}
+.showcase-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(max-width:1100px){
+  .showcase-inner{gap:32px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .showcase-copy h1{font-size:clamp(43px,5.6vw,63px)}
+  .showcase-prices{gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .showcase-prices>a{padding-left:16px}
+  .showcase-eyebrow{font-size:12px;letter-spacing:.035em}
+}
+@media(max-width:800px){
+  .owner-showcase{padding-top:128px;padding-bottom:42px;min-height:0}
+  .showcase-inner{grid-template-columns:1fr;gap:32px;max-width:640px}
+  .showcase-copy h1{font-size:clamp(44px,7.5vw,64px)}
+  .showcase-eyebrow{font-size:12px;margin-bottom:21px}
+  .showcase-intro{margin-top:18px}
+  .showcase-actions{margin-top:22px}
+  .showcase-prices{gap:25px;margin-top:24px;align-items:center;flex-wrap:wrap}
+  .showcase-prices>a{padding-left:24px}
+  .showcase-copy>.motion-toggle{margin-top:22px}
+}
+@media(max-width:480px){
+  .owner-showcase{padding-top:113px;padding-bottom:36px}
+  .showcase-inner{gap:27px}
+  .showcase-copy h1{font-size:clamp(39px,10.5vw,49px)}
+  .showcase-eyebrow{font-size:12px;padding:8px 9px;letter-spacing:.02em}
+  .showcase-intro{font-size:16px;line-height:1.65}
+  .showcase-actions{gap:24px}
+  .showcase-actions>.button{padding:13px 23px}
+  .showcase-prices{gap:17px;align-items:center}
+  .showcase-prices>div{gap:10px}
+  .showcase-prices>div>span{font-size:14px;max-width:110px}
+  .showcase-prices>div>strong{font-size:36px}
+  .showcase-prices small{font-size:21px}
+  .showcase-prices>a{flex-basis:100%;padding:12px 0 0;border-left:0;border-top:1px solid #b8dcff7a;font-size:14px}
+  .showcase-prices>a span{font-size:12px}
+  .showcase-figure figcaption{padding:17px 18px 11px}
+  .showcase-photo-label{font-size:12px}
+  #showcase-caption{font-size:16px}
+  .showcase-controls{padding:0 18px 17px;gap:10px}
+  .showcase-controls button{min-width:68px;padding:10px 13px;font-size:14px}
+  .showcase-controls>span{font-size:14px}
+  .showcase-error{padding:0 18px 17px}
+}
+@media(max-width:350px){
+  .showcase-prices{gap:12px}
+  .showcase-prices>div{gap:8px}
+  .showcase-prices>div>strong{font-size:32px}
+  .showcase-actions{gap:20px}
+  .showcase-actions>.button{padding-left:19px;padding-right:19px}
+}

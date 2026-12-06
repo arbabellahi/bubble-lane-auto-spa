@@ -1,0 +1,133 @@
+BUBBLE LANE AUTO SPA — WEBSITE UPLOAD GUIDE
+
+WHAT THIS PACKAGE CONTAINS
+
+A complete static website: index.html, privacy.html, assets/, robots.txt and sitemap.xml.
+It includes the existing blue-coupe artwork, original logos, real customer photos,
+self-hosted fonts and notices, service pricing, interactive rinse/360-degree car,
+code-animated glass bubbles and a three-step visit-request flow.
+
+The shorter page focuses on the opening car experience, menu/prices, real results,
+compact monthly/dealer options and location details with a short FAQ. On smaller
+screens the car studio is optional; prices and service details come first.
+
+UPLOAD TO YOUR WEB HOST
+
+1. Extract the ZIP.
+2. Upload index.html, privacy.html, assets/, robots.txt and sitemap.xml to the
+   static website's document root. Keep the assets folder structure intact.
+   index.html should be at the website root, not inside an extra ZIP-name folder.
+3. Enable HTTPS through your chosen host.
+4. Open the hosted page and check the photos, service tabs, price changes,
+   request dialog, telephone link and directions link.
+5. Connect bubblelaneautospa.com using the exact DNS instructions supplied by
+   your chosen host. This package does not change DNS or connect the domain.
+
+The portable files are prepared for https://bubblelaneautospa.com. If you choose
+another public domain, update the canonical and social URLs in index.html,
+privacy.html, sitemap.xml and robots.txt to match it.
+
+No npm installation, framework compilation, runtime CDN, paid 3D service or
+application server is required. Upload the website files; no build step is needed.
+
+PREVIEWING ON YOUR COMPUTER
+
+Use a local static web server instead of double-clicking index.html. If Python 3
+is already installed, open a terminal in the extracted website folder and run:
+
+    python3 -m http.server 8000
+
+Then open http://localhost:8000/ in a browser. Serving over HTTP/HTTPS avoids
+local-file restrictions affecting fonts, canvas interactions or clipboard access.
+Clipboard availability varies by browser; a manual-copy fallback is included.
+
+PRIVATE REVIEW AND PUBLIC DOMAIN
+
+The existing review site is:
+https://bubble-lane-auto-spa.browneucalyptus8.chatgpt.site
+
+It remains owner-private and may require ChatGPT sign-in. That review audience has
+not been changed. The business domain bubblelaneautospa.com has not been connected
+by this update. Uploading this package to your chosen public host and configuring
+that host/domain is a separate launch step.
+
+HOW THE VISIT REQUEST WORKS
+
+The customer chooses a service and vehicle, enters a preferred day/time window,
+and provides contact details. Prices and applicable size supplements carry into
+the request. The last action opens the customer's email app with a prepared email
+to info@bubblelaneautospa.com, or copies the request for the customer to send.
+
+The customer must send the email. The website does not automatically send or store
+requests, reserve a slot, confirm an appointment, take payment or connect to a live
+calendar. Your team confirms availability, time, scope and final price. Preferred
+dates and time windows are requests only; Sundays and past dates are rejected.
+Date checks use America/Chicago. Telephone and copy alternatives remain available.
+
+APPROVED BUSINESS DETAILS
+
+Bubble Lane Auto Spa LLC
+731 Addison Road
+Addison, IL 60101
+(224) 323-6938
+info@bubblelaneautospa.com
+Monday–Saturday: 9am–5pm
+Sunday: Closed
+
+MENU AND PRICING RULES
+
+Basic Express:     $9.99
+Ultimate Express: $19.99
+Silver:           $34.99 sedan
+Gold:             $49.99 sedan
+Diamond:          $69.99 sedan
+Full Detail:      from $249.99, by appointment and final quote
+Hand Wash:        ask for a quote
+Monthly passes:   inquiry; your team explains options, prices and terms
+Dealer/fleet:     request a quote
+
+Non-member size supplements apply ONLY to Silver, Gold and Diamond:
+- SUV/crossover: +$4.99
+- Three-row vehicle/pickup/van: +$9.99
+
+Examples: Gold SUV $54.98; Diamond three-row/pickup/van $79.98.
+Express and quoted/detail services do not receive these full-service supplements.
+Gold includes 4 mats; Diamond includes 6 mats. These are maintenance packages.
+Extraction, stains, pet hair and heavy soil may require separately quoted care.
+
+KEEP THESE ASSETS AND NOTICES
+
+The four original customer photos are unchanged and displayed with intact frames.
+The round/neon logo files are retained. The service-board brand region is drawn
+from the user's supplied board. The cinematic blue-coupe scenes are illustrative;
+the real before/after gallery is customer work. The bubble effects are code,
+with pause/reduced-motion/offscreen handling.
+
+Keep assets/fonts/ and both font notices with the website:
+- LICENSE-APACHE-2.0.txt
+- ROBOTO-NOTICE.txt
+
+UPDATING THE WEBSITE
+
+- index.html: page text, business details, initial prices and structured data.
+- assets/site.js: menu definitions, price calculations and visual interactions.
+- assets/request-flow.js: request estimates, date rules and email/copy behavior.
+- assets/final-experience.css: final compact page layout.
+- assets/bubbles.css and assets/bubbles.js: animated glass bubbles.
+- assets/booking.css: three-step request appearance.
+- assets/board-theme.css: service-board colors and typography.
+- assets/site.css and assets/customer-guide.css: base and supporting styles.
+- privacy.html: current contact/privacy behavior.
+
+When changing prices, keep site.js and request-flow.js aligned and update matching
+HTML defaults, request options, comparison defaults and structured data. Keep
+original photos intact. If you add real booking, automatic request delivery,
+analytics, memberships or payments later, implement the actual integration and
+update the related privacy/customer wording before offering it.
+
+VERIFIED IN THIS RELEASE
+
+Desktop and 390px-wide phone layouts were reviewed. The Gold SUV estimate of
+$54.98 was checked through the request flow. 3D mounting and motion pause were
+checked, and 53 local assertions covered request pricing, dates and email-draft
+content. No customer email, confirmed booking or payment was sent during testing.

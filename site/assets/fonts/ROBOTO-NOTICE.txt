@@ -1,0 +1,11 @@
+Roboto Black and Roboto Black Italic
+Copyright 2011 Google Inc. All Rights Reserved.
+
+Licensed under the Apache License, Version 2.0.
+The complete license is in LICENSE-APACHE-2.0.txt.
+http://www.apache.org/licenses/LICENSE-2.0
+
+The copyright and license URL above are embedded in each font’s name table.
+These unmodified font files were obtained from the installed trame_vuetify package, module/v2-serve/fonts.
+
+Coverage inspected directly from the WOFF2 cmap: all printable ASCII, Western European accents (including Spanish), currency symbols, and common curly punctuation are present. Directional arrow glyphs are absent; retain the website’s SVG arrows or fallbacks.

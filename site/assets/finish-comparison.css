@@ -1,0 +1,78 @@
+/* Product illustrations stay separate from the customer-work gallery. */
+.finish-comparison__grid {
+  display: grid;
+  align-items: stretch;
+  gap: clamp(12px, 2vw, 24px);
+  margin-top: 24px;
+}
+.finish-comparison__grid--tint {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.finish-comparison__grid--spray {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.finish-comparison__panel {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--panel, #f4faff);
+  border: 1px solid var(--line, #a8cbdd);
+  border-radius: 16px;
+}
+.finish-comparison__panel img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.finish-comparison__panel figcaption {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: clamp(12px, 2vw, 22px);
+  color: var(--muted, #344f69);
+  font-size: .9375rem;
+  line-height: 1.5;
+}
+.finish-comparison__panel strong {
+  color: var(--navy, #071d36);
+  font-size: clamp(1.05rem, 2vw, 1.4rem);
+}
+.finish-comparison__panel .image-origin {
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.finish-reference {
+  max-width: 850px;
+  margin: 18px 0 0;
+}
+.finish-reference summary {
+  padding: 11px 0;
+  color: var(--link, #075dbe);
+  font-weight: 700;
+  cursor: pointer;
+}
+.finish-reference p {
+  margin: 2px 0 12px;
+  line-height: 1.7;
+}
+.finish-reference a {
+  color: var(--link, #075dbe);
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  .finish-comparison__grid--tint {
+    grid-template-columns: 1fr;
+  }
+  .finish-comparison__grid--tint .finish-comparison__panel {
+    display: grid;
+    grid-template-columns: minmax(90px, 35%) 1fr;
+    align-items: center;
+  }
+  .finish-comparison__grid--spray {
+    gap: 8px;
+  }
+}
+@media (max-width: 350px) {
+  .finish-comparison__grid--spray { grid-template-columns: 1fr; }
+  .finish-comparison__grid--spray img { max-height: 230px; object-fit: cover; }
+}
