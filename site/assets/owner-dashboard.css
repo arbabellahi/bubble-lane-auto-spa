@@ -181,6 +181,7 @@ input::placeholder{color:#8794a7;opacity:1}
 .booking-facts dt{font-size:9px;letter-spacing:.09em;font-weight:700;color:#72869b;text-transform:uppercase;margin-bottom:6px}
 .booking-facts dd{font-size:13px;line-height:1.6;font-weight:600;margin:0;overflow-wrap:anywhere}
 .booking-facts dd small{display:block;font-size:11px;font-weight:400;color:#70839a;margin-top:2px}
+.booking-facts>div:nth-child(4){grid-column:1/-1}
 .booking-contact{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:21px}
 .contact-link{display:inline-flex;align-items:center;gap:7px;min-height:36px;font-size:12px;overflow-wrap:anywhere}
 .contact-link svg{width:15px;height:15px}

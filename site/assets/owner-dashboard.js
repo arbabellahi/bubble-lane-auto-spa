@@ -739,6 +739,16 @@
     if (note) dd.append(node('small', '', note));
     item.append(node('dt', '', title), dd); return item;
   }
+  // Where the request came from. Requests saved before source tracking, and
+  // visits that arrived with no source, have none of these fields.
+  function sourceFact(booking) {
+    const labels = [booking.utmSource, booking.utmMedium, booking.utmCampaign, booking.utmContent]
+      .filter((item) => typeof item === 'string' && item);
+    const from = typeof booking.referrerHost === 'string' && booking.referrerHost ? booking.referrerHost : '';
+    if (labels.length) return fact('Source', labels.join(' / '), from ? 'Sent by ' + from : '');
+    if (from) return fact('Source', 'Link from ' + from, '');
+    return fact('Source', 'Not recorded', '');
+  }
   function contact(value, type) {
     const raw = String(value || '').trim();
     if (!raw) return null;
@@ -790,7 +800,7 @@
       }
       top.append(person, node('span', 'status-chip status-' + status, statusLabels[status])); main.append(top);
       const facts = node('dl', 'booking-facts');
-      facts.append(fact('Service', booking.service, booking.menuEstimate), fact('Requested visit', preferredDate(booking.preferredDate), booking.preferredTime || 'Flexible time'), fact('Vehicle', booking.vehicle, booking.vehicleSize));
+      facts.append(fact('Service', booking.service, booking.menuEstimate), fact('Requested visit', preferredDate(booking.preferredDate), booking.preferredTime || 'Flexible time'), fact('Vehicle', booking.vehicle, booking.vehicleSize), sourceFact(booking));
       main.append(facts);
       const contacts = node('div', 'booking-contact');
       for (const item of [contact(booking.phone, 'phone'), contact(booking.email, 'mail')]) if (item) contacts.append(item);

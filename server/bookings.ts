@@ -152,10 +152,33 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
     preferredTime:selectedWindow + " (Chicago time)",menuEstimate,notes};
 }
 type Booking = ReturnType<typeof validateBooking>;
+// Where the visitor came from: four campaign labels and the HOST of the referring
+// site, sent by the browser (site/assets/visit-source.js). Every value is checked
+// again here and is kept only if it is a short lowercase label. A bad or missing
+// value is dropped and never blocks a request. Not part of the booking
+// fingerprint, the owner email or the push alert.
+const SOURCE_FIELDS = [
+  ["utm_source","utmSource"],["utm_medium","utmMedium"],["utm_campaign","utmCampaign"],["utm_content","utmContent"],
+] as const;
+const SOURCE_LABEL = /^[a-z0-9][a-z0-9_.-]{0,63}$/;
+const SOURCE_HOST = /^[a-z0-9](?:[a-z0-9.-]{0,98}[a-z0-9])?$/;
+export type BookingSource = {utmSource:string|null; utmMedium:string|null; utmCampaign:string|null; utmContent:string|null; referrerHost:string|null};
+export function validateSource(data: Record<string, unknown>): BookingSource {
+  const pick = (key: string, pattern: RegExp) => {
+    const value = data[key];
+    if (typeof value !== "string") return null;
+    const text = value.trim().toLowerCase();
+    return pattern.test(text) ? text : null;
+  };
+  const source = {referrerHost:pick("referrer_host", SOURCE_HOST)} as BookingSource;
+  for (const [key, property] of SOURCE_FIELDS) source[property] = pick(key, SOURCE_LABEL);
+  return source;
+}
 type BookingRow = {
   id:string; created_at:string; status:string; name:string; phone:string; email:string; service:string;
   vehicle:string; vehicle_size:string; preferred_date:string; preferred_time:string; menu_estimate:string;
   notes:string; email_status:string; push_status:string; contacted_at:string|null; lost_reason:string|null;
+  utm_source:string|null; utm_medium:string|null; utm_campaign:string|null; utm_content:string|null; referrer_host:string|null;
 };
 export async function rateLimit(env: Env, key: string, maximum: number, seconds: number) {
   const now = Math.floor(Date.now() / 1000);
@@ -200,6 +223,7 @@ export async function createBooking(request: Request, env: Env, ctx: {waitUntil(
   const current=await readBusiness(env);
   if(!existing && data.catalog_revision!==undefined && data.catalog_revision!==current.revision) throw new ApiError(409,"The menu or hours changed while the form was open. Reload to review the current options before requesting a time.");
   const booking = validateBooking(data,chicagoDay(),current.config);
+  const source = validateSource(data);
   const fingerprint = await sha256(JSON.stringify(booking));
   // Pre-change requests were fingerprinted with the previous display hours.
   async function matchesStoredFingerprint(stored: string) {
@@ -215,12 +239,22 @@ export async function createBooking(request: Request, env: Env, ctx: {waitUntil(
   }
   const client = request.headers.get("CF-Connecting-IP");
   await rateLimit(env, "booking:" + await privateHash(client || "shared-network", env), client ? 5 : 30, 3600);
-  const result = await env.DB.prepare(
-    "INSERT OR IGNORE INTO bookings (id, fingerprint, created_at, status, name, phone, email, service, vehicle, vehicle_size, preferred_date, preferred_time, menu_estimate, notes, email_status, push_status, submission_hash, engine_acknowledgment) " +
-    "VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)")
-    .bind(booking.id, fingerprint, new Date().toISOString(), booking.name, booking.phone, booking.email,
-      booking.service, booking.vehicle, booking.vehicleSize, booking.preferredDate, booking.preferredTime, booking.menuEstimate, booking.notes,
-      env.BOOKING_EMAIL_MODE === "gmail_reconciliation" ? "queued_gmail" : "pending",submissionHash,data.engine_addon===true ? JSON.stringify(engineNotice) : null).run();
+  const saved = [booking.id, fingerprint, new Date().toISOString(), booking.name, booking.phone, booking.email,
+    booking.service, booking.vehicle, booking.vehicleSize, booking.preferredDate, booking.preferredTime, booking.menuEstimate, booking.notes,
+    env.BOOKING_EMAIL_MODE === "gmail_reconciliation" ? "queued_gmail" : "pending", submissionHash, data.engine_addon===true ? JSON.stringify(engineNotice) : null];
+  const insert = (withSource: boolean) => env.DB.prepare(
+    "INSERT OR IGNORE INTO bookings (id, fingerprint, created_at, status, name, phone, email, service, vehicle, vehicle_size, preferred_date, preferred_time, menu_estimate, notes, email_status, push_status, submission_hash, engine_acknowledgment" +
+    (withSource ? ", utm_source, utm_medium, utm_campaign, utm_content, referrer_host" : "") + ") " +
+    "VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?" + (withSource ? ", ?, ?, ?, ?, ?" : "") + ")")
+    .bind(...saved, ...(withSource ? [source.utmSource, source.utmMedium, source.utmCampaign, source.utmContent, source.referrerHost] : [])).run();
+  let result;
+  try { result = await insert(true); }
+  catch (error) {
+    // If this version goes live before migration 0007 is applied, save the request
+    // without its source instead of losing the customer. Any other failure is real.
+    if (!/utm_source|referrer_host|no column/i.test(error instanceof Error ? error.message : String(error))) throw error;
+    result = await insert(false);
+  }
   if (!result.meta.changes) {
     const concurrent = await env.DB.prepare("SELECT fingerprint FROM bookings WHERE id = ?").bind(booking.id).first<{fingerprint:string}>();
     if (!concurrent || !await matchesStoredFingerprint(concurrent.fingerprint)) throw new ApiError(409, "This reference already belongs to another request. Reload the form.");
@@ -350,6 +384,9 @@ export async function listBookings(env: Env, url: URL) {
     id:row.id,createdAt:row.created_at,status:stage(row.status),contactedAt:row.contacted_at,lostReason:row.lost_reason,name:row.name,phone:row.phone,email:row.email,
     service:row.service,vehicle:row.vehicle,vehicleSize:row.vehicle_size,preferredDate:row.preferred_date,
     preferredTime:row.preferred_time,menuEstimate:row.menu_estimate,notes:row.notes,
+    // Null for requests saved before source tracking, and for visits that arrived with no source.
+    utmSource:row.utm_source ?? null,utmMedium:row.utm_medium ?? null,utmCampaign:row.utm_campaign ?? null,
+    utmContent:row.utm_content ?? null,referrerHost:row.referrer_host ?? null,
     emailReceiptConfirmed:row.email_status === "owner_confirmed",
     notificationStatus:
       (row.email_status === "queued_gmail" ? "Queued for the hourly business Gmail check. Inbox receipt has not been verified here." :

@@ -156,9 +156,20 @@
     var random = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID().replace(/-/g, '').slice(0, 12) : Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     return 'BL-' + random.toUpperCase();
   }
-  function buildSubmission(data, reference) {
+  // Where the visit came from (see visit-source.js). Only these five labels are
+  // ever sent, and only when present; a direct visit sends none of them.
+  var sourceFields = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer_host'];
+  function sourceOf(source) {
+    var result = {};
+    if (source && typeof source === 'object') sourceFields.forEach(function (name) {
+      if (typeof source[name] === 'string' && source[name]) result[name] = source[name];
+    });
+    return result;
+  }
+  function buildSubmission(data, reference, source) {
     return {
       request_reference: reference,
+      ...sourceOf(source),
       ...(data.engine_addon && canAddEngine(data.service) ? {engine_addon:true,engine_notice:clean(data.engine_notice)} : {}),
       ...(Number.isInteger(catalog.revision) ? {catalog_revision:catalog.revision} : {}),
       name: clean(data.name), phone: clean(data.phone), email: clean(data.email),
@@ -488,7 +499,7 @@
     if (!validateAll()) return;
     var data = collect(), signature = JSON.stringify(data);
     if (signature !== requestSignature || !requestReference) { requestReference = makeReference(); requestSignature = signature; }
-    var payload = buildSubmission(data, requestReference);
+    var payload = buildSubmission(data, requestReference, window.BubbleLaneSource ? window.BubbleLaneSource.get() : null);
     submissionState = 'pending'; setPending(true); feedback('Sending your request securely…', false);
     try {
       var accepted = await sendBooking(payload);

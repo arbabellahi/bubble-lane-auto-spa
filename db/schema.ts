@@ -41,6 +41,12 @@ export const bookings = sqliteTable("bookings", {
   lostReason: text("lost_reason"),
   engineAcknowledgment: text("engine_acknowledgment"),
   submissionHash: text("submission_hash"),
+  // Where the visit came from. All nullable: requests saved before 0007 have none.
+  utmSource: text("utm_source"),
+  utmMedium: text("utm_medium"),
+  utmCampaign: text("utm_campaign"),
+  utmContent: text("utm_content"),
+  referrerHost: text("referrer_host"),
   name: text("name").notNull(),
   phone: text("phone").notNull(),
   email: text("email").notNull(),
