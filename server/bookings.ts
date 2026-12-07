@@ -1,3 +1,4 @@
+import { isSpecialty, specialtyEstimate, quoteConfirmation } from "./specialties.ts";
 import { ApiError, json, privateHash, readJSON, sameOrigin, sha256, textField, type Env } from "./security.ts";
 import { isPushConfigured, sendOwnerPush, type OwnerPushSubscription } from "./push.ts";
 import {engineNotice} from "./engine-notice.ts";
@@ -72,6 +73,7 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
     ? definition.kind === "quote" ? "Quote needed" : service === "Monthly passes" ? "Choose a monthly plan" :
       service === "Dealer / fleet care" ? "Business care inquiry" : definition.kind === "help" ? "We’ll help you choose" : "Appointment care inquiry"
     : (startingPrice ? "From " : "") + money(price) + (definition.kind === "monthly" ? "/month" : "");
+  if (isSpecialty(service)) menuEstimate = specialtyEstimate(price);
   if (definition.kind === "bundle") menuEstimate += " total";
   let washAmount = price;
   if(service===GOLD_GIFT) menuEstimate="Gift inquiry · price confirmed by the spa";
@@ -290,7 +292,7 @@ async function sendEmailBackup(booking: Booking) {
       service:booking.service, vehicle:booking.vehicle, vehicle_size:booking.vehicleSize,
       preferred_date:booking.preferredDate || "Flexible", preferred_time:booking.preferredTime,
       menu_estimate:booking.menuEstimate, notes:booking.notes || "None",
-      appointment_status:"Request only — Bubble Lane confirms your visit and service details.",
+      appointment_status:isSpecialty(booking.service) ? quoteConfirmation : "Request only — Bubble Lane confirms your visit and service details.",
       owner_dashboard:"https://bubblelaneautospa.com/admin/#bookings",
     };
     const response = await fetch("https://formsubmit.co/ajax/info@bubblelaneautospa.com", {
@@ -384,6 +386,7 @@ export async function listBookings(env: Env, url: URL) {
     id:row.id,createdAt:row.created_at,status:stage(row.status),contactedAt:row.contacted_at,lostReason:row.lost_reason,name:row.name,phone:row.phone,email:row.email,
     service:row.service,vehicle:row.vehicle,vehicleSize:row.vehicle_size,preferredDate:row.preferred_date,
     preferredTime:row.preferred_time,menuEstimate:row.menu_estimate,notes:row.notes,
+    ...(isSpecialty(row.service) ? {quoteConfirmation} : {}),
     // Null for requests saved before source tracking, and for visits that arrived with no source.
     utmSource:row.utm_source ?? null,utmMedium:row.utm_medium ?? null,utmCampaign:row.utm_campaign ?? null,
     utmContent:row.utm_content ?? null,referrerHost:row.referrer_host ?? null,

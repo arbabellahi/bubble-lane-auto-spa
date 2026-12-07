@@ -5,6 +5,10 @@
 .headlight-pair figure { margin: 0; border-radius: .85rem; overflow: hidden; background: #071d36; color: #f4faff; }
 .headlight-pair img { display: block; width: 100%; height: auto; }
 .headlight-pair figcaption { padding: .5rem .8rem; font-size: 1rem; font-weight: 700; }
+.headlight-video { grid-column: 1 / -1; }
+.headlight-video summary { padding: .65rem 0; cursor: pointer; font-weight: 700; }
+.headlight-video summary span { font-weight: 400; }
+.headlight-video video { display: block; width: 100%; height: auto; border-radius: .85rem; background: #071d36; }
 #options { scroll-margin-top: 6rem; }
 #options .price-card > p:not(.card-price) { color: var(--muted); line-height: 1.65; margin: 0 0 1.5rem; }
 @media (max-width: 800px) { .headlight-intro { grid-template-columns: minmax(0, 1fr); } }

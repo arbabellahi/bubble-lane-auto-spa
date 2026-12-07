@@ -1283,3 +1283,41 @@ test('a request is still saved, without its source, if this version runs before 
   assert.equal(inbox.status, 200);
   assert.equal((await inbox.json()).bookings[0].utmSource, null);
 });
+
+test('each specialty request saves the reviewed starting price, source and full notification details', async t => {
+  const f = fixture(t);
+  const sent = new Map();
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://formsubmit.co/ajax/info@bubblelaneautospa.com');
+    const payload = JSON.parse(options.body);
+    sent.set(payload.request_reference, payload);
+    return Response.json({success:'true', message:'The form was submitted successfully.'});
+  });
+  await ownerSession(f);
+  for (const [i, [service, estimate]] of Object.entries({
+    'Ceramic Window Tint':'Starting at $499', 'One-Step Paint Correction':'Starting at $499',
+    'Two-Step Paint Correction':'Starting at $999', 'Ceramic Coatings':'Quote required',
+  }).entries()) {
+    const data = booking({service, request_reference:'BL-SPECIALTY-TEST-0' + i, size:'999',
+      notes:'Please review existing film or paint.', utm_source:'release-qa'});
+    const send = payload => handleRequest(request('/api/bookings', {method:'POST', data:payload}), f.env, f.ctx);
+    for (const coupon of ['BUBBLE10', 'BUBBLE20']) assert.equal((await send({...data, coupon})).status, 400);
+    assert.equal((await send(data)).status, 201);
+    await f.drain();
+    const inbox = await (await handleRequest(request('/api/admin/bookings', {owner:true}), f.env, f.ctx)).json();
+    const row = inbox.bookings.find(r => r.id === data.request_reference);
+    const notice = sent.get(data.request_reference);
+    assert.equal(row.menuEstimate, estimate);
+    assert.equal(row.utmSource, 'release-qa');
+    assert.equal(row.status, 'new');
+    assert.equal(notice.menu_estimate, estimate);
+    for (const key of ['name','service','vehicle','email','notes']) {
+      assert.equal(row[key], data[key]);
+      assert.equal(notice[key], data[key]);
+    }
+    assert.equal(notice.phone, row.phone);
+    assert.ok(notice.preferred_time && notice.preferred_time === row.preferredTime);
+    assert.equal(notice.appointment_status, 'Final pricing and appointment availability require confirmation.');
+    assert.equal(row.quoteConfirmation, notice.appointment_status);
+  }
+});

@@ -1,5 +1,6 @@
 import { ApiError, json, readJSON, textField, type Env } from "./security.ts";
 import { isDay, packageNames, readBusiness, validateConfig, whole } from "./business.ts";
+import { specialtyNames } from "./specialties.ts";
 import { chicagoDay } from "./bookings.ts";
 
 const conflict=()=>new ApiError(409,"Someone saved a newer version. Reload to review their changes.");
@@ -9,7 +10,7 @@ async function business(request:Request,env:Env,actor:string) {
   if(request.method==="GET"){
     const current=await readBusiness(env);
     const history=await env.DB.prepare("SELECT revision,changed_at AS changedAt,changed_by AS changedBy FROM business_revisions ORDER BY revision DESC LIMIT 20").all();
-    return json({...current,history:history.results});
+    return json({...current,specialtyNames,history:history.results});
   }
   if(request.method!=="PUT") throw new ApiError(405,"Use the save button.");
   const data=await readJSON(request), expected=revision(data.revision);

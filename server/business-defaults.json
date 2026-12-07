@@ -1,5 +1,5 @@
 {
-  "menuVersion": 6,
+  "menuVersion": 7,
   "hours": [
     {
       "open": "09:30",
@@ -106,6 +106,22 @@
       "enabled": true
     },
     "Not sure yet": {
+      "price": null,
+      "enabled": true
+    },
+    "Ceramic Window Tint": {
+      "price": 49900,
+      "enabled": true
+    },
+    "One-Step Paint Correction": {
+      "price": 49900,
+      "enabled": true
+    },
+    "Two-Step Paint Correction": {
+      "price": 99900,
+      "enabled": true
+    },
+    "Ceramic Coatings": {
       "price": null,
       "enabled": true
     }

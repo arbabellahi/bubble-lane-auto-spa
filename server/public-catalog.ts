@@ -1,18 +1,20 @@
 import {engineNotice} from "./engine-notice.ts";
 import { passCancellation, timeWindow, type BusinessConfig } from "./business.ts";
 
+import { isSpecialty, specialtyCatalog, specialtyCards, specialtyEstimate, specialtyNames, specialtyServices, specialtyNote, quoteConfirmation } from "./specialties.ts";
 import { handWashSpread } from "./hand-wash-markup.ts";
 
 const groups:Record<string,string[]> = {
   inside:["Silver","Gold","Diamond"], express:["Basic Express","Ultimate Express"],
   detail:["Full Detail","Hand Wash","Premium Hand Wash"], handWash:["Hand Wash","Premium Hand Wash"], headlights:["Mini Headlight Polish","Regular Headlight Restoration"],
   monthly:["Basic Monthly","Ultimate Monthly","Silver Monthly","Gold Monthly","Diamond Monthly"],
+  paintCare:specialtyNames.filter(name => name !== "Ceramic Window Tint"),
   monthlyExterior:["Basic Monthly","Ultimate Monthly"],monthlyInside:["Silver Monthly","Gold Monthly","Diamond Monthly"],
 };
 const pages:Record<string,string[]> = {
   "express-wash":groups.express, "inside-out-car-wash":groups.inside,"memberships":groups.monthly,
-  "auto-detailing":groups.detail,"headlight-restoration":groups.headlights,"engine-wash":["Engine Wash"],
-  "window-tint":["Window Tint"],
+  "auto-detailing":[...groups.detail, ...specialtyNames.filter(name => name !== "Ceramic Window Tint")],"headlight-restoration":groups.headlights,"engine-wash":["Engine Wash"],
+  "window-tint":["Window Tint", "Ceramic Window Tint"],
   "dealers":["Dealer / fleet care"]
 };
 const dayNames=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
@@ -46,7 +48,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
   function token(_:string,op:string,key:string):string {
     const n=onPrice(key), regular=n==null?null:n;
     const offer=c.offers[key?.endsWith(" Monthly")?"BUBBLE20":"BUBBLE10"];
-    const discount=regular===null||!offer?.enabled?0:Math.round(regular*offer.percent/100);
+    const discount=regular===null||isSpecialty(key)||!offer?.enabled?0:Math.round(regular*offer.percent/100);
     switch(op) {
       case "hours": return rows.map(([d,t])=>d+" "+t).join(" · ");
       case "hoursList": return rows.map(([d,t])=>"<div><span>"+d+"</span><strong>"+t+"</strong></div>").join("");
@@ -57,6 +59,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
       case "monthLabel": return c.offers.BUBBLE20?.enabled?"FIRST MONTH WITH BUBBLE20":"MONTHLY RATE";
       case "extra": return dollars(c.extras[key]);
       case "percent": return String(c.offers[key]?.percent??0);
+      case "specialtyPrice": return !available(key) ? "Currently unavailable" : regular === null ? "Request a Quote" : specialtyEstimate(regular);
       case "price": return regular===null?(c.services[key]?.enabled?"By quote":"Unavailable"):dollars(regular);
       case "quote": return !available(key)?"Currently unavailable":regular===null?"Quoted per vehicle":"From "+dollars(regular);
       case "optional": return regular===null?"":"From "+dollars(regular)+".";
@@ -76,7 +79,13 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
       default: throw new Error("Unknown business template field "+op);
     }
   }
-  let html=template.replace("<!--hand-wash-spread-->", handWashSpread).replace(/\[\[([A-Za-z]+)(?::([^\]]+))?\]\]/g,token);
+  let html=template
+    .replace("<!--specialty-home-->", () => specialtyCards(c, specialtyNames))
+    .replace("<!--specialty-paint-->", () => specialtyCards(c, specialtyNames.filter(name => name !== "Ceramic Window Tint")))
+    .replace("<!--specialty-tint-->", () => specialtyCards(c, ["Ceramic Window Tint"]))
+    .replace("<!--specialty-options-->", () => specialtyNames.filter(name => c.services[name]?.enabled).map(name =>
+      `<option value="${name}">${name} · ${specialtyEstimate(c.services[name].price)}</option>`).join("\n"))
+    .replace("<!--hand-wash-spread-->", handWashSpread).replace(/\[\[([A-Za-z]+)(?::([^\]]+))?\]\]/g,token);
   html=html.replace(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,(_,json)=>{
     const data=JSON.parse(json);
     const nodes=data["@graph"]||[data];
@@ -86,10 +95,13 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
         if(c.holidays.length)node.specialOpeningHoursSpecification=c.holidays.map(day=>({"@type":"OpeningHoursSpecification",validFrom:day,validThrough:day,opens:"00:00",closes:"00:00"}));
       }
       const names=node["@type"]==="AutoWash"?Object.keys(c.services):node["@type"]==="Service"?pages[slug]||[]:[];
-      const offers=names.filter(name=>c.services[name]?.enabled&&(c.services[name].price!==null||name==="Premium Hand Wash")).map(name=>({
+      const offers=names.filter(name=>c.services[name]?.enabled&&(c.services[name].price!==null||isSpecialty(name)||name==="Premium Hand Wash")).map(name=>({
         "@type":"Offer",
-        ...(c.services[name].price===null?{description:"Price quoted for the vehicle before work."}:{price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD"}),
-        itemOffered:{"@type":"Service",name,...(serviceDescriptions[name]?{description:serviceDescriptions[name]}:{})}
+        ...(isSpecialty(name) ? (c.services[name].price === null ? {description:"Request a Quote"} : {
+          description:specialtyEstimate(c.services[name].price),
+          priceSpecification:{"@type":"PriceSpecification",minPrice:c.services[name].price! / 100,priceCurrency:"USD"}
+        }) : c.services[name].price===null?{description:"Price quoted for the vehicle before work."}:{price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD"}),
+        itemOffered:{"@type":"Service",name,...(isSpecialty(name) ? {description:specialtyServices[name].description} : serviceDescriptions[name]?{description:serviceDescriptions[name]}:{})}
       }));
       if(node["@type"]==="AutoWash")node.hasOfferCatalog={"@type":"OfferCatalog",name:"Wash and detailing menu",itemListElement:offers};
       else if(offers.length)node.offers=offers;
@@ -123,7 +135,8 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
         </div>
       </section>` : "");
   }
+  const specialtyStyles = template.includes("<!--specialty-") ? '<link rel="stylesheet" href="/assets/specialty-quotes.css?v=1">' : "";
   const priceAssets = '<link rel="stylesheet" href="/assets/customer-prices.css"><link rel="stylesheet" href="/assets/brand-refinement.css?v=3"><script src="/assets/price-tags.js" defer></script>';
   const calculatorAsset = hasCalculator ? '<script type="module" src="/assets/pass-savings.js"></script>' : '';
-  return html.replace("</head>",()=>'<script type="application/json" id="business-catalog">'+asJson({...c,revision,passCancellation:passCancellation.method+" "+passCancellation.cutoff})+'</script>'+priceAssets+calculatorAsset+'</head>');
+  return html.replace("</head>",()=>'<script type="application/json" id="business-catalog">'+asJson({...c,revision,specialtyQuotes:specialtyCatalog(c),specialtyNote,quoteConfirmation,passCancellation:passCancellation.method+" "+passCancellation.cutoff})+'</script>'+priceAssets+specialtyStyles+calculatorAsset+'</head>');
 }

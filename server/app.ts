@@ -207,7 +207,7 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
     const servicePath = path.replace(/\/index\.html$/, "").replace(/\/$/, "");
     if (servicePath === "/ceramic-coating") {
       url.pathname = "/auto-detailing/";
-      url.hash = "hand-wash";
+      url.hash = "ceramic-coatings";
       return Response.redirect(url.href, 301);
     }
     if (servicePath === "/paint-protection-film" || servicePath === "/remote-starters") return await renderPage(request,env,notFoundHTML,410);

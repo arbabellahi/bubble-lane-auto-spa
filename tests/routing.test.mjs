@@ -119,11 +119,11 @@ test('preferred-domain redirects preserve the complete requested path and query 
   assert.equal(normalized.status,200,'Untrusted forwarding headers cannot choose a redirect');
 });
 
-test('old ceramic service links lead to the current hand wash choices',async()=>{
+test('ceramic coating links lead to the professional coating inquiry and preserve the source',async()=>{
   const {run}=fixture();
   for(const path of ['/ceramic-coating','/ceramic-coating/','/ceramic-coating/index.html']){
     const res=await run(path+'?utm_source=sign');
     assert.equal(res.status,301);
-    assert.equal(res.headers.get('Location'),origin+'/auto-detailing/?utm_source=sign#hand-wash');
+    assert.equal(res.headers.get('Location'),origin+'/auto-detailing/?utm_source=sign#ceramic-coatings');
   }
 });

@@ -800,7 +800,7 @@
       }
       top.append(person, node('span', 'status-chip status-' + status, statusLabels[status])); main.append(top);
       const facts = node('dl', 'booking-facts');
-      facts.append(fact('Service', booking.service, booking.menuEstimate), fact('Requested visit', preferredDate(booking.preferredDate), booking.preferredTime || 'Flexible time'), fact('Vehicle', booking.vehicle, booking.vehicleSize), sourceFact(booking));
+      facts.append(fact('Service', booking.service, [booking.menuEstimate, booking.quoteConfirmation].filter(Boolean).join(' · ')), fact('Requested visit', preferredDate(booking.preferredDate), booking.preferredTime || 'Flexible time'), fact('Vehicle', booking.vehicle, booking.vehicleSize), sourceFact(booking));
       main.append(facts);
       const contacts = node('div', 'booking-contact');
       for (const item of [contact(booking.phone, 'phone'), contact(booking.email, 'mail')]) if (item) contacts.append(item);

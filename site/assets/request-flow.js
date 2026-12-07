@@ -12,6 +12,8 @@
     'Window Tint': { kind: 'inquiry' },
     'Monthly passes': { kind: 'inquiry' }, 'Dealer / fleet care': { kind: 'inquiry' }, 'Not sure yet': { kind: 'help' }
   };
+  var specialtyQuotes = catalog.specialtyQuotes || {};
+  Object.keys(specialtyQuotes).forEach(function (name) { services[name] = { kind: 'specialty' }; });
   var giftName = 'Gift a month of Gold';
   if (catalog.services[giftName] && catalog.services[giftName].enabled) services[giftName]={kind:'gift'};
   Object.keys(services).forEach(function (name) { services[name].price = catalog.services[name].price; });
@@ -63,7 +65,13 @@
     var sizeQualification = largerPass ? 'Sedan starting rate shown. Your vehicle’s monthly rate is confirmed at signup.' : '';
     var display = amount === null ? data.kind === 'quote' ? 'Ask for a quote' : name === 'Monthly passes' ? 'Choose a monthly plan' : name === 'Dealer / fleet care' ? 'Business care inquiry' : data.kind === 'inquiry' ? 'Service details at the spa' : 'We’ll help you choose' : (isStartingPrice ? 'From ' : '') + money(amount);
     var qualifier, summary, scope, renewalDisplay = '', planAllowance = '', planTerms = '', period = data.kind === 'monthly' ? 'month' : 'visit';
-    if (data.kind === 'full') {
+    if (data.kind === 'specialty') {
+      display = specialtyQuotes[name].estimate;
+      qualifier = catalog.quoteConfirmation;
+      summary = name + ' · ' + display;
+      scope = specialtyQuotes[name].description + ' ' + catalog.specialtyNote;
+      isStartingPrice = amount !== null;
+    } else if (data.kind === 'full') {
       qualifier = vehicle.label + ' · non-member price'; summary = 'Estimated menu total: ' + money(amount) + ' per visit (non-member)';
       scope = 'Maintenance cleaning. Additional care is priced and approved before work begins.';
     } else if (data.kind === 'express') {
@@ -335,6 +343,11 @@
     write('#request-coupon-label', isMonthly ? 'New-member offer' : 'First wash or detail offer');
     write('#request-coupon-help', isMonthly ? 'BUBBLE20 takes ' + catalog.offers.BUBBLE20.percent + '% off your first month. The regular monthly rate applies afterward. Eligibility and activation are confirmed at the spa.' : 'BUBBLE10 takes ' + catalog.offers.BUBBLE10.percent + '% off your first Express, Silver, Gold or Diamond wash, or Full Detail. Excludes hand washes, add-ons and other offers. Eligibility is confirmed at the spa.');
     var quote = getQuote(serviceSelect.value, sizeSelect ? sizeSelect.value : '0', couponInput ? couponInput.value : '', engineInput && engineInput.checked);
+    var notes = form.elements.namedItem('notes');
+    if (notes) {
+      if (!notes.dataset.originalHint) notes.dataset.originalHint = notes.placeholder;
+      notes.placeholder = quote.kind === 'specialty' ? 'Existing tint, paint condition, coverage or work you’d like us to review…' : notes.dataset.originalHint;
+    }
     write('#request-estimate-price', quote.display); write('#request-estimate-label', quote.qualifier); write('#request-estimate-scope', quote.scope);
     var offerSummary = quote.discount ? quote.coupon + (isMonthly ? ' · ' + catalog.offers.BUBBLE20.percent + '% off your first month' : ' · ' + catalog.offers.BUBBLE10.percent + '% off your first wash or detail') : removedCoupon ? removedCoupon + ' was removed after the service changed. ' + (quote.amount === null ? '' : 'The regular price is shown. ') + (eligibleCoupons.length ? 'Select an eligible offer above if you qualify.' : '') : '';
     writeOptional('#request-offer-summary', quote.couponError || offerSummary);
@@ -357,7 +370,7 @@
   function updateSubmitButton() {
     if (!nextButton) return;
     var label = nextButton.querySelector('[data-next-label]');
-    if (label) label.textContent = submissionState === 'pending' ? 'Sending your request…' : currentStep === steps.length - 1 ? 'Send booking request' : 'Continue';
+    if (label) label.textContent = submissionState === 'pending' ? 'Sending your request…' : currentStep === steps.length - 1 ? (owns(specialtyQuotes,serviceSelect.value) ? 'Send quote request' : 'Send booking request') : 'Continue';
   }
   function showStep(index, focus) {
     refreshTimeOptions();
@@ -395,7 +408,7 @@
     write('#booking-success-time', [acceptedData.date && readableDate(acceptedData.date), timeWindow(acceptedData.window)].filter(Boolean).join(' · ') + ' (Chicago time)');
     var successOffer = quote.discount ? quote.coupon + ' included in your request: ' + (quote.kind === 'monthly' ? '' + catalog.offers.BUBBLE20.percent + '% off your first membership month.' : '' + catalog.offers.BUBBLE10.percent + '% off your first wash or detail. Staff confirms first-visit eligibility at the spa.') : '';
     if (quote.kind === 'monthly') successOffer += (successOffer ? ' ' : '') + quote.planTerms + ' ' + (quote.sizeQualification ? quote.sizeQualification + ' ' : '') + 'Your membership is not activated yet. Eligibility, activation and payment are confirmed at the spa.';
-    writeOptional('#booking-success-offer', [quote.breakdown,successOffer].filter(Boolean).join('. '));
+    writeOptional('#booking-success-offer', [quote.breakdown,successOffer,quote.kind === 'specialty' ? catalog.quoteConfirmation : ''].filter(Boolean).join('. '));
     writeOptional('#booking-success-renewal', quote.renewalDisplay);
     if (focus && dialog.open) { var heading = dialog.querySelector('#booking-success-heading'); if (heading) heading.focus({ preventScroll: true }); dialog.scrollTop = 0; }
   }

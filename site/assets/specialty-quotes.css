@@ -1,0 +1,25 @@
+.specialty-quote-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+.specialty-quote-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: clamp(1.1rem, 2.6vw, 1.8rem);
+  color: #10283c;
+  background: #f5faff;
+  border: 1px solid #b9d7eb;
+  border-radius: 1.1rem;
+}
+.specialty-quote-card h3 { margin: 0; font-size: clamp(1.22rem, 2vw, 1.55rem); line-height: 1.17; }
+.specialty-quote-card p { margin: 0; color: #29445b; line-height: 1.48; }
+.specialty-quote-card .specialty-rate { font-size: 1.25rem; font-weight: 800; color: #064d86; }
+.specialty-quote-card .specialty-scope { font-size: .95rem; }
+.specialty-quote-card .button { margin-top: auto; white-space: normal; text-align: center; }
+.specialty-pricing-note { margin: 1rem 0 2rem; max-width: 78ch; line-height: 1.5; }
+@media (max-width: 600px) { .specialty-quote-card .button { width: 100%; } }

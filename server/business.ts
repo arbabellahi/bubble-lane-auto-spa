@@ -1,6 +1,8 @@
 import { ApiError, type Env } from "./security.ts";
 import defaults from "./business-defaults.json" with { type:"json" };
 
+import { isSpecialty, specialtyNames } from "./specialties.ts";
+
 type Hours = {open:string;close:string} | null;
 type Service = {price:number|null;enabled:boolean};
 type Offer = {percent:number;enabled:boolean};
@@ -48,6 +50,9 @@ export function validateConfig(input:unknown):BusinessConfig {
   const services:BusinessConfig["services"]={}, extras:BusinessConfig["extras"]={}, offers:BusinessConfig["offers"]={};
   for(const [key,original] of Object.entries(initialBusiness.services)) {
     const {price,enabled}=dict(dict(data.services)[key]);
+    if (isSpecialty(key) && (original.price === null ? price !== null : typeof price !== "number" || price <= 0)) {
+      throw new ApiError(400, original.price === null ? key + " requires an individual quote." : "Enter a positive starting price for " + key + ".");
+    }
     services[key]={price:original.price===null && price===null ? null : whole(price,10000000,key+" price"),enabled:toggle(enabled)};
   }
   for(const key of Object.keys(initialBusiness.extras)) extras[key]=whole(dict(data.extras)[key],10000000,key+" price");
@@ -81,6 +86,9 @@ export function upgradeServices(config:BusinessConfig):BusinessConfig {
   }
   delete services["Spray-on Ceramic Finish"];
   delete services["Ceramic Coating"];
+  for (const name of specialtyNames) {
+    services[name] ??= {...initialBusiness.services[name]};
+  }
   delete services["Remote Starter"];
   delete services["Paint Protection Film"];
   return {...config,services,menuVersion:initialBusiness.menuVersion};

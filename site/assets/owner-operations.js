@@ -66,8 +66,11 @@
     for(const [name,service] of Object.entries(config.services)){
       const serviceRow=row(services);serviceRow.append(el('strong',name));
       const enabled=toggle(serviceRow,'Available',service.enabled);
-      const inquiry=['Monthly passes','Not sure yet','Dealer / fleet care'].includes(name);
-      const price=inquiry?null:moneyField(serviceRow,'Price ($)',service.price);
+      const specialty=saved.specialtyNames.includes(name);
+      const quoteOnly=specialty && service.price===null;
+      const inquiry=quoteOnly || ['Monthly passes','Not sure yet','Dealer / fleet care'].includes(name);
+      const price=inquiry?null:moneyField(serviceRow,specialty?'Starting price ($)':'Price ($)',service.price);
+      if(quoteOnly)serviceRow.append(el('span','Quote required'));
       if(price&&service.price===null)price.placeholder='By quote';
       edits.push(()=>{service.enabled=enabled.checked;if(price)service.price=price.value===''?null:cents(price);});
     }

@@ -48,6 +48,7 @@ test("an owner change reaches first HTML, schema, net offer amounts and the requ
   current.services["Mini Headlight Polish"].price=3700;
   current.services["Premium Hand Wash"].price=6000;
   current.services["Window Tint"].enabled=false;
+  current.services["Ceramic Window Tint"].enabled=false;
   current.offers.BUBBLE10.percent=15;current.offers.BUBBLE20.enabled=false;
   current.hours[2]={open:"11:00",close:"20:00"};current.holidays=["2026-12-25"];
   const home=render("index.html",current),ld=schema(home);
@@ -104,4 +105,35 @@ test("premium price and inclusions agree on both public pages, in the form and i
   current.services[name].enabled=false;
   assert.ok(!render("index.html",validateConfig(current)).includes('<option value="'+name+'">'));
   assert.ok(!render("auto-detailing/index.html",current).includes('href="/?service=Premium%20Hand%20Wash#request"'));
+});
+
+test("specialty cards, schema and request form use the owner's current prices and quote policy", () => {
+  const settings = structuredClone(config);
+  settings.services["Window Tint"].enabled = false;
+  settings.services["One-Step Paint Correction"].price = 52500;
+  const home = render("index.html", settings);
+  const catalog = JSON.parse(home.match(/id="business-catalog">([\s\S]*?)<\/script>/)[1]);
+  const client = {exports:{}};
+  vm.runInNewContext(readFileSync(new URL("assets/request-flow.js", root), "utf8"), {module:client, BUSINESS_CONFIG:catalog});
+  for (const [service, price] of Object.entries({"Ceramic Window Tint":499, "One-Step Paint Correction":525, "Two-Step Paint Correction":999, "Ceramic Coatings":null})) {
+    const estimate = price === null ? "Quote required" : "Starting at $" + price;
+    const file = service === "Ceramic Window Tint" ? "window-tint/index.html" : "auto-detailing/index.html";
+    for (const html of [home, render(file, settings)]) {
+      assert.ok(html.includes('href="/?service=' + encodeURIComponent(service) + '#request"'));
+      assert.ok(html.includes('<p class="specialty-rate">' + (price === null ? "Request a Quote" : estimate) + '</p>'));
+    }
+    const offer = schema(home).hasOfferCatalog.itemListElement.find(item => item.itemOffered.name === service);
+    assert.equal(offer.price, undefined);
+    assert.equal(offer.priceSpecification?.minPrice, price ?? undefined);
+    for (const size of ["0", "499", "999"]) {
+      const quote = client.exports.getQuote(service, size, "BUBBLE10", true);
+      assert.equal(quote.display, estimate);
+      assert.equal(quote.discount, 0);
+      assert.equal(quote.supplement, 0);
+      assert.ok(quote.couponError);
+    }
+  }
+  assert.doesNotMatch(home, /<option value="Window Tint">/);
+  assert.match(home, /<option value="Ceramic Window Tint">/);
+  assert.match(home, /href="\/window-tint\/" hidden><h3>Window tint/);
 });

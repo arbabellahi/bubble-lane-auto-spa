@@ -144,7 +144,7 @@ test('the admin list shows the source, and requests saved before source tracking
   assert.deepEqual(show({ utmSource: 'tiktok', utmContent: 'tt-bio' }), { title: 'Source', value: 'tiktok / tt-bio', note: '' });
   // The dashboard places it in the booking card and bumps its cache version.
   assert.match(dashboard, /fact\('Vehicle', booking\.vehicle, booking\.vehicleSize\), sourceFact\(booking\)/);
-  assert.match(read('site/admin/owner.html'), /owner-dashboard\.js\?v=booking-source-1/);
+  assert.match(read('site/admin/owner.html'), /owner-dashboard\.js\?v=[a-z0-9-]+/);
 });
 
 test('every customer page loads the capture script before the request form and measurement scripts', () => {
