@@ -7,7 +7,7 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { checkCSRF, csrfToken, requireOwner, sameOrigin } from '../server/security.ts';
 import {engineNotice} from '../server/engine-notice.ts';
-import { validateBooking, sendPushToOwner } from '../server/bookings.ts';
+import { validateBooking, validateSource, sendPushToOwner } from '../server/bookings.ts';
 import { imageInfo } from '../server/photos.ts';
 
 // Vite's ?raw HTML import is the only browser build convention needed by app.ts.
@@ -1204,4 +1204,82 @@ test('the owner can page past 200 requests created at the same time without losi
   assert.equal(second.bookings.length,3);
   assert.equal(second.nextCursor,null);
   assert.equal(new Set([...first.bookings,...second.bookings].map(b=>b.id)).size,203);
+});
+
+// Where a request came from: utm_source, utm_medium, utm_campaign, utm_content and the referrer host.
+const SOURCE_COLUMNS = 'utm_source, utm_medium, utm_campaign, utm_content, referrer_host';
+const sourceRow = f => ({ ...f.sqlite.prepare('SELECT ' + SOURCE_COLUMNS + ' FROM bookings').get() });
+
+test('a request is saved with the link that brought the visitor, and the owner inbox shows it', async t => {
+  const f = fixture(t);
+  const source = { utm_source: 'instagram', utm_medium: 'social', utm_campaign: 'bubble-launch', utm_content: 'ig-bio', referrer_host: 'l.instagram.com' };
+  const response = await handleRequest(request('/api/bookings', { method: 'POST', data: booking(source) }), f.env, f.ctx);
+  assert.equal(response.status, 201);
+  await f.drain();
+  assert.deepEqual(sourceRow(f), source);
+  await ownerSession(f);
+  const saved = (await (await handleRequest(request('/api/admin/bookings', { owner: true }), f.env, f.ctx)).json()).bookings[0];
+  assert.deepEqual([saved.utmSource, saved.utmMedium, saved.utmCampaign, saved.utmContent, saved.referrerHost],
+    ['instagram', 'social', 'bubble-launch', 'ig-bio', 'l.instagram.com']);
+});
+
+test('a malformed or personal-looking source is dropped and never blocks the request', async t => {
+  const f = fixture(t);
+  const dirty = booking({ utm_source: ' Instagram ', utm_medium: 'sam@example.com', utm_campaign: 'x'.repeat(65), utm_content: { nested: 1 }, referrer_host: 'evil.example/path?x=1' });
+  assert.equal((await handleRequest(request('/api/bookings', { method: 'POST', data: dirty }), f.env, f.ctx)).status, 201);
+  await f.drain();
+  assert.deepEqual(sourceRow(f), { utm_source: 'instagram', utm_medium: null, utm_campaign: null, utm_content: null, referrer_host: null });
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
+});
+
+test('requests saved before source tracking, and direct visits, still appear in the owner inbox', async t => {
+  const f = fixture(t);
+  // The pre-change INSERT never mentions the new columns, as for every request saved before migration 0007.
+  f.sqlite.prepare("INSERT INTO bookings (id,fingerprint,created_at,status,name,phone,email,service,vehicle,vehicle_size,preferred_date,preferred_time,menu_estimate,notes,email_status,push_status) " +
+    "VALUES ('BL-OLD-00000001','old','2026-12-01T00:00:00.000Z','new','Old Customer','3125550199','','Gold','Car','Sedan','','flexible (Chicago time)','$49.99','','pending','pending')").run();
+  assert.equal((await handleRequest(request('/api/bookings', { method: 'POST', data: booking() }), f.env, f.ctx)).status, 201);
+  await f.drain();
+  await ownerSession(f);
+  const inbox = await handleRequest(request('/api/admin/bookings', { owner: true }), f.env, f.ctx);
+  assert.equal(inbox.status, 200);
+  const { bookings } = await inbox.json();
+  assert.equal(bookings.length, 2);
+  for (const item of bookings) for (const key of ['utmSource', 'utmMedium', 'utmCampaign', 'utmContent', 'referrerHost']) assert.equal(item[key], null, item.id + ' ' + key);
+  assert.ok(bookings.some(item => item.id === 'BL-OLD-00000001' && item.name === 'Old Customer'));
+});
+
+test('a safe retry never duplicates the request or rewrites its saved source', async t => {
+  const f = fixture(t);
+  const submit = data => handleRequest(request('/api/bookings', { method: 'POST', data }), f.env, f.ctx);
+  const first = booking({ utm_source: 'instagram', utm_content: 'ig-bio' });
+  assert.equal((await submit(first)).status, 201);
+  assert.equal((await submit(first)).status, 200);
+  // The same reference and answers sent again with no source, or another one, is still the same request.
+  assert.equal((await submit(booking())).status, 200);
+  assert.equal((await submit(booking({ utm_source: 'tiktok', utm_content: 'tt-bio' }))).status, 200);
+  await f.drain();
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
+  assert.deepEqual(sourceRow(f), { utm_source: 'instagram', utm_medium: null, utm_campaign: null, utm_content: 'ig-bio', referrer_host: null });
+});
+
+test('the source is checked on its own and never changes what the booking is or what the owner is told', () => {
+  assert.deepEqual({ ...validateSource({}) }, { referrerHost: null, utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null });
+  assert.deepEqual({ ...validateSource({ utm_source: ' TikTok ', utm_content: 'tt-bio', referrer_host: 'WWW.tiktok.com' }) },
+    { referrerHost: 'www.tiktok.com', utmSource: 'tiktok', utmMedium: null, utmCampaign: null, utmContent: 'tt-bio' });
+  assert.equal(validateSource({ utm_source: ['instagram'], utm_content: 'a b' }).utmSource, null);
+  assert.equal(validateSource({ utm_content: 'a b' }).utmContent, null);
+  assert.deepEqual(validateBooking(booking({ utm_source: 'instagram', utm_content: 'ig-bio', referrer_host: 'l.instagram.com' })), validateBooking(booking()));
+});
+
+test('a request is still saved, without its source, if this version runs before migration 0007', async t => {
+  const f = fixture(t);
+  for (const column of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer_host']) f.sqlite.exec('ALTER TABLE bookings DROP COLUMN ' + column);
+  const response = await handleRequest(request('/api/bookings', { method: 'POST', data: booking({ utm_source: 'instagram', utm_content: 'ig-bio' }) }), f.env, f.ctx);
+  assert.equal(response.status, 201);
+  await f.drain();
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
+  await ownerSession(f);
+  const inbox = await handleRequest(request('/api/admin/bookings', { owner: true }), f.env, f.ctx);
+  assert.equal(inbox.status, 200);
+  assert.equal((await inbox.json()).bookings[0].utmSource, null);
 });
