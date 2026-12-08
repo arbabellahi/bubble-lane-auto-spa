@@ -50,7 +50,7 @@ export function specialtyCards(config: BusinessConfig, names: SpecialtyName[]) {
     return `<article class="specialty-quote-card" id="${id}">
       <h3>${name}</h3><p class="specialty-rate">${priceLabel}</p>
       <p>${description}</p><p class="specialty-scope">${detail}</p>
-      <a class="button" href="/?service=${encodeURIComponent(name)}#request" aria-label="${cta} for ${name}">${cta}</a>
+      <a class="button" href="/?service=${encodeURIComponent(name)}#request" data-request="${name}" aria-label="${cta} for ${name}">${cta}</a>
     </article>`;
   });
   if (!cards.length) return "";

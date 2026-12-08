@@ -1,3 +1,4 @@
+import { requestDialog } from '../server/partials.ts';
 import assert from 'node:assert/strict';
 import {createECDH, randomBytes} from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -189,7 +190,7 @@ test('daily close starts empty, stores exact cents/counts and protects concurren
 });
 test('headlight package links, form prices and stored estimates agree for both lenses', () => {
   const page = readFileSync(new URL('../site/headlight-restoration/index.html', import.meta.url), 'utf8');
-  const home = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  const home = requestDialog;
   for (const [service, amount] of [['Mini Headlight Polish', 4999], ['Regular Headlight Restoration', 5999]]) {
     assert.ok(page.includes('/?service=' + encodeURIComponent(service) + '#request'));
     assert.ok(home.includes('<option value="' + service + '">'));

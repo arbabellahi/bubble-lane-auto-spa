@@ -48,10 +48,9 @@ test('public pages preserve raw accessible prices before scripts and memberships
   assert.match(page,/for="savings-visits"/);
   assert.match(page,/type="range" min="1" max="8"/);
   assert.match(page,/id="savings-plan"/);
-  assert.match(page,/customer-prices\.css/);
-  assert.match(page,/price-tags\.js/);
+  assert.doesNotMatch(page,/customer-prices\.css|price-tags\.js/);
   assert.match(page,/pass-savings\.js/);
-  assert.match(page,/class="card-price">\$19\.99 /);
+  assert.match(page,/class="card-price">\$19\.99</);
   const c = structuredClone(defaults);
   for(const name in c.services) if(name.endsWith(' Monthly')) c.services[name].enabled=false;
   assert.doesNotMatch(renderPublicCatalog(source,c,'/memberships/'),/id="pass-savings"/);

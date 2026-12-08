@@ -43,9 +43,9 @@ test('missing public documents return a useful branded body with a real 404 stat
     assert.match(response.headers.get('Content-Type'),/^text\/html/);
     assert.match(response.headers.get('X-Robots-Tag'),/noindex/);
     const html = await response.text();
-    assert.match(html,/<h1>Page not found\.<\/h1>/);
+    assert.match(html,/<h1[^>]*>That page isn’t here\.<\/h1>/);
     assert.match(html,/bubble-lane-wordmark-v2\.webp/);
-    for (const link of ['href="/"','href="/#services"','href="tel:+12243236938"','https://www.google.com/maps/dir/']) assert.ok(html.includes(link));
+    for (const link of ['href="/"','href="/#prices"','href="tel:+12243236938"','https://www.google.com/maps/dir/']) assert.ok(html.includes(link));
     assert.doesNotMatch(html,/canonical" href="https:\/\/bubblelaneautospa.com\/"/);
   }
 });

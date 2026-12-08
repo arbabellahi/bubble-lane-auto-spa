@@ -135,5 +135,5 @@ test("specialty cards, schema and request form use the owner's current prices an
   }
   assert.doesNotMatch(home, /<option value="Window Tint">/);
   assert.match(home, /<option value="Ceramic Window Tint">/);
-  assert.match(home, /href="\/window-tint\/" hidden><h3>Window tint/);
+  assert.match(home, /href="\/window-tint\/" hidden>Window tint/);
 });

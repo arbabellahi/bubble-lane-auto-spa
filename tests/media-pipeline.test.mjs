@@ -90,7 +90,7 @@ test('public canonical routes agree with the sitemap and preserve query paramete
  const r=await f.call(from+'?source=menu');assert.equal(r.status,301);assert.equal(r.headers.get('location'),ORIGIN+to+'?source=menu');
  }
  for(const path of ['/privacy','/express-wash/','/inside-out-car-wash/'])assert.equal((await f.call(path)).status,200);
- assert.match(await (await f.call('/privacy')).text(),/<h1>Service terms &amp; privacy<\/h1>/,'The canonical path serves the rendered privacy page');
+ assert.match(await (await f.call('/privacy')).text(),/<h1[^>]*>Service terms &amp; privacy<\/h1>/,'The canonical path serves the rendered privacy page');
  const privacy=readFileSync(new URL('../site/privacy.html',import.meta.url),'utf8');
  for(const anchor of ['service-terms','service-concerns','privacy']) assert.match(privacy,new RegExp('id="'+anchor+'"'));
  for(const path of ['/', '/express-wash/', '/inside-out-car-wash/', '/auto-detailing/', '/window-tint/', '/engine-wash/', '/memberships/', '/dealers/', '/headlight-restoration/']) {

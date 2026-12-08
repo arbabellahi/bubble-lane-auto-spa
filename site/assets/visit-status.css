@@ -1,29 +1,17 @@
-.visit-outlook {
-  display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1.1rem;
-  background: #f4faff; color: #071d36;
-}
-.visit-outlook:has(> :not([hidden])) { padding: .75rem max(5vw, calc((100% - 74rem) / 2)); }
-.visit-outlook [hidden] { display: none; }
-.lane-chip {
-  align-self: start; margin: 0; padding: .42rem .8rem; border: 1px solid #97bbce;
-  border-radius: 100px; background: white; font-weight: 750; font-size: 1rem; color: #123955;
-}
-.lane-chip[data-lane="weather"] { border-color: #94532a; color: #673718; background: #fff4e7; }
-.wash-chip { min-width: 0; flex: 1 1 25rem; font-size: .94rem; line-height: 1.45; }
-.wash-chip > strong { color: #071d36; }
-.wash-chip > a, .gold-gift a { color: #004b92; font-weight: 700; text-decoration: underline; text-underline-offset: .14em; }
-.wash-chip > small { display: block; color: #496070; margin-top: .2rem; }
-.gold-gift {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem 1rem;
-  margin: .85rem 0 1.3rem; padding: 1rem 1.25rem; background: #f4faff; color: #071d36;
-  border: 1px solid #a8c6db; border-left: .25rem solid #a97b25; border-radius: .8rem;
-}
-.gold-gift h3, .gold-gift p { margin: 0; color: #071d36; }
-.gold-gift h3 { font-size: 1.22rem; }
-.gold-gift p { margin-top: .3rem; font-size: .95rem; max-width: 50ch; }
-.gold-gift a { display: inline-flex; align-items: center; min-height: 44px; }
-@media(max-width: 42rem) {
-  .visit-outlook:has(> :not([hidden])) { padding: .75rem 1.15rem; }
-  .wash-chip > strong, .wash-chip > small { display: block; }
-  .wash-chip > a { display: inline-flex; align-items: center; min-height: 44px; }
-}
+/* Live lane chip, Addison wash outlook and seasonal gift banner (2026-12 redesign). */
+.outlook { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; }
+.outlook:not(:has(> :not([hidden]))) { display: none; }
+.lane-chip { display: inline-flex; align-items: center; gap: .45rem; margin: 0; padding: .4rem .85rem; border-radius: 999px; background: rgb(58 208 143 / 14%); border: 1px solid rgb(58 208 143 / 45%); color: var(--white); font-weight: 600; font-size: .92rem; }
+.lane-chip::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #3ad08f; }
+.lane-chip[data-lane="weather"] { background: rgb(255 196 110 / 14%); border-color: rgb(255 196 110 / 50%); }
+.lane-chip[data-lane="weather"]::before { background: #ffc46e; }
+.section-ice .lane-chip, .visit .lane-chip { color: var(--navy-900); }
+.wash-chip { font-size: .92rem; line-height: 1.45; color: var(--ink-2); max-width: 38rem; }
+.wash-chip strong { color: var(--ink); }
+.wash-chip a { font-weight: 600; }
+.wash-chip small { display: block; color: var(--ink-3); margin-top: .15rem; }
+
+.gold-gift { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1rem; margin: 1.2rem 0; padding: 1.1rem 1.3rem; border-radius: var(--radius); background: var(--ice-50); border: 1px solid var(--silver-200); border-left: 4px solid #b38a2e; }
+.gold-gift h3 { font-size: 1.15rem; }
+.gold-gift p { color: var(--ink-2); font-size: .95rem; margin-top: .25rem; max-width: 50ch; }
+.gold-gift a { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }

@@ -1,9 +1,9 @@
 const plans = [
-  { key: 'Basic Monthly', name: 'Basic Exterior', single: 'Basic Express' },
-  { key: 'Ultimate Monthly', name: 'Ultimate Exterior', single: 'Ultimate Express' },
-  { key: 'Silver Monthly', name: 'Silver Inside & Out', single: 'Silver', cap: 4 },
-  { key: 'Gold Monthly', name: 'Gold Inside & Out', single: 'Gold', cap: 4 },
-  { key: 'Diamond Monthly', name: 'Diamond Inside & Out', single: 'Diamond', cap: 4 },
+  { key: 'Basic Monthly', name: 'Basic Monthly', single: 'Basic Express' },
+  { key: 'Ultimate Monthly', name: 'Ultimate Monthly', single: 'Ultimate Express' },
+  { key: 'Silver Monthly', name: 'Silver Monthly', single: 'Silver', cap: 4 },
+  { key: 'Gold Monthly', name: 'Gold Monthly', single: 'Gold', cap: 4 },
+  { key: 'Diamond Monthly', name: 'Diamond Monthly', single: 'Diamond', cap: 4 },
 ];
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const dollars = cents => money.format(cents / 100);

@@ -3,6 +3,7 @@ import { passCancellation, timeWindow, type BusinessConfig } from "./business.ts
 
 import { isSpecialty, specialtyCatalog, specialtyCards, specialtyEstimate, specialtyNames, specialtyServices, specialtyNote, quoteConfirmation } from "./specialties.ts";
 import { handWashSpread } from "./hand-wash-markup.ts";
+import { expandPartials } from "./partials.ts";
 
 const groups:Record<string,string[]> = {
   inside:["Silver","Gold","Diamond"], express:["Basic Express","Ultimate Express"],
@@ -79,7 +80,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
       default: throw new Error("Unknown business template field "+op);
     }
   }
-  let html=template
+  let html=expandPartials(template)
     .replace("<!--specialty-home-->", () => specialtyCards(c, specialtyNames))
     .replace("<!--specialty-paint-->", () => specialtyCards(c, specialtyNames.filter(name => name !== "Ceramic Window Tint")))
     .replace("<!--specialty-tint-->", () => specialtyCards(c, ["Ceramic Window Tint"]))
@@ -135,8 +136,6 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
         </div>
       </section>` : "");
   }
-  const specialtyStyles = template.includes("<!--specialty-") ? '<link rel="stylesheet" href="/assets/specialty-quotes.css?v=1">' : "";
-  const priceAssets = '<link rel="stylesheet" href="/assets/customer-prices.css"><link rel="stylesheet" href="/assets/brand-refinement.css?v=3"><script src="/assets/price-tags.js" defer></script>';
   const calculatorAsset = hasCalculator ? '<script type="module" src="/assets/pass-savings.js"></script>' : '';
-  return html.replace("</head>",()=>'<script type="application/json" id="business-catalog">'+asJson({...c,revision,specialtyQuotes:specialtyCatalog(c),specialtyNote,quoteConfirmation,passCancellation:passCancellation.method+" "+passCancellation.cutoff})+'</script>'+priceAssets+specialtyStyles+calculatorAsset+'</head>');
+  return html.replace("</head>",()=>'<script type="application/json" id="business-catalog">'+asJson({...c,revision,specialtyQuotes:specialtyCatalog(c),specialtyNote,quoteConfirmation,passCancellation:passCancellation.method+" "+passCancellation.cutoff})+'</script>'+calculatorAsset+'</head>');
 }

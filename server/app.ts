@@ -4,6 +4,7 @@ import { publicPages } from "./public-pages.ts";
 import { renderPublicCatalog } from "./public-catalog.ts";
 import {laneResponse,setLane} from "./lane-status.ts";
 import {giftCatalog,giftMarkup} from "./gold-gift.ts";
+import {expandPartials} from "./partials.ts";
 import {washIndexResponse} from "./wash-index.ts";
 import { readBusiness } from "./business.ts";
 import { ApiError, SIGN_IN, checkCSRF, csrfToken, json, readJSON, requireOwner, requireStaff, sha256, type Env } from "./security.ts";
@@ -47,7 +48,7 @@ function loginPage(status: number) {
 async function renderPage(request:Request,env:Env,template:string,status=200) {
   const current=request.method==="HEAD"?null:await readBusiness(env);
   const catalog=current?giftCatalog(current.config,chicagoDay()):null;
-  const output=current&&catalog?renderPublicCatalog(giftMarkup(template,catalog),catalog,new URL(request.url).pathname,current.revision):null;
+  const output=current&&catalog?renderPublicCatalog(giftMarkup(expandPartials(template),catalog),catalog,new URL(request.url).pathname,current.revision):null;
   return new Response(output, {status,headers:{
     "Content-Type":"text/html; charset=utf-8",
     "Cache-Control":"no-store",
