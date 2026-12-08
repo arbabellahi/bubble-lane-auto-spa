@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import vm from 'node:vm';
+import { renderPublicCatalog } from '../server/public-catalog.ts';
+import defaults from '../server/business-defaults.json' with { type: 'json' };
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const site = root + 'site/';
+const home = (config = defaults) => renderPublicCatalog(readFileSync(site + 'index.html', 'utf8'), config, '/');
+function helpers() {
+  const mod = { exports: {} };
+  vm.runInNewContext(readFileSync(site + 'assets/bl-journey.js', 'utf8'), { module: mod });
+  return mod.exports;
+}
+
+test('scrolling maps to journey stops: each stop holds, then eases to the next', () => {
+  const { positionFor, scrollFor } = helpers();
+  const span = 5000, stops = 6;
+  assert.equal(positionFor(-50, span, stops), 0);
+  assert.equal(positionFor(0, span, stops), 0);
+  assert.equal(positionFor(span, span, stops), 5);
+  assert.equal(positionFor(span * 2, span, stops), 5);
+  assert.equal(positionFor(100, 0, stops), 0, 'no scroll room means the first stop');
+  let last = 0;
+  for (let y = 0; y <= span; y += 25) {
+    const p = positionFor(y, span, stops);
+    assert.ok(p >= last - 1e-9 && p <= 5, 'position never runs backwards or past the last stop');
+    last = p;
+  }
+  for (let i = 0; i < stops; i++) {
+    const y = scrollFor(i, span, stops);
+    assert.ok(Math.abs(positionFor(y, span, stops) - i) < 1e-9, 'stop ' + i + ' lands exactly');
+    if (i < stops - 1) assert.equal(positionFor(y + span / (stops - 1) * 0.1, span, stops), i, 'stop ' + i + ' holds for a moment');
+  }
+});
+
+test('pin labels keep their preferred side unless it would leave the stage', () => {
+  const { pinDirection } = helpers();
+  assert.equal(pinDirection(200, 1000, false), '');
+  assert.equal(pinDirection(800, 1000, false), 'left');
+  assert.equal(pinDirection(800, 1000, true), 'down-left');
+  assert.equal(pinDirection(200, 1000, true), 'down');
+  assert.equal(pinDirection(700, 1000, false, 'right'), '', 'a right-hand label stays right while it fits');
+  assert.equal(pinDirection(900, 1000, false, 'right'), 'left');
+  assert.equal(pinDirection(500, 1000, false, 'left'), 'left');
+  assert.equal(pinDirection(100, 1000, false, 'left'), '', 'a left-hand label flips at the left edge');
+});
+
+test('the layout is chosen from the window shape, the same way before first paint and on resize', () => {
+  const { layoutFor } = helpers();
+  assert.deepEqual({ ...layoutFor(1440, 900) }, { mode: 'wide', live: true });
+  assert.deepEqual({ ...layoutFor(390, 760) }, { mode: 'tall', live: true });
+  assert.deepEqual({ ...layoutFor(1024, 1366) }, { mode: 'tall', live: true }, 'a portrait tablet puts the copy under the car');
+  assert.deepEqual({ ...layoutFor(844, 390) }, { mode: 'tall', live: false }, 'a phone on its side gets the simple column');
+  assert.deepEqual({ ...layoutFor(1280, 500) }, { mode: 'wide', live: false });
+  // The head script makes the same choice before the page paints.
+  const early = (w, h, reduce = false) => {
+    const attrs = {}, window = { innerWidth: w, innerHeight: h, IntersectionObserver() {}, requestAnimationFrame() {}, matchMedia: () => ({ matches: reduce }), location: { pathname: '/', hostname: 'bubblelaneautospa.com', href: 'https://bubblelaneautospa.com/' } };
+    window.top = window.self = window;
+    const document = { documentElement: { classList: { add() {} }, setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: k => { delete attrs[k]; } }, addEventListener() {} };
+    vm.runInNewContext(readFileSync(site + 'assets/canonical-domain.js', 'utf8'), { window, document, URL });
+    return attrs['data-stage'] || '';
+  };
+  for (const [w, h] of [[1440, 900], [1280, 720], [1024, 1366], [820, 1180], [390, 760], [375, 553], [320, 480], [844, 390], [1280, 500], [900, 857], [899, 600]]) {
+    const { mode, live } = layoutFor(w, h);
+    assert.equal(early(w, h), live ? mode : '', w + 'x' + h);
+  }
+  assert.equal(early(1440, 900, true), '', 'reduced motion keeps the simple column');
+});
+
+test('the homepage journey has six stops, one headline and stills for every stop', () => {
+  const html = home();
+  const journey = html.match(/<section class="journey"[\s\S]*?<\/section>/)[0];
+  const chapters = [...journey.matchAll(/<article class="chapter[^"]*" id="stop-(\d)" data-chapter="(\d)"/g)];
+  assert.deepEqual(chapters.map(c => c[2]), ['0', '1', '2', '3', '4', '5']);
+  chapters.forEach(c => assert.equal(c[1], c[2]));
+  assert.equal(journey.match(/<h1\b/g).length, 1, 'the headline sits in the first stop');
+  assert.equal(journey.match(/class="journey-nav"[\s\S]*?<\/nav>/)[0].match(/<a /g).length, 6);
+  for (const kind of ['wide', 'tall', 'still']) for (let i = 0; i < 6; i++) {
+    assert.ok(existsSync(site + 'assets/wash/' + kind + '-' + i + '.webp'), kind + '-' + i + '.webp');
+  }
+  assert.match(journey, /data-stills="\/assets\/wash"/);
+  assert.match(journey, /<canvas class="journey-canvas" aria-hidden="true">/);
+  assert.match(journey, /<div class="journey-pins" aria-hidden="true">/, 'pins repeat prices that are also in the text');
+  assert.match(journey, /data-motion-toggle hidden aria-pressed="false"/);
+});
+
+test('every pin points at a part the 3D engine knows and shows a current price', () => {
+  const engine = readFileSync(root + 'src3d/engine.js', 'utf8');
+  const parts = new Set([...engine.matchAll(/\bhot\.([a-z]+) = /g)].map(m => m[1]));
+  const html = home();
+  const pins = [...html.matchAll(/<div class="pin" data-pin="([a-z]+)" data-chapter="(\d)"/g)];
+  assert.ok(pins.length >= 8);
+  for (const [, part, chapter] of pins) {
+    assert.ok(parts.has(part), part + ' is a known hotspot');
+    assert.ok(Number(chapter) >= 1 && Number(chapter) <= 4);
+  }
+  assert.match(html, /data-pin="roof"[^>]*><i><\/i><span><small>Basic Express<\/small>Soft-cloth wash <b>\$9\.99<\/b>/);
+  const changed = structuredClone(defaults);
+  changed.services['Basic Express'].price = 1299;
+  assert.match(home(changed), /data-pin="roof"[^>]*><i><\/i><span><small>Basic Express<\/small>Soft-cloth wash <b>\$12\.99<\/b>/);
+});
+
+test('a stop that is switched off is served hidden, with its navigation link', () => {
+  const off = structuredClone(defaults);
+  for (const name of Object.keys(off.services)) if (/Monthly$/.test(name)) off.services[name].enabled = false;
+  const html = home(off);
+  assert.match(html, /id="stop-5" data-chapter="5"[^>]* hidden>/);
+  assert.match(html, /<a href="#stop-5" hidden>/);
+  assert.doesNotMatch(home(), /id="stop-5"[^>]* hidden>/);
+  const script = readFileSync(site + 'assets/bl-journey.js', 'utf8');
+  assert.match(script, /querySelectorAll\('\.chapter'\)\)\.filter\(shown\)/, 'hidden stops are left out of the scroll journey');
+});
+
+test('the 3D bundle and model are self-hosted, small and safe for the site security policy', () => {
+  const html = home();
+  assert.match(html, /http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"/);
+  const enginePath = html.match(/data-engine="(\/assets\/[^"?]+)/)[1], modelPath = html.match(/data-model="(\/assets\/[^"?]+)/)[1];
+  const bundle = readFileSync(site + enginePath.slice(1), 'utf8');
+  assert.doesNotMatch(bundle, /\beval\(|new Function\(/, 'no runtime code generation');
+  assert.doesNotMatch(bundle, /new Worker\(|importScripts\(/, 'no workers');
+  assert.doesNotMatch(bundle, /https?:\/\/(?!www\.w3\.org|threejs\.org|github\.com|jcgt\.org|en\.wikipedia\.org|[a-z.]*khronos\.org)[a-z0-9.-]+\.[a-z]{2,}\/[^\s"'`]*\.(?:js|wasm|glb|gltf|hdr|png|jpg)/i, 'no remote scripts, models or textures');
+  assert.ok(statSync(site + enginePath.slice(1)).size < 800_000, 'engine bundle stays under 800 KB before compression');
+  const model = readFileSync(site + modelPath.slice(1));
+  assert.equal(model.subarray(0, 4).toString('latin1'), 'glTF');
+  assert.ok(model.length < 2_000_000, 'model stays under 2 MB');
+  assert.doesNotMatch(model.toString('latin1'), /Khronos|3D ?Commerce/i, 'third-party logos were removed from the model');
+});
+
+test('the 3D model is credited under its licence and described as an illustration', () => {
+  const privacy = renderPublicCatalog(readFileSync(site + 'privacy.html', 'utf8'), defaults, '/privacy');
+  assert.match(privacy, /<h2 id="credits">Credits<\/h2>/);
+  assert.match(privacy, /Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH/);
+  assert.match(privacy, /href="https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/"/);
+  assert.match(privacy, /logos were removed, the model was simplified and recolored/);
+  assert.match(home(), /href="\/privacy#credits">Credits<\/a>/);
+  assert.match(home(), /The 3D car is an illustration, not a customer vehicle/);
+  assert.ok(existsSync(site + 'assets/models/LICENSE.txt'));
+});
+
+test('default opening hours close on Monday', () => {
+  assert.equal(defaults.hours[1], null);
+  assert.deepEqual(defaults.hours[2], { open: '09:30', close: '17:30' });
+  assert.match(home(), /Mon Closed/);
+});

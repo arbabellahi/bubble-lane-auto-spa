@@ -1,0 +1,20 @@
+{
+  "name": "bubble-lane-3d",
+  "private": true,
+  "type": "module",
+  "description": "Source and build tooling for the Bubble Lane 3D wash journey. Not part of the site build: the bundle and model are committed under site/assets.",
+  "scripts": {
+    "build": "node build.mjs",
+    "model": "LEVEL=high node model/optimize.mjs 0.45 ../site/assets/models/car.glb meshopt"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.2.1",
+    "@gltf-transform/core": "^4.2.1",
+    "@gltf-transform/extensions": "^4.2.1",
+    "@gltf-transform/functions": "^4.2.1",
+    "esbuild": "^0.28.0",
+    "meshoptimizer": "^1.0.1",
+    "sharp": "^0.34.0",
+    "three": "0.187.0"
+  }
+}

@@ -1,0 +1,19 @@
+car.glb — 3D illustration used on bubblelaneautospa.com
+
+Based on "Car Concept" from the Khronos glTF Sample Assets
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+
+Model and textures by Eric Chadwick.
+(c) 2024, Darmstadt Graphics Group GmbH.
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+The asset was started from a public-domain (CC0) 3D model created by Unity Fan.
+
+Changes made for Bubble Lane Auto Spa: the Khronos and 3D Commerce logos were removed
+(they are trademarks and are not covered by the licence), a Bubble Lane plate was added,
+material variants and wipers were removed, wheels were instanced, geometry was simplified,
+textures were resized and converted to WebP, and the file was compressed with meshoptimizer.
+Paint and interior colours are set at run time.
+
+The car is an illustration. It is not a customer vehicle and does not represent any car maker.

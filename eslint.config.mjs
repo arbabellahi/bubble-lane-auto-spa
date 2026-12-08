@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     ".sites-runtime/**",
     "outputs/**",
     "work/**",
+    // The 3D engine is bundled from src3d/ (three.js inside); lint the source, not the bundle.
+    "site/assets/bl3d.js",
+    "src3d/vendor/**",
+    "src3d/node_modules/**",
   ]),
   {
     files: ["components/ui/**/*.{ts,tsx}", "hooks/use-mobile.ts"],

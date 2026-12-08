@@ -1,4 +1,4 @@
-// Shared public-page partials (2026-12 redesign).
+// Shared public-page partials (2026-12 redesign, v2 "Electric Wash").
 // Pages place <!--site-header-->, <!--site-footer-->, <!--visit-->, <!--action-bar-->
 // and <!--request-dialog--> where they belong. expandPartials() runs before the
 // gift markup and the business-catalog tokens, so the [[...]] fields inside these
@@ -22,8 +22,8 @@ export const siteHeader = `<a class="skip-link" href="#main">Skip to content</a>
     <nav class="main-nav" id="main-nav" aria-label="Main navigation">
       <a href="/#prices">Prices</a>
       <a href="/inside-out-car-wash/">Inside &amp; Out</a>
-      <a href="/auto-detailing/">Detailing &amp; hand wash</a>
-      <a href="/memberships/">Monthly passes</a>
+      <a href="/auto-detailing/">Detailing</a>
+      <a href="/memberships/">Passes</a>
       <a href="/#work">Our work</a>
       <a href="/#visit">Visit</a>
       <a class="nav-extra" href="/express-wash/">Express tunnel wash</a>
@@ -39,20 +39,29 @@ export const siteHeader = `<a class="skip-link" href="#main">Skip to content</a>
   </div>
 </header>`;
 
+// The visit block doubles as a "how to spot us" guide: a real photo of the tunnel
+// entrance with numbered markers that match the legend beside it.
 export const visitSection = `<section class="section section-ice visit" id="visit" aria-labelledby="visit-heading">
   <div class="wrap">
     <div class="section-head-split section-head">
-      <div><p class="eyebrow">Visit</p><h2 id="visit-heading">731 Addison Road, Addison.</h2></div>
+      <div><p class="eyebrow">Visit</p><h2 id="visit-heading">Find the <em>blue building.</em></h2></div>
       <div class="outlook"><p class="lane-chip" id="live-lane" aria-live="polite" hidden></p><aside class="wash-chip" id="wash-index" aria-label="Addison wash outlook" hidden><strong data-wash-title></strong> <span data-wash-detail></span> <a data-wash-action></a> <small data-wash-source></small></aside></div>
     </div>
     <div class="visit-grid">
-      <div class="visit-photo">
-        <img src="/assets/work/bmw-m5-at-shop-640.webp" srcset="/assets/work/bmw-m5-at-shop-640.webp 640w, /assets/work/bmw-m5-at-shop-1200.webp 1200w" sizes="(min-width: 900px) 52vw, 92vw" width="1200" height="1600" alt="A blue BMW M5 parked beside the blue Bubble Lane building on Addison Road after a wash." loading="lazy" decoding="async">
-        <p class="visit-photo-caption"><strong>Look for the blue building and the Bubble Lane sign.</strong> Formerly DLC Auto Spa. Drive straight in for an express wash.</p>
-      </div>
-      <div class="visit-card">
-        <address class="address"><strong>Bubble Lane Auto Spa</strong>731 Addison Road<br>Addison, IL 60101</address>
+      <figure class="spot-photo" data-reveal>
+        <img src="/assets/work/shop-tunnel-entrance-640.webp" srcset="/assets/work/shop-tunnel-entrance-640.webp 640w, /assets/work/shop-tunnel-entrance-1200.webp 1200w" sizes="(min-width: 900px) 52vw, 92vw" width="1200" height="1600" alt="The Bubble Lane Auto Spa sign above the wash tunnel entrance at 731 Addison Road, with a yellow Express Wash price sign on the left." loading="lazy" decoding="async">
+        <span class="spot" style="--x:60%;--y:27%;--n:0" aria-hidden="true">1</span>
+        <span class="spot" style="--x:13%;--y:36%;--n:1" aria-hidden="true">2</span>
+        <span class="spot" style="--x:64%;--y:60%;--n:2" aria-hidden="true">3</span>
+      </figure>
+      <div class="visit-card" data-reveal style="--i:1">
+        <address class="address"><strong>731 Addison Road</strong>Addison, IL 60101</address>
         <div class="btn-row"><a class="btn" href="${DIRECTIONS}" target="_blank" rel="noopener" data-measure="directions">${icon.pin}Get directions</a><a class="btn btn-ghost" href="tel:+12243236938">${icon.phone}Call</a></div>
+        <ol class="spot-legend">
+          <li><span><strong>The Bubble Lane sign</strong>Blue building on Addison Road, formerly DLC Auto Spa.</span></li>
+          <li><span><strong>Yellow price signs</strong>Express wash from [[minimum:express]]. No appointment.</span></li>
+          <li><span><strong>Tunnel entrance</strong>Drive straight in. Our team guides you from there.</span></li>
+        </ol>
         <div><p class="eyebrow">Hours</p><div class="hours">[[hoursList]]</div></div>
         <div class="contact-lines"><a href="tel:+12243236938">(224) 323-6938</a><a href="mailto:info@bubblelaneautospa.com">info@bubblelaneautospa.com</a></div>
         <p class="area">Minutes from Lombard, Villa Park, Elmhurst, Bensenville and Bloomingdale.</p>
@@ -82,13 +91,14 @@ export const siteFooter = `<footer class="site-footer">
         <li><a href="mailto:info@bubblelaneautospa.com">info@bubblelaneautospa.com</a></li>
       </ul><p class="footer-hours">[[hours]]</p></div>
     </div>
-    <div class="footer-meta"><span>© <span id="year">2026</span> Bubble Lane Auto Spa LLC</span><a href="/privacy#service-terms">Service terms</a><a href="/privacy#privacy">Privacy</a><span>Vehicle makes shown do not imply manufacturer affiliation.</span></div>
+    <p class="footer-mark" aria-hidden="true">Bubble Lane</p>
+    <div class="footer-meta"><span>© <span id="year">2026</span> Bubble Lane Auto Spa LLC</span><a href="/privacy#service-terms">Service terms</a><a href="/privacy#privacy">Privacy</a><a href="/privacy#credits">Credits</a><span>The 3D car is an illustration, not a customer vehicle. Vehicle makes shown do not imply manufacturer affiliation.</span></div>
   </div>
 </footer>`;
 
 export const actionBar = `<nav class="action-bar" aria-label="Quick actions" id="action-bar"><a class="btn btn-ghost" href="tel:+12243236938">${icon.phone}Call</a><a class="btn" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet" data-request-generic>Request a time</a></nav>`;
 
-export const requestDialog = `<dialog id="request-dialog" class="request-dialog booking-dialog" aria-labelledby="request-title" aria-describedby="booking-intro">
+export const requestDialog = `<dialog id="request-dialog" class="request-dialog booking-dialog on-light" aria-labelledby="request-title" aria-describedby="booking-intro">
   <button class="dialog-close" type="button" data-close-dialog aria-label="Close visit request">×</button>
   <div class="booking-header">
     <p class="booking-kicker">BUBBLE LANE AUTO SPA · ADDISON</p>

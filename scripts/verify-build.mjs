@@ -41,6 +41,14 @@ try {
   assert.match(home, /id="business-catalog"/);
   assert.match(home, /\/assets\/visit-source\.js[\s\S]*\/assets\/request-flow\.js/);
   assert.doesNotMatch(home, /\[\[[a-z]+(?::|\]\])|<!--(?:site-header|request-dialog|visit)-->/i);
+  // The 3D wash journey: markup, engine, model and the fallback stills are all served from this site.
+  assert.match(home, /<section class="journey" id="journey" data-journey/);
+  for (const [path, type] of [[home.match(/data-engine="([^"]+)"/)[1], /javascript/], [home.match(/data-model="([^"]+)"/)[1], /gltf|octet-stream/], ["/assets/bl-journey.js", /javascript/], ["/assets/wash/wide-0.webp", /webp/], ["/assets/wash/tall-0.webp", /webp/]]) {
+    const asset = await mf.dispatchFetch("https://bubblelaneautospa.com" + path);
+    assert.equal(asset.status, 200, path);
+    assert.match(asset.headers.get("content-type") || "", type, path);
+    await asset.arrayBuffer();
+  }
   const api = await mf.dispatchFetch("https://bubblelaneautospa.com/api/hero-photos");
   assert.equal(api.status, 200);
   assert.equal((await api.json()).photos.length, 2);

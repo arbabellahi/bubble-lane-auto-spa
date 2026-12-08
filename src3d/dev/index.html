@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubble Lane 3D dev harness</title>
+<style>
+html,body{margin:0;height:100%;background:#050b1f;overflow:hidden}
+body{background:radial-gradient(110% 80% at 60% 18%,#12389e 0%,#081a52 38%,#050b1f 78%)}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.dot{position:fixed;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#ffe600;box-shadow:0 0 0 4px rgba(255,230,0,.25);pointer-events:none;font:600 11px system-ui;color:#fff;white-space:nowrap;text-indent:16px;line-height:12px}
+.dot[hidden]{display:none}
+</style></head>
+<body><canvas id="stage"></canvas><div id="dots"></div>
+<script type="module" src="dev.js"></script></body></html>

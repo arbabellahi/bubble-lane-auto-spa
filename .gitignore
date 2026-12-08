@@ -53,3 +53,7 @@ yarn-error.log*
 .DS_Store
 
 public/
+
+# 3D tooling (not part of the site build)
+src3d/node_modules/
+src3d/model/source/

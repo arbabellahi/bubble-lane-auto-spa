@@ -1,14 +1,16 @@
 # Bubble Lane Auto Spa
 
-The Bubble Lane website: a premium ocean-navy design built around real shop photography, settings-driven prices and hours, a request form on every page, and a private owner dashboard provides photo controls, saved booking requests and optional phone notifications. This is the same Sites project and business domain, with a server added for durable storage and protected owner actions.
+The Bubble Lane website: a 3D "wash journey" home page, settings-driven prices and hours, a request form on every page, and a private owner dashboard that provides photo controls, saved booking requests and optional phone notifications. This is the same Sites project and business domain, with a server added for durable storage and protected owner actions.
 
-## Current experience (2026-12 redesign)
+## Current experience (2026-12 "Electric Wash" design)
 
-- **One design system.** `site/assets/bl.css` (deep ocean navy, silver detail, Inter / Inter Display) styles every public page and the request dialog. `site/assets/bl.js` handles navigation, the open-now line, Inside & Out vehicle-size pricing, the labelled work gallery and the mobile action bar.
+- **The wash journey.** The home page opens on one 3D car. Scrolling takes it through six stops (arrive, Express tunnel, Inside & Out, hand wash and detail, specialty work, monthly passes); each stop shows its starting price, and pins on the car carry the price of each service. The car can be dragged to spin. Source and build notes: `src3d/README.md`.
+- **Works without the 3D.** With reduced motion, data saver, no WebGL, a very short window or no scripts, the same six chapters are shown as a plain column with still images (`site/assets/wash/`). Every price and link is in the page HTML either way.
+- **One design system.** `site/assets/bl.css` (midnight navy, building blue, foam cyan, price-sign yellow; Bricolage Grotesque and Inter) styles every public page and the request dialog. `site/assets/bl.js` handles navigation, the open-now line, Inside & Out vehicle-size pricing, the package stack, the labelled work gallery and the mobile action bar. `site/assets/bl-journey.js` drives the journey.
 - **Shared shell.** `server/partials.ts` renders the header, footer, visit block, mobile action bar and request dialog into every page (`<!--site-header-->`, `<!--site-footer-->`, `<!--visit-->`, `<!--action-bar-->`, `<!--request-dialog-->`). The request form opens in place on every page.
-- **Real photography.** Shop and customer-car photos (`site/assets/work/`), the owner-managed gallery from `/api/hero-photos`, real before/after interiors and headlights. No generated vehicle renders.
-- **Settings-driven content.** Prices, hours, offers and service availability come from the owner's saved business settings through the `[[...]]` template fields, the same as before. Nothing about hours or prices is hard-coded in the pages.
-- See `docs/redesign-2026-12.md` for the audit findings, decisions and verification behind this release.
+- **Real photography for real work.** Shop and customer-car photos (`site/assets/work/`), the owner-managed gallery from `/api/hero-photos`, real before/after interiors and headlights. The 3D car is labelled as an illustration and credited at `/privacy#credits`.
+- **Settings-driven content.** Prices, hours, offers and service availability come from the owner's saved business settings through the `[[...]]` template fields. Nothing about hours or prices is hard-coded in the pages; a service that is switched off also leaves the journey.
+- See `docs/redesign-3d-wash-journey.md` for this release and `docs/redesign-2026-12.md` for the audit behind the earlier rebuild.
 
 ## Business details and approved menu
 
@@ -117,7 +119,7 @@ The public domain remains https://bubblelaneautospa.com and the platform URL rem
 
 `site/assets/work/*.webp` are resized copies (metadata removed) of the owner's December 2026 shop and customer-car photos: the tunnel entrance and sign, a foam pre-wash, a BMW M5 outside the building and its interior. No license plates or faces are visible. `bubble-lane-social-2026.jpg` is built from the tunnel-entrance photo and the existing wordmark, and intentionally carries no day-specific hours.
 
-Inter and Inter Display are self-hosted as Latin WOFF2 subsets in `site/assets/fonts/inter/` under the SIL Open Font License (`OFL.txt` alongside). Roboto files remain for the owner dashboard.
+Inter and Bricolage Grotesque are self-hosted as Latin WOFF2 subsets in `site/assets/fonts/` under the SIL Open Font License (`OFL.txt` alongside each). Roboto files remain for the owner dashboard.
 
 ## Editing guide
 
@@ -125,7 +127,9 @@ Inter and Inter Display are self-hosted as Latin WOFF2 subsets in `site/assets/f
 | --- | --- |
 | Design system (all public pages and the request dialog) | `site/assets/bl.css` |
 | Live lane chip, wash outlook, seasonal gift banner | `site/assets/visit-status.css` |
-| Navigation, open-now line, size pricing, gallery, action bar | `site/assets/bl.js` |
+| Navigation, open-now line, size pricing, package stack, gallery, action bar | `site/assets/bl.js` |
+| Home page wash journey (scroll, chapters, pins, fallbacks) | `site/assets/bl-journey.js`, layout choice in `site/assets/canonical-domain.js` |
+| 3D engine and car model (built files are committed) | `src3d/` → `site/assets/bl3d.js`, `site/assets/models/car.glb` |
 | Header, footer, visit block, action bar, request dialog | `server/partials.ts` |
 | Page content and structured data | `site/index.html`, `site/*/index.html`, `site/privacy.html`, `site/404.html` |
 | Request steps, estimates and submission | `site/assets/request-flow.js` (server rules in `server/bookings.ts`) |
@@ -137,7 +141,7 @@ Prices, hours, offers and availability are edited in the owner dashboard (Busine
 
 ## Verification
 
-The 2026-12 redesign was verified with the full test suite, the production build, the release helper's compiled-app check (`scripts/verify-build.mjs`), end-to-end booking journeys in a browser (phone and desktop, with source tags), an axe WCAG 2.1 AA scan of every public page and the open dialog, an internal link check and rendered screenshots at 360, 820 and 1440 px. Details and anything not verified are in `docs/redesign-2026-12.md`.
+The "Electric Wash" design was verified with the full test suite, the production build, the release helper's compiled-app check (`scripts/verify-build.mjs`, which also fetches the 3D engine, model and stills from the built site), end-to-end booking journeys in a browser (phone and desktop, with source tags), an axe WCAG 2.1 AA scan of every public page and the open dialog, an internal link check, and rendered reviews of the journey at seven window sizes plus the reduced-motion version. The 3D was checked with a software renderer in Chromium; frame rate on real devices, Safari and Firefox were not tested. Details are in `docs/redesign-3d-wash-journey.md` (and `docs/redesign-2026-12.md` for the earlier rebuild).
 
 Provider acceptance (FormSubmit, push services) does not mean an inbox or device notification was observed. All external notification calls in automated tests are mocked.
 
