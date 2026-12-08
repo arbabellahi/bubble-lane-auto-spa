@@ -564,3 +564,13 @@ video { background: var(--navy-900); }
 .specialty-compact .specialty-quote-card { padding: 1rem 1.1rem; gap: .35rem; }
 .specialty-compact .specialty-quote-card > p:not(.specialty-rate) { display: none; }
 .specialty-compact .specialty-quote-card .button { min-height: 2.6rem; padding: .5rem 1rem; font-size: .92rem; margin-top: .35rem; }
+@media (min-width: 980px) { .chooser { grid-template-columns: repeat(3, 1fr); } }
+.price-chip { display: inline-block; line-height: 1.5; }
+.price-chip small { margin-right: .35rem; }
+.price-chip strong { margin-right: .35rem; }
+@media (max-width: 899px) {
+  .page-hero-grid { padding: 1.1rem 0 2.2rem; gap: 1.6rem; }
+  .breadcrumbs { padding-top: 1rem; }
+  .page-hero .btn-row .btn { flex: 0 1 auto; }
+}
+.breadcrumbs a { text-decoration: underline; text-decoration-color: rgb(255 255 255 / 45%); text-underline-offset: .2em; }

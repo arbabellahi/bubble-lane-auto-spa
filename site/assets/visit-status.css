@@ -15,3 +15,5 @@
 .gold-gift h3 { font-size: 1.15rem; }
 .gold-gift p { color: var(--ink-2); font-size: .95rem; margin-top: .25rem; max-width: 50ch; }
 .gold-gift a { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+.gold-gift { color: var(--ink); }
+.gold-gift h3 { color: var(--navy-900); }

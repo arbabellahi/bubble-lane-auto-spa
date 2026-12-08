@@ -33,7 +33,14 @@ try {
   }
   const homepage = await mf.dispatchFetch("https://bubblelaneautospa.com/");
   assert.equal(homepage.status, 200);
-  assert.match(await homepage.text(), /id="owner-showcase"/);
+  const home = await homepage.text();
+  // The redesigned homepage loads the owner photos into the work gallery and
+  // carries the shared request dialog, hours and source tracking.
+  assert.match(home, /id="work-grid"/);
+  assert.match(home, /id="request-dialog"/);
+  assert.match(home, /id="business-catalog"/);
+  assert.match(home, /\/assets\/visit-source\.js[\s\S]*\/assets\/request-flow\.js/);
+  assert.doesNotMatch(home, /\[\[[a-z]+(?::|\]\])|<!--(?:site-header|request-dialog|visit)-->/i);
   const api = await mf.dispatchFetch("https://bubblelaneautospa.com/api/hero-photos");
   assert.equal(api.status, 200);
   assert.equal((await api.json()).photos.length, 2);

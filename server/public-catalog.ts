@@ -23,7 +23,7 @@ const asJson=(data:unknown)=>JSON.stringify(data).replace(/</g,"\\u003c");
 const dollars=(cents:number)=>"$"+(cents/100).toFixed(2);
 const serviceDescriptions:Record<string,string> = {
   "Engine Wash":"Engine-bay cleaning add-on starting price. Vehicle inspection and approval of the final price are required.",
-  "Hand Wash":"Regular exterior hand wash starting price. Staff confirms the price for the vehicle’s size and condition before work.",
+  "Hand Wash":"Exterior hand wash starting price. Staff confirms the price for the vehicle’s size and condition before work.",
   "Premium Hand Wash":"Exterior hand wash with 3D Wash N Wax followed by a ceramic wash. Both steps are included in the package price.",
   "Window Tint":"Starting price. Final quote depends on vehicle and film."
 };

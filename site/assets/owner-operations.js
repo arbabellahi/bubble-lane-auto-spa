@@ -44,15 +44,21 @@
     const config=saved.config,form=el('form',null,{class:'op-form'}), edits=[];
     root.replaceChildren(el('h2','Business info'),el('p','One save updates the website and request form.'),form);
     const hours=group(form,'Hours & holiday closures',true);
+    // A plain-language summary makes a mistaken day obvious before saving.
+    const hoursSummary=el('p','',{class:'op-hint',role:'status','aria-live':'polite'});hours.append(hoursSummary);
+    const dayToggles=[];
+    const summarizeHours=()=>{const closed=week.filter((_,d)=>!dayToggles[d]?.checked);
+      hoursSummary.textContent='Customers will see: '+(closed.length===7?'closed every day.':closed.length?'closed on '+closed.join(', ')+'.':'open every day.');};
     week.forEach((day,i)=>{
       const dayRow=row(hours);dayRow.append(el('strong',day));
-      const open=toggle(dayRow,'Open',!!config.hours[i]);
+      const open=toggle(dayRow,'Open',!!config.hours[i]);dayToggles[i]=open;
       const start=field(dayRow,'Opens','time',config.hours[i]?.open,{required:''});
       const end=field(dayRow,'Closes','time',config.hours[i]?.close,{required:''});
       const availability=()=>{start.disabled=end.disabled=!open.checked;};
-      open.onchange=availability;availability();
+      open.onchange=()=>{availability();summarizeHours();};availability();
       edits.push(()=>{config.hours[i]=open.checked?{open:start.value,close:end.value}:null;});
     });
+    summarizeHours();
     const holidayList=el('ul',null,{class:'op-list'});hours.append(holidayList);
     const date=field(hours,'Holiday closure','date',''), add=el('button','Add closure',{type:'button',class:'button button-secondary'});hours.append(add);
     function showHolidays(){

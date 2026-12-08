@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var catalog = typeof BUSINESS_CONFIG !== 'undefined' ? BUSINESS_CONFIG : typeof document !== 'undefined' ? JSON.parse(document.getElementById('business-catalog').textContent) : require('../../server/business-defaults.json');
+  var catalog = typeof BUSINESS_CONFIG !== 'undefined' ? BUSINESS_CONFIG : typeof document !== 'undefined' ? JSON.parse(document.getElementById('business-catalog').textContent) : require('../../server/business-defaults.json'); // eslint-disable-line @typescript-eslint/no-require-imports -- Node test fallback only
   var services = {
     'Basic Express': { kind: 'express' }, 'Ultimate Express': { kind: 'express' },
     'Silver': { kind: 'full' }, 'Gold': { kind: 'full' }, 'Diamond': { kind: 'full' },
@@ -96,9 +96,9 @@
       qualifier = (data.category === 'inside-out' ? 'Inside & out · ' + (isStartingPrice ? 'starting sedan rate' : 'sedan rate') : 'Exterior wash membership') + (discount ? ' · first-month offer' : '');
       renewalDisplay = discount ? 'Then ' + (isStartingPrice ? 'from ' : '') + money(regularAmount) + '/month' : '';
       summary = discount ? name + ': ' + display + ' with BUBBLE20; then ' + (isStartingPrice ? 'from ' : '') + money(regularAmount) + '/month.' : name + ': ' + display + '.';
-      planAllowance = data.category === 'inside-out' ? '4 inside & out visits per billing month · max 1 per day · no rollover' : 'Unlimited exterior washes · max 1 per day';
+      planAllowance = data.category === 'inside-out' ? '4 Inside & Out visits per billing month · max 1 per day · no rollover' : 'Unlimited exterior washes · max 1 per day';
       planTerms = planAllowance + '. One vehicle. Renews monthly after activation until canceled.';
-      var exteriorBenefit = name === 'Ultimate Monthly' ? 'Basic Exterior plus underbody wash, triple foam, wheel cleaning and a hand towel dry. ' :
+      var exteriorBenefit = name === 'Ultimate Monthly' ? 'Everything in Basic Monthly, plus underbody wash, triple foam, wheel cleaning and a hand towel dry. ' :
         name === 'Basic Monthly' ? 'Exterior scrub, tunnel wash, exterior window cleaning and power air dry. ' : '';
       scope = exteriorBenefit + planTerms + ' ' + (catalog.passCancellation || '') + ' ' + (sizeQualification ? sizeQualification + ' ' : '') + 'Eligibility, activation and payment are confirmed at the spa. This request does not activate a membership.';
     } else if (data.kind === 'gift') {

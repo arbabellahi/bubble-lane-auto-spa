@@ -3,6 +3,30 @@
    Booking itself stays in request-flow.js; source tracking in visit-source.js. */
 (function () {
   'use strict';
+  function clock(t) { var h = +t.slice(0, 2), m = +t.slice(3, 5); return (h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm'); }
+  function dayName(i) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i]; }
+  function addDays(date, n) { var d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  // now = {day: 0-6 (Sunday first), date: 'YYYY-MM-DD', time: 'HH:MM'} in America/Chicago.
+  function openStatusAt(catalog, now) {
+    if (!catalog || !Array.isArray(catalog.hours) || catalog.hours.length !== 7) return null;
+    var holidays = Array.isArray(catalog.holidays) ? catalog.holidays : [];
+    var today = holidays.indexOf(now.date) >= 0 ? null : catalog.hours[now.day];
+    if (today && now.time >= today.open && now.time < today.close) return { open: true, text: 'Open now · until ' + clock(today.close) };
+    for (var i = 0; i < 8; i++) {
+      var date = addDays(now.date, i), day = (now.day + i) % 7, hours = holidays.indexOf(date) >= 0 ? null : catalog.hours[day];
+      if (!hours) continue;
+      if (i === 0 && now.time >= hours.open) continue;
+      return { open: false, text: 'Closed now · opens ' + (i === 0 ? 'today' : i === 1 ? 'tomorrow' : dayName(day)) + ' ' + clock(hours.open) };
+    }
+    return { open: false, text: 'Call for hours' };
+  }
+  // Owner captions read "Vehicle area · Service"; anything else stays whole.
+  function splitCaption(text) {
+    var clean = String(text == null ? '' : text).trim();
+    var i = clean.lastIndexOf(' · ');
+    return i > 0 ? { subject: clean.slice(0, i), service: clean.slice(i + 3) } : { subject: clean, service: '' };
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { openStatusAt: openStatusAt, splitCaption: splitCaption, clock: clock };
   if (typeof document === 'undefined') return;
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -11,12 +35,11 @@
 
   /* Navigation */
   var toggle = q('.menu-toggle'), nav = q('#main-nav');
-  function closeNav() { if (!toggle || !nav) return; nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'Open navigation'); }
+  function closeNav() { if (!toggle || !nav) return; nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); }
   if (toggle && nav) {
     toggle.addEventListener('click', function () {
       var open = toggle.getAttribute('aria-expanded') !== 'true';
       nav.classList.toggle('open', open); toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
     });
     qa('a', nav).forEach(function (a) { a.addEventListener('click', closeNav); });
     document.addEventListener('click', function (e) { if (!nav.contains(e.target) && !toggle.contains(e.target)) closeNav(); });
@@ -41,22 +64,7 @@
     var days = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
     return { day: days[get('weekday')], date: get('year') + '-' + get('month') + '-' + get('day'), time: get('hour') + ':' + get('minute') };
   }
-  function clock(t) { var h = +t.slice(0, 2), m = +t.slice(3, 5); return (h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm'); }
-  function dayName(i) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i]; }
-  function addDays(date, n) { var d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
-  function openStatus() {
-    if (!catalog || !Array.isArray(catalog.hours)) return null;
-    var now = chicagoNow(), holidays = catalog.holidays || [];
-    var today = holidays.indexOf(now.date) >= 0 ? null : catalog.hours[now.day];
-    if (today && now.time >= today.open && now.time < today.close) return { open: true, text: 'Open now · until ' + clock(today.close) };
-    for (var i = 0; i < 8; i++) {
-      var date = addDays(now.date, i), day = (now.day + i) % 7, hours = holidays.indexOf(date) >= 0 ? null : catalog.hours[day];
-      if (!hours) continue;
-      if (i === 0 && now.time >= hours.open) continue;
-      return { open: false, text: 'Closed now · opens ' + (i === 0 ? 'today' : i === 1 ? 'tomorrow' : dayName(day)) + ' ' + clock(hours.open) };
-    }
-    return { open: false, text: 'Call for hours' };
-  }
+  function openStatus() { return openStatusAt(catalog, chicagoNow()); }
   var status = openStatus();
   qa('[data-open-status]').forEach(function (el) { if (!status) return; el.textContent = status.text; el.setAttribute('data-open', String(status.open)); el.hidden = false; });
 
@@ -80,11 +88,6 @@
   var lightbox = q('#photo-dialog'), lightboxImage = q('#photo-dialog-image'), lightboxCaption = q('#photo-dialog-caption');
   function sameOrigin(value) {
     try { var u = new URL(value, window.location.origin + '/'); return u.origin === window.location.origin ? u.href : ''; } catch (e) { return ''; }
-  }
-  function splitCaption(text) {
-    var clean = String(text || '').trim();
-    var i = clean.lastIndexOf(' · ');
-    return i > 0 ? { subject: clean.slice(0, i), service: clean.slice(i + 3) } : { subject: clean, service: '' };
   }
   function openPhoto(photo) {
     if (!lightbox || typeof lightbox.showModal !== 'function') { window.open(photo.full, '_blank', 'noopener'); return; }

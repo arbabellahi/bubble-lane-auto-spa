@@ -1,18 +1,14 @@
 # Bubble Lane Auto Spa
 
-The existing Bubble Lane website retains its bright blue service-board identity, prices, booking form, gallery and optional illustrative car studio. The homepage now features owner-managed real photos, and a private owner dashboard provides photo controls, saved booking requests and optional phone notifications. This is the same Sites project and business domain, with a server added for durable storage and protected owner actions.
+The Bubble Lane website: a premium ocean-navy design built around real shop photography, settings-driven prices and hours, a request form on every page, and a private owner dashboard provides photo controls, saved booking requests and optional phone notifications. This is the same Sites project and business domain, with a server added for durable storage and protected owner actions.
 
-## Current experience
+## Current experience (2026-12 redesign)
 
-- **Brand and motion:** pale teal, navy, bright blue, cyan and lime surfaces; bold italic headings; the supplied round logo and the exact brand region from the user’s service board. The original logo files remain unchanged in the assets.
-- **Owner-managed opening:** full-frame real customer photos, captions below images, and manual Previous/Next, swipe and keyboard controls. The initial photos are the original front/rear interior after-cleaning images. The owner can upload, edit captions, set the cover, reorder, show/hide and remove slideshow images at `/admin/`. No automatic slideshow or scroll-driven scene changes.
-- **Glossy soap bubbles:** bright white/cyan rims, soft reflections and transparent centers create visible depth against the blue background. Seventeen bubbles are distributed across three desktop sections, with eleven in the phone layout; sizes reach 120px and 76px respectively. Opening bubbles also occupy the space between the text and photo columns. CSS animates upward movement, gentle sway and soft fades; content remains above the decorative layer. The pause control, reduced-motion preference, offscreen state and hidden-page state stop their animation.
-- **Prices first:** service-category tabs and package buttons show the selected price and a short benefit summary. Full inclusions, the comparison table and add-ons are available on demand. Vehicle-size pricing remains visible beside the selected package.
-- **Optional car studio:** the existing foam-rinse demonstration and rotatable illustrative 3D coupe remain available. The studio is an expandable section on smaller screens so prices appear first. Rotation has buttons as well as pointer/touch controls.
-- **Real results:** the front/rear before-and-after gallery retains four untouched customer photos, complete frames and links to the originals.
-- **One request flow:** three steps collect service/vehicle, a preferred date and time window, and contact details. The final step sends the request directly from the website and shows an on-page receipt with a reference. The customer does not need an email app.
-
-The earlier separate service finder, long introduction, detail feature, monthly section, fleet section and first-visit guide have been consolidated. They are not additional large sections in the current design.
+- **One design system.** `site/assets/bl.css` (deep ocean navy, silver detail, Inter / Inter Display) styles every public page and the request dialog. `site/assets/bl.js` handles navigation, the open-now line, Inside & Out vehicle-size pricing, the labelled work gallery and the mobile action bar.
+- **Shared shell.** `server/partials.ts` renders the header, footer, visit block, mobile action bar and request dialog into every page (`<!--site-header-->`, `<!--site-footer-->`, `<!--visit-->`, `<!--action-bar-->`, `<!--request-dialog-->`). The request form opens in place on every page.
+- **Real photography.** Shop and customer-car photos (`site/assets/work/`), the owner-managed gallery from `/api/hero-photos`, real before/after interiors and headlights. No generated vehicle renders.
+- **Settings-driven content.** Prices, hours, offers and service availability come from the owner's saved business settings through the `[[...]]` template fields, the same as before. Nothing about hours or prices is hard-coded in the pages.
+- See `docs/redesign-2026-12.md` for the audit findings, decisions and verification behind this release.
 
 ## Business details and approved menu
 
@@ -117,45 +113,33 @@ The public domain remains https://bubblelaneautospa.com and the platform URL rem
 
 ## Asset provenance and licenses
 
-`site/assets/front-before.jpg`, `front-after.jpg`, `rear-before.jpg` and `rear-after.jpg` are the original, unchanged customer photographs. The gallery preserves their frames and accurately notes the different camera viewpoints.
+`site/assets/front-before.jpg`, `front-after.jpg`, `rear-before.jpg` and `rear-after.jpg` are the original, unchanged customer photographs. The gallery preserves their frames and notes the different camera viewpoints.
 
-The supplied round and neon JPEG logo files are retained unchanged. The round logo appears in the header/footer. `bubble-lane-board-brand.webp` is an exact rendered brand region from the user’s vector service-board PDF, rather than a generated replacement logo; it appears in the compact brand/options strip.
+`site/assets/work/*.webp` are resized copies (metadata removed) of the owner's December 2026 shop and customer-car photos: the tunnel entrance and sign, a foam pre-wash, a BMW M5 outside the building and its interior. No license plates or faces are visible. `bubble-lane-social-2026.jpg` is built from the tunnel-entrance photo and the existing wordmark, and intentionally carries no day-specific hours.
 
-The three existing blue studio coupe scenes were generated earlier from the approved blue/cyan concept. Their optimized WebP files are served; high-resolution PNG masters remain in source. The current bubble animation is produced with code. The rotatable coupe is an original illustrative WebGL model with a software compatibility renderer. The polishing scene is illustrative and does not establish paint correction as an included service.
-
-Roboto Black normal and italic are self-hosted in `site/assets/fonts/`. Keep the font files, `LICENSE-APACHE-2.0.txt` and `ROBOTO-NOTICE.txt` together in distributions. No remotely loaded font service is required.
+Inter and Inter Display are self-hosted as Latin WOFF2 subsets in `site/assets/fonts/inter/` under the SIL Open Font License (`OFL.txt` alongside). Roboto files remain for the owner dashboard.
 
 ## Editing guide
 
 | Concern | Files |
 | --- | --- |
-| Page content, initial menu, structured data, contact links | `site/index.html` |
-| Base responsive layout and legacy component styling | `site/assets/site.css` |
-| Comparison and customer controls | `site/assets/customer-guide.css` |
-| Printed-board typography and color system | `site/assets/board-theme.css` |
-| Final condensed layout and progressive disclosures | `site/assets/final-experience.css` |
-| Animated glass bubbles and lifecycle handling | `site/assets/bubbles.css`, `site/assets/bubbles.js` |
-| Three-step request presentation and behavior | `site/assets/booking.css`, `site/assets/request-flow.js` |
-| Monthly plans, two current offers, optional review invitation | `site/index.html`, `site/assets/monthly-offers.css`, `site/assets/monthly-offers.js` |
-| Desktop membership callout | `site/assets/plan-notice.css`, `site/assets/plan-notice.js` |
-| Menu data/arithmetic, rinse and photo controls | `site/assets/site.js` |
-| Illustrative 3D model and rotation | `site/assets/hero-3d.js` |
-| Privacy and contact behavior description | `site/privacy.html` |
+| Design system (all public pages and the request dialog) | `site/assets/bl.css` |
+| Live lane chip, wash outlook, seasonal gift banner | `site/assets/visit-status.css` |
+| Navigation, open-now line, size pricing, gallery, action bar | `site/assets/bl.js` |
+| Header, footer, visit block, action bar, request dialog | `server/partials.ts` |
+| Page content and structured data | `site/index.html`, `site/*/index.html`, `site/privacy.html`, `site/404.html` |
+| Request steps, estimates and submission | `site/assets/request-flow.js` (server rules in `server/bookings.ts`) |
+| Visit-source attribution | `site/assets/visit-source.js` |
+| Hand wash and specialty cards (server-rendered) | `server/hand-wash-markup.ts`, `server/specialties.ts` |
 | Canonical-domain discovery | `site/sitemap.xml`, `site/robots.txt` |
 
-When prices change, update the menu data in `site.js`, the quote map in `request-flow.js` and the authoritative server map in `server/bookings.ts`, plus initial HTML, request options, comparison defaults, structured data and the no-JavaScript menu. Preserve the non-member/full-service fee rule and quote-only distinctions. The CSS layers are loaded in the order shown in `index.html`; final layout, bubbles and booking styles follow the earlier layers.
-
-## Quality and motion improvements
-
-The optional 3D scene initializes on demand and reuses static geometry matrices; WebGL recovery restores the viewing angle. The real-photo hero has no autoplay or scroll-linked parallax. Rinse progress is measured from a small sample instead of reading the full canvas repeatedly. Decorative pause controls cover bubbles, the sheen and the scroll indicator, and the sheen stops when its studio is offscreen.
-
-Phone layouts preserve footer clearance above the bottom action bar, safe-area padding and usable control sizes. Booking grids can shrink without horizontal overflow, and photo dialogs fit complete images and captions in landscape viewports.
+Prices, hours, offers and availability are edited in the owner dashboard (Business info), not in the HTML. Pages read them through `[[price:Name]]`, `[[hours]]`, `[[hide:Name]]` and the other fields in `server/public-catalog.ts`. When adding a service, update `server/business-defaults.json`, the request options in `server/partials.ts`, the quote map in `request-flow.js` and the server map in `server/bookings.ts`.
 
 ## Verification
 
-The earlier v8 customer UI and animation release received desktop/mobile browser review. The current update receives TypeScript/build checks and focused storage, authorization, pricing, retry, image-validation, caption and push encryption tests. Bulk caption behavior is exercised with DOM/API mocks. The small soap bubbles received desktop browser review, including pause/resume, offscreen animation states, clear service controls and no horizontal overflow. Signed-in physical-device uploads and a live model response are not claimed until the secure API connection is activated and tested. The final published status and deployment checks are reported in chat.
+The 2026-12 redesign was verified with the full test suite, the production build, the release helper's compiled-app check (`scripts/verify-build.mjs`), end-to-end booking journeys in a browser (phone and desktop, with source tags), an axe WCAG 2.1 AA scan of every public page and the open dialog, an internal link check and rendered screenshots at 360, 820 and 1440 px. Details and anything not verified are in `docs/redesign-2026-12.md`.
 
-FormSubmit activation was accepted in a clearly marked test after the owner activated the form. The owner reported email notifications going to Spam, which prompted the durable inbox and optional phone alert implementation. Acceptance by FormSubmit or a browser push service does not mean an inbox or physical-device notification was observed. No customer appointment or payment is created by the verification suite; all external notification calls in automated tests are mocked.
+Provider acceptance (FormSubmit, push services) does not mean an inbox or device notification was observed. All external notification calls in automated tests are mocked.
 
 ## Design context
 

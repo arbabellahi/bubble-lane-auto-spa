@@ -35,7 +35,7 @@ export const siteHeader = `<a class="skip-link" href="#main">Skip to content</a>
     </nav>
     <a class="header-phone" href="tel:+12243236938" aria-label="Call Bubble Lane at (224) 323-6938">${icon.phone}<span>(224) 323-6938</span></a>
     <a class="btn btn-sm header-cta" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet" data-request-generic>Request a time</a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Open navigation"><span aria-hidden="true"></span>Menu</button>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav"><span aria-hidden="true"></span>Menu</button>
   </div>
 </header>`;
 
