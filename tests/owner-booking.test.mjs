@@ -666,8 +666,8 @@ test('each monthly plan and first-month offer persist through inbox, notificatio
   assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 10);
 });
 
-test('Tuesday, past, invalid-calendar and excessive-future dates are rejected', () => {
-  for (const date of ['2026-12-01', '2026-11-23', '2027-02-30', '2028-01-01']) {
+test('Monday (closed), past, invalid-calendar and excessive-future dates are rejected', () => {
+  for (const date of ['2026-11-30', '2026-11-23', '2027-02-30', '2028-01-01']) {
     assert.throws(() => validateBooking(booking({ date }), '2026-11-25'), error => error.status === 400);
   }
   assert.equal(validateBooking(booking({ date: '2026-11-25' }), '2026-11-25').preferredDate, '2026-11-25');
@@ -1155,8 +1155,9 @@ test('overlong photo captions and descriptions are rejected without creating or 
 });
 
 test('customer date validation uses the same one-year limit as the server', () => {
-  assert.equal(bookingClient.exports.validatePreferredDate('2027-11-28', '2026-11-28'), '');
-  assert.match(bookingClient.exports.validatePreferredDate('2027-11-29', '2026-11-28'), /within the next year/);
+  // Friday to Saturday and Sunday, so the closed Monday does not mask the one-year limit.
+  assert.equal(bookingClient.exports.validatePreferredDate('2027-11-27', '2026-11-27'), '');
+  assert.match(bookingClient.exports.validatePreferredDate('2027-11-28', '2026-11-27'), /within the next year/);
 });
 
 test('engine notice is retained independently of customer notes and survives a duplicate submission',async t=>{

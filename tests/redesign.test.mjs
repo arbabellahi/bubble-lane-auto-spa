@@ -32,7 +32,7 @@ test('every public page renders the shared shell, one request dialog and no left
   }
 });
 
-test('hours in the hero, visit block and form follow the saved settings, including a Monday closure', () => {
+test('hours in the hero, visit block and form follow the saved settings, including the Monday closure', () => {
   const config = structuredClone(defaults);
   config.hours[1] = null; config.hours[2] = { open: '09:30', close: '17:30' };
   const home = render('index.html', config);
@@ -44,7 +44,8 @@ test('hours in the hero, visit block and form follow the saved settings, includi
 
 test('the open-now line uses Chicago time, the saved hours and holiday closures', () => {
   const { openStatusAt } = loadHelpers();
-  const c = structuredClone(defaults); // Tuesday closed by default
+  const c = structuredClone(defaults);
+  c.hours[1] = { open: '09:30', close: '17:30' }; c.hours[2] = null; // this case: open Monday, closed Tuesday
   assert.deepEqual({ ...openStatusAt(c, { day: 1, date: '2026-12-07', time: '10:15' }) }, { open: true, text: 'Open now · until 5:30pm' });
   assert.equal(openStatusAt(c, { day: 1, date: '2026-12-07', time: '08:00' }).text, 'Closed now · opens today 9:30am');
   assert.equal(openStatusAt(c, { day: 1, date: '2026-12-07', time: '17:30' }).text, 'Closed now · opens Wednesday 9:30am');
