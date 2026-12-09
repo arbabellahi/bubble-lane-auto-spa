@@ -170,12 +170,12 @@ for every service, add-on and offer:
 | Item | Shown as | Source |
 | --- | --- | --- |
 | Basic / Ultimate Express | $9.99 / $19.99 | Saved settings. The building sign in the shop photo also reads "$9.99 Express Wash" |
-| Ultimate Express includes a hand towel dry | Yes | Wording carried over unchanged from the earlier approved site and the request form |
+| Ultimate Express and Silver include hand-dried windows | Yes | Confirmed by the owner on 2026-12-09 ("hand dry windows in both"); the site said "hand towel dry" until version 64 |
 | Silver / Gold / Diamond | $34.99 / $49.99 / $69.99, +$4.99 SUV, +$9.99 3-row | Saved settings |
 | Full Detail | from $249.99 | Saved settings |
 | Hand Wash / Premium Hand Wash | from $39.99 / $59.99 total | Saved settings |
-| Headlights | Mini polish $49.99, full restoration $59.99, both lenses | Saved settings; "for both" wording from the earlier approved site |
-| Window tint | Standard film from $299; ceramic tint starting at $499 | Saved settings (both switched on) |
+| Headlights | Mini polish $49.99, full restoration $59.99, both lenses | Saved settings; confirmed by the owner on 2026-12-09 |
+| Window tint | Standard film from $349; ceramic tint starting at $549 | Owner on 2026-12-09 (was $299 / $499). Version 64 moves saved settings that still hold the old defaults |
 | Engine-bay cleaning | from $29.99 as a wash add-on | Saved settings |
 | Exterior passes | Basic $19.99, Ultimate $34.99 a month | Saved settings |
 | Inside & Out passes | Silver $89.99, Gold $129.99, Diamond $179.99 a month | Saved settings |
@@ -235,6 +235,29 @@ every stop at 19 window sizes from 320x650 to 1920x1080 (all buttons visible and
 sideways scrolling), direct links, the live 3D scene with context loss and recovery, and three
 test bookings on the local copy with test data.
 
+
+## Owner answers and request cleanup (version 64 candidate)
+
+The owner answered the open questions on 2026-12-09:
+
+- **Hand-dried windows.** Ultimate Express and Silver (so Gold and Diamond too) include windows
+  dried by hand. "Hand towel dry" suggested the whole car, so every page, the request form, the
+  passes page, the scrolling strip and the README now say "hand-dried windows".
+- **Headlights** stay $49.99 for the polish and $59.99 for the full restoration, both lenses.
+- **Tint** is standard film from $349 and ceramic from $549. The defaults changed and the saved
+  settings version moved to 8. Saved settings that still hold the old defaults ($299 / $499)
+  move to the new prices when read; a different price the owner set is kept, and the next save
+  in the dashboard stores the new prices.
+
+**Clearing old requests.** The owner asked to clear every old request from the dashboard and
+leave one fresh test. The dashboard can only mark requests contacted, booked, done or lost, so
+version 64 runs a one-time cleanup: the first time the dashboard list loads after the release,
+every request received before the fixed cutoff (`OLD_REQUESTS_CUTOFF` in `server/bookings.ts`,
+set to the release time) is deleted, inside one database transaction with a settings marker
+(`requests_cleared_2026_12_09`) that records the cutoff, the time and the number removed. The
+marker makes it run once; the fixed cutoff means it can never remove a request made after the
+release. If the database refuses, the dashboard still loads and the next load tries again.
+After publishing, one clearly labelled test request is sent through the live form.
 
 ## Release
 

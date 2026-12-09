@@ -26,10 +26,29 @@ test("older menus keep owner settings and later pricing edits across the special
   saved.services.Gold.price=6700;
   const next=upgradeServices(saved);
   assert.equal(next.services.Gold.price,6700);
-  assert.equal(next.services["Window Tint"].price,29900);
+  assert.equal(next.services["Window Tint"].price,34900);
   assert.equal(next.services["Window Tint"].enabled,false);
   assert.equal(next.services["Tunnel wash + spray-on ceramic finish"],undefined);
   assert.equal(next.services["Remote Starter"],undefined);
+});
+test("version 8 moves tint to $349 and $549 once and keeps prices the owner set",()=>{
+  const saved=structuredClone(config);
+  saved.menuVersion=7;
+  saved.services["Window Tint"]={price:29900,enabled:true};
+  saved.services["Ceramic Window Tint"]={price:49900,enabled:false};
+  saved.services["One-Step Paint Correction"]={price:49900,enabled:true};
+  const next=upgradeServices(saved);
+  assert.deepEqual(next.services["Window Tint"],{price:34900,enabled:true});
+  assert.deepEqual(next.services["Ceramic Window Tint"],{price:54900,enabled:false});
+  assert.equal(next.services["One-Step Paint Correction"].price,49900,"paint correction shares the old number but is not tint");
+  assert.equal(next.menuVersion,8);
+  assert.equal(saved.services["Window Tint"].price,29900,"the saved revision itself is not changed");
+  const custom=structuredClone(saved); custom.services["Window Tint"].price=31900;
+  assert.equal(upgradeServices(custom).services["Window Tint"].price,31900,"a price the owner chose is kept");
+  // Once the owner saves at version 8, even a deliberate return to the old price is kept.
+  const chosen=validateConfig({...next,services:{...next.services,"Window Tint":{price:29900,enabled:true}}});
+  assert.equal(chosen.menuVersion,8);
+  assert.equal(upgradeServices(chosen).services["Window Tint"].price,29900);
 });
 test("version 2 spray add-ons are retired without resetting unrelated prices",()=>{
   const saved=structuredClone(config);
@@ -115,7 +134,7 @@ test("specialty cards, schema and request form use the owner's current prices an
   const catalog = JSON.parse(home.match(/id="business-catalog">([\s\S]*?)<\/script>/)[1]);
   const client = {exports:{}};
   vm.runInNewContext(readFileSync(new URL("assets/request-flow.js", root), "utf8"), {module:client, BUSINESS_CONFIG:catalog});
-  for (const [service, price] of Object.entries({"Ceramic Window Tint":499, "One-Step Paint Correction":525, "Two-Step Paint Correction":999, "Ceramic Coatings":null})) {
+  for (const [service, price] of Object.entries({"Ceramic Window Tint":549, "One-Step Paint Correction":525, "Two-Step Paint Correction":999, "Ceramic Coatings":null})) {
     const estimate = price === null ? "Quote required" : "Starting at $" + price;
     const file = service === "Ceramic Window Tint" ? "window-tint/index.html" : "auto-detailing/index.html";
     for (const html of [home, render(file, settings)]) {

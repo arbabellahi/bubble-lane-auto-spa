@@ -26,7 +26,7 @@ The Bubble Lane website: a 3D "wash journey" home page, settings-driven prices a
 | Service | Menu price | Scope summary |
 | --- | --- | --- |
 | Basic Express | $9.99 | Presoak, soft-cloth tunnel wash and power air dry. |
-| Ultimate Express | $19.99 | Basic plus underbody wash, triple foam, wheel cleaning, hand pre-scrub of tires/front/rear, hand towel dry and hand-applied tire shine. |
+| Ultimate Express | $19.99 | Basic plus underbody wash, triple foam, wheel cleaning, hand pre-scrub of tires/front/rear, hand-dried windows and hand-applied tire shine. |
 | Silver | $34.99 sedan | Ultimate exterior wash plus maintenance vacuum, interior glass, dash wipe and door jambs. |
 | Gold | $49.99 sedan | Silver care with deep vacuum/air blow-out, vents/console/cup holders/panels and rubber floor-mat wash. |
 | Diamond | $69.99 sedan | Gold care with rubber-mat wash, leather/vinyl seat wipe-down and protectant on compatible surfaces. |

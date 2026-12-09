@@ -1,5 +1,5 @@
 {
-  "menuVersion": 7,
+  "menuVersion": 8,
   "hours": [
     {
       "open": "09:30",
@@ -90,7 +90,7 @@
       "enabled": true
     },
     "Window Tint": {
-      "price": 29900,
+      "price": 34900,
       "enabled": true
     },
     "Engine Wash": {
@@ -110,7 +110,7 @@
       "enabled": true
     },
     "Ceramic Window Tint": {
-      "price": 49900,
+      "price": 54900,
       "enabled": true
     },
     "One-Step Paint Correction": {

@@ -8,7 +8,7 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { checkCSRF, csrfToken, requireOwner, sameOrigin } from '../server/security.ts';
 import {engineNotice} from '../server/engine-notice.ts';
-import { validateBooking, validateSource, sendPushToOwner } from '../server/bookings.ts';
+import { validateBooking, validateSource, sendPushToOwner, OLD_REQUESTS_CUTOFF, OLD_REQUESTS_MARKER } from '../server/bookings.ts';
 import { imageInfo } from '../server/photos.ts';
 
 // Vite's ?raw HTML import is the only browser build convention needed by app.ts.
@@ -66,9 +66,12 @@ const migrationRoot = new URL('../drizzle/', import.meta.url);
 const schema = readdirSync(migrationRoot).filter(name => name.endsWith('.sql')).sort()
   .map(name => readFileSync(new URL(name, migrationRoot), 'utf8')).join('\n');
 
-function fixture(t) {
+// The one-time cleanup of requests from before the 2026-12-09 release is marked done here, because
+// several tests insert older-dated requests on purpose; its own test starts without the marker.
+function fixture(t, { requestsCleared = true } = {}) {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(schema);
+  if (requestsCleared) sqlite.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(OLD_REQUESTS_MARKER, 'fixture');
   t.after(() => sqlite.close());
   function statement(sql, bindings = []) {
     const runSync = () => {
@@ -385,11 +388,11 @@ test('Hand Wash has a starting price while unpriced requests retain truthful inq
     if (service !== 'Hand Wash') assert.equal(getQuote(service, '499').display, label);
   }
   for (const service of appointmentServices) {
-    assert.equal(validateBooking(booking({ service }), '2026-11-25').menuEstimate, service === 'Window Tint' ? 'From $299.00' : 'Appointment care inquiry');
+    assert.equal(validateBooking(booking({ service }), '2026-11-25').menuEstimate, service === 'Window Tint' ? 'From $349.00' : 'Appointment care inquiry');
     const quote = getQuote(service, '499');
     assert.equal(quote.service, service);
     assert.equal(quote.kind, 'inquiry');
-    assert.equal(quote.amount, service === 'Window Tint' ? 29900 : null);
+    assert.equal(quote.amount, service === 'Window Tint' ? 34900 : null);
     assert.doesNotMatch(quote.display, /quote/i);
   }
 });
@@ -1194,6 +1197,43 @@ test('hourly Gmail mode persists one queue entry at save time and records an own
   assert.equal(f.sqlite.prepare('SELECT status FROM bookings').get().status, 'new');
 });
 
+test('the one-time cleanup removes requests from before the release, keeps newer ones and runs once', async t => {
+  const f = fixture(t, { requestsCleared: false });
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'error', () => {});
+  const insert = (id, at) => f.sqlite.prepare("INSERT INTO bookings (id,fingerprint,created_at,status,name,phone,email,service,vehicle,vehicle_size,preferred_date,preferred_time,menu_estimate,notes,email_status,push_status) " +
+    "VALUES (?,?,?,'new','Test Customer','3125550100','','Gold','Car','Sedan','','flexible (Chicago time)','$49.99','','pending','pending')").run(id, id, at);
+  const cutoff = Date.parse(OLD_REQUESTS_CUTOFF);
+  insert('BL-OLD-CLEAN-0001', '2026-11-20T15:00:00.000Z');
+  insert('BL-OLD-CLEAN-0002', new Date(cutoff - 1).toISOString());
+  insert('BL-NEW-CLEAN-0003', new Date(cutoff + 1).toISOString());
+  await ownerSession(f);
+  const list = async () => {
+    const response = await handleRequest(request('/api/admin/bookings', { owner: true }), f.env, f.ctx);
+    assert.equal(response.status, 200);
+    return (await response.json()).bookings.map(item => item.id).sort();
+  };
+  // If the database refuses the cleanup, the dashboard still loads and nothing is removed.
+  const batch = f.env.DB.batch;
+  f.env.DB.batch = async () => { throw new Error('database busy'); };
+  assert.deepEqual(await list(), ['BL-NEW-CLEAN-0003', 'BL-OLD-CLEAN-0001', 'BL-OLD-CLEAN-0002']);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM settings WHERE key = ?').get(OLD_REQUESTS_MARKER).n, 0);
+  // The next load removes everything from before the cutoff and keeps the newer request.
+  f.env.DB.batch = batch;
+  assert.deepEqual(await list(), ['BL-NEW-CLEAN-0003']);
+  const marker = JSON.parse(f.sqlite.prepare('SELECT value FROM settings WHERE key = ?').get(OLD_REQUESTS_MARKER).value);
+  assert.deepEqual([marker.before, marker.removed], [OLD_REQUESTS_CUTOFF, 2]);
+  // Once done it never runs again, in this instance or a fresh one that only sees the marker.
+  insert('BL-OLD-CLEAN-0004', '2026-11-21T15:00:00.000Z');
+  assert.deepEqual(await list(), ['BL-NEW-CLEAN-0003', 'BL-OLD-CLEAN-0004']);
+  f.env.DB = { ...f.env.DB };
+  assert.deepEqual(await list(), ['BL-NEW-CLEAN-0003', 'BL-OLD-CLEAN-0004']);
+  // A request made through the form after the release is kept.
+  assert.equal((await handleRequest(request('/api/bookings', { method: 'POST', data: booking() }), f.env, f.ctx)).status, 201);
+  await f.drain();
+  assert.equal((await list()).length, 3);
+});
+
 test('the owner can page past 200 requests created at the same time without losing a reference', async t => {
   const f = fixture(t);
   const insert = f.sqlite.prepare("INSERT INTO bookings (id,fingerprint,created_at,status,name,phone,email,service,vehicle,vehicle_size,preferred_date,preferred_time,menu_estimate,notes,email_status,push_status) VALUES (?,?,'2026-11-28T20:00:00.000Z','new','','','','','','','','','','','pending','pending')");
@@ -1297,7 +1337,7 @@ test('each specialty request saves the reviewed starting price, source and full 
   });
   await ownerSession(f);
   for (const [i, [service, estimate]] of Object.entries({
-    'Ceramic Window Tint':'Starting at $499', 'One-Step Paint Correction':'Starting at $499',
+    'Ceramic Window Tint':'Starting at $549', 'One-Step Paint Correction':'Starting at $499',
     'Two-Step Paint Correction':'Starting at $999', 'Ceramic Coatings':'Quote required',
   }).entries()) {
     const data = booking({service, request_reference:'BL-SPECIALTY-TEST-0' + i, size:'999',

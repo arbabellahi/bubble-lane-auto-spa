@@ -89,6 +89,13 @@ export function upgradeServices(config:BusinessConfig):BusinessConfig {
   for (const name of specialtyNames) {
     services[name] ??= {...initialBusiness.services[name]};
   }
+  // Version 8 (owner, 2026-12-09): tint starts at $349 for standard film and $549 for ceramic.
+  // Only the previous defaults move, so a price the owner set in the dashboard is kept.
+  if ((config.menuVersion ?? 0) < 8) {
+    for (const [name, from, to] of [["Window Tint", 29900, 34900], ["Ceramic Window Tint", 49900, 54900]] as const) {
+      if (services[name]?.price === from) services[name] = {...services[name], price: to};
+    }
+  }
   delete services["Remote Starter"];
   delete services["Paint Protection Film"];
   return {...config,services,menuVersion:initialBusiness.menuVersion};
