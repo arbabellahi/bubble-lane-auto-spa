@@ -377,7 +377,7 @@ async function notifyBooking(booking: Booking, env: Env) {
 // their alert yet. It only runs in the three days after the cutoff. One transaction stores a marker
 // with the count and removes the rows; the marker makes it run once, and only the run that stored it
 // may delete.
-export const OLD_REQUESTS_CUTOFF = "2026-12-09T20:40:00.000Z";
+export const OLD_REQUESTS_CUTOFF = "2026-12-09T21:28:00.000Z";
 export const OLD_REQUESTS_MARKER = "requests_cleared_2026_12_09";
 const RECENT_REQUESTS_KEPT_MS = 2 * 60 * 60 * 1000;
 // After this window the cleanup never runs, so a database restored from a backup is not cleared again.
