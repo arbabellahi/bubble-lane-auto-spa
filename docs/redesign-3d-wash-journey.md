@@ -238,6 +238,24 @@ test bookings on the local copy with test data.
 
 ## Release
 
+Published as Sites version 63 (commit `076f384`) on 2026-12-09 with the Sites helper from the
+owner's Mac: tests, build and build check passed, deployment succeeded.
+
+Live checks after publishing (https://bubblelaneautospa.com):
+
+- Home page, all eight service pages and the privacy page return 200; the missing-page test returns 404.
+- The security policy header is unchanged; the new journey script, stylesheet, engine and model
+  are served from the site.
+- Home page prices read $9.99 Express, $34.99 Inside & Out and $249.99 Full Detail; hours show
+  Monday closed; no "Unavailable" text.
+- In a browser at desktop and phone size the journey reached the live 3D state, pins showed,
+  the gallery loaded the owner's photos, the open-now line was correct, and the Inside & Out
+  request opened with Gold, SUV and $54.98 and reached the contact step. No request was sent.
+
+Rollback: Sites version 62 (commit `45dc51e`).
+
+### Earlier release
+
 Published as Sites version 62 (commit `45dc51e`) on 2026-12-08 (Chicago time) with the Sites
 helper from the owner's Mac: 151 tests, build and build check passed, deployment succeeded.
 
