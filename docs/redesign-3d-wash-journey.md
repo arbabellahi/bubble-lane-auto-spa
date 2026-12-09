@@ -117,5 +117,17 @@ Run against a local build with local test data. Nothing below touched the live s
 
 ## Release
 
-Not published. Publish from the Mac with the Sites helper after the owner approves the
-preview, then smoke-test the live domain. Rollback: Sites version 61 (commit `9805267`).
+Published as Sites version 62 (commit `45dc51e`) on 2026-12-08 (Chicago time) with the Sites
+helper from the owner's Mac: 151 tests, build and build check passed, deployment succeeded.
+
+Live checks after publishing (https://bubblelaneautospa.com):
+
+- Home page, all eight service pages and the privacy page return 200; the missing-page test returns 404.
+- The engine, model, journey script, stills and fonts are served from the site; the security
+  policy header is unchanged.
+- In a browser at desktop and phone size the journey reached the live 3D state, pins showed
+  live prices, the gallery loaded the owner's photos, the open-now line and Monday closure
+  were correct, and the request form opened from the price board and reached the contact
+  step with the right service, size and estimate. No request was sent.
+
+Rollback: Sites version 61 (commit `9805267`).
