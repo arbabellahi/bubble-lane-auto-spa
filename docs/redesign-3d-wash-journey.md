@@ -250,6 +250,9 @@ The owner answered the open questions on 2026-12-09:
   release saves the updated menu once as a new revision ("Website update: tint from $349,
   ceramic tint from $549" in the dashboard's change history), so a dashboard tab or request form
   opened before the release gets the usual "reload" answer instead of saving or quoting $299.
+  A settings save from a page loaded before the release is refused with "The price list was
+  updated. Reload to review it before saving." even if it is the first request after the
+  release. After a rollback and a roll-forward, a price saved in between is kept as saved.
 - Structured data now gives starting prices (Full Detail, Hand Wash, Engine Wash, Window Tint)
   as a minimum price, as the pages do. The tint page's ceramic sentence and the Premium Hand
   Wash line on the home page (it wrongly said "spray sealant") were corrected, and the README
@@ -270,6 +273,9 @@ version 64 runs a one-time cleanup in `server/bookings.ts`:
   the cutoff, the time and the number removed, and deletes the rows. Only the run that stored
   the marker may delete, so two first loads at once remove the rows once. If the database
   refuses, the dashboard still loads and the next load tries again.
+- It only runs in the three days after the cutoff, so a database restored from a backup later
+  is not cleared again. To restore within those three days, re-insert the
+  `requests_cleared_2026_12_09` row in `settings` before anyone opens the dashboard.
 - A dashboard tab opened earlier reloads the list if it acts on a request that was removed.
 
 After publishing, one clearly labelled test request is sent through the live form.

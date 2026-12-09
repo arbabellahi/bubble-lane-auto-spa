@@ -1231,6 +1231,7 @@ test('the one-time cleanup runs on the owner\'s first dashboard load: older requ
   assert.equal((await handleRequest(request('/api/admin/session', manager), f.env, f.ctx)).status, 200);
   assert.deepEqual(await inbox(f, manager), { status: 200, ids: all });
   assert.deepEqual(await inbox(f, { owner: true, headers: { 'Sec-Fetch-Site': 'cross-site' } }), { status: 200, ids: all });
+  assert.deepEqual(await inbox(f, { owner: true, headers: { 'Sec-Fetch-Site': 'same-site' } }), { status: 200, ids: all });
   assert.equal((await inbox(f, { owner: true }, '/api/admin/bookings?before=nope&id=x')).status, 400);
   assert.equal(cleanupMarker(f), null);
   // If the database refuses the transaction, the dashboard still loads, nothing is removed and the next load tries again.
@@ -1277,6 +1278,22 @@ test('requests from the two hours before the first load are kept, and two first 
   assert.equal(marker.before, new Date(firstLoad - 2 * HOUR).toISOString());
   assert.equal(marker.removed, 2);
   assert.equal(logs.mock.callCount(), 1, 'only one run removed anything');
+  // An hour later another instance that misses the marker check still removes nothing: only the run
+  // that stored the marker may delete, so the request kept for its pending alert stays.
+  t.mock.timers.setTime(firstLoad + HOUR);
+  assert.equal((await inbox(f, { owner: true }, '/api/admin/bookings', blind())).status, 200);
+  assert.deepEqual(f.sqlite.prepare('SELECT id FROM bookings ORDER BY id').all().map(row => row.id), ['BL-RECENT-CLEAN-0102']);
+  assert.equal(cleanupMarker(f).removed, 2);
+});
+
+test('the cleanup never runs more than three days after the cutoff, so a restored backup is not cleared again', async t => {
+  const f = fixture(t, { requestsCleared: false });
+  t.mock.method(console, 'log', () => {});
+  t.mock.timers.enable({ apis: ['Date'], now: CUTOFF + 4 * 24 * HOUR });
+  requestRow(f)('BL-OLD-CLEAN-0201', '2026-11-20T15:00:00.000Z');
+  await ownerSession(f);
+  assert.deepEqual(await inbox(f), { status: 200, ids: ['BL-OLD-CLEAN-0201'] });
+  assert.equal(cleanupMarker(f), null);
 });
 
 test('a release that changes the menu saves it once, so a dashboard tab or request form opened earlier must reload', async t => {
@@ -1288,6 +1305,7 @@ test('a release that changes the menu saves it once, so a dashboard tab or reque
   const csrf = await ownerSession(f);
   const call = (path, options = {}) => handleRequest(request(path, options), f.env, f.ctx);
   const tint = await (await call('/window-tint/')).text();
+  assert.equal(JSON.parse(tint.match(/id="business-catalog">([\s\S]*?)<\/script>/)[1]).revision, 2, 'the first page after the release already carries the new revision');
   assert.ok(tint.includes('$349.00'), 'standard tint at the new price');
   assert.ok(tint.includes('Starting at $549'), 'ceramic tint at the new price');
   assert.ok(!tint.includes('$299'), 'no old standard tint price');
@@ -1307,6 +1325,40 @@ test('a release that changes the menu saves it once, so a dashboard tab or reque
   assert.equal(f.sqlite.prepare("SELECT menu_estimate FROM bookings WHERE id = 'BL-TINT-NEWFORM2'").get().menu_estimate, 'From $349.00');
   // A tab opened after the release saves normally.
   assert.equal((await call('/api/admin/business', { method: 'PUT', owner: true, csrf, data: { config: saved.config, revision: 2 } })).status, 200);
+});
+
+test('a dashboard page loaded before the release cannot save the old menu, even as the first request after it', async t => {
+  const f = fixture(t);
+  const older = JSON.parse(readFileSync(new URL('../server/business-defaults.json', import.meta.url), 'utf8'));
+  older.menuVersion = 7; older.services['Window Tint'].price = 29900; older.services['Ceramic Window Tint'].price = 49900;
+  f.sqlite.prepare('INSERT INTO business_revisions (revision, config, changed_by, changed_at) VALUES (1, ?, ?, ?)')
+    .run(JSON.stringify(older), 'owner-stable-id test@example.com', '2026-12-01T00:00:00.000Z');
+  const csrf = csrfToken('owner-stable-id', f.env);
+  // The owner row is bound by the session check, which does not read the menu.
+  f.sqlite.prepare("INSERT OR IGNORE INTO owner (id, user_id, created_at) VALUES (1, 'owner-stable-id', '2026-12-01T00:00:00.000Z')").run();
+  const call = (path, options = {}) => handleRequest(request(path, options), f.env, f.ctx);
+  const stale = await call('/api/admin/business', { method: 'PUT', owner: true, csrf: await csrf, data: { config: older, revision: 1 } });
+  assert.equal(stale.status, 409);
+  assert.match((await stale.json()).error || '', /Reload/);
+  const withoutVersion = { ...older }; delete withoutVersion.menuVersion;
+  assert.equal((await call('/api/admin/business', { method: 'PUT', owner: true, csrf: await csrf, data: { config: withoutVersion, revision: 1 } })).status, 409);
+  const current = await (await call('/api/admin/business', { owner: true })).json();
+  assert.deepEqual([current.revision, current.config.services['Window Tint'].price], [2, 34900]);
+});
+
+test('after a rollback and a roll-forward, a price the owner saved in between is kept and no revision is added', async t => {
+  const f = fixture(t);
+  const older = JSON.parse(readFileSync(new URL('../server/business-defaults.json', import.meta.url), 'utf8'));
+  older.menuVersion = 7; older.services['Window Tint'].price = 29900; older.services['Ceramic Window Tint'].price = 49900;
+  const save = f.sqlite.prepare('INSERT INTO business_revisions (revision, config, changed_by, changed_at) VALUES (?, ?, ?, ?)');
+  save.run(1, JSON.stringify(older), 'owner-stable-id test@example.com', '2026-12-01T00:00:00.000Z');
+  const call = (path, options = {}) => handleRequest(request(path, options), f.env, f.ctx);
+  assert.ok((await (await call('/window-tint/')).text()).includes('$349.00'));
+  // Saved by the previous release after a rollback: menu version 7, the owner chose $299 again.
+  save.run(3, JSON.stringify(older), 'owner-stable-id test@example.com', '2026-12-10T00:00:00.000Z');
+  const page = await (await call('/window-tint/')).text();
+  assert.ok(page.includes('$299.00') && !page.includes('$349.00'), 'the owner\'s saved price is served');
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM business_revisions').get().n, 3, 'no new revision');
 });
 
 test('the owner can page past 200 requests created at the same time without losing a reference', async t => {

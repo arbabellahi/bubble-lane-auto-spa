@@ -1,5 +1,5 @@
 import { ApiError, json, readJSON, textField, type Env } from "./security.ts";
-import { isDay, packageNames, readBusiness, validateConfig, whole } from "./business.ts";
+import { initialBusiness, isDay, packageNames, readBusiness, validateConfig, whole } from "./business.ts";
 import { specialtyNames } from "./specialties.ts";
 import { chicagoDay } from "./bookings.ts";
 
@@ -14,6 +14,10 @@ async function business(request:Request,env:Env,actor:string) {
   }
   if(request.method!=="PUT") throw new ApiError(405,"Use the save button.");
   const data=await readJSON(request), expected=revision(data.revision);
+  // The dashboard sends back the menu version it loaded. A page loaded before a release that changed the
+  // menu must reload first, or it would save the old menu (and its old prices) as the new version.
+  const sent=data.config && typeof data.config==="object" && !Array.isArray(data.config) ? (data.config as {menuVersion?:unknown}).menuVersion : undefined;
+  if(typeof sent!=="number" || sent<(initialBusiness.menuVersion??0)) throw new ApiError(409,"The price list was updated. Reload to review it before saving.");
   const config=validateConfig(data.config), changedAt=new Date().toISOString();
   const result=await env.DB.prepare("INSERT OR IGNORE INTO business_revisions (revision,config,changed_by,changed_at) SELECT ?,?,?,? WHERE COALESCE((SELECT MAX(revision) FROM business_revisions),0)=?")
     .bind(expected+1,JSON.stringify(config),actor,changedAt,expected).run();

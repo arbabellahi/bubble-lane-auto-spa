@@ -63,7 +63,7 @@ export function validateConfig(input:unknown):BusinessConfig {
   return {menuVersion:initialBusiness.menuVersion,hours,holidays:[...new Set(data.holidays as string[])].sort(),services,offers,extras};
 }
 // Upgrade old saved menus on read. The next owner edit saves the current service list.
-export function upgradeServices(config:BusinessConfig):BusinessConfig {
+export function upgradeServices(config:BusinessConfig, tintAlreadyMoved=false):BusinessConfig {
   const services={...config.services};
   const legacyCoating = services["Ceramic Coating"];
   if ((config.menuVersion ?? 0) < 2) {
@@ -91,7 +91,7 @@ export function upgradeServices(config:BusinessConfig):BusinessConfig {
   }
   // Version 8 (owner, 2026-12-09): tint starts at $349 for standard film and $549 for ceramic.
   // Only the previous defaults move, so a price the owner set in the dashboard is kept.
-  if ((config.menuVersion ?? 0) < 8) {
+  if ((config.menuVersion ?? 0) < 8 && !tintAlreadyMoved) {
     for (const [name, from, to] of [["Window Tint", 29900, 34900], ["Ceramic Window Tint", 49900, 54900]] as const) {
       if (services[name]?.price === from) services[name] = {...services[name], price: to};
     }
@@ -113,6 +113,10 @@ export async function readBusiness(env:Env) {
   // quoting the old menu. If the save cannot happen yet, the upgraded menu is still served.
   const saved=JSON.parse(row.config) as BusinessConfig;
   if((saved.menuVersion??0)<(initialBusiness.menuVersion??0)){
+    // Once this update has been saved, a menu saved later by an older release (after a rollback) is the
+    // owner's choice: it is served as saved, without moving prices again or adding another revision.
+    if(await env.DB.prepare("SELECT 1 AS done FROM business_revisions WHERE changed_by=? LIMIT 1").bind(MENU_UPDATE_NOTE).first())
+      return {revision:row.revision,config:upgradeServices(saved,true),changedAt:row.changed_at,changedBy:row.changed_by};
     try{
       const upgraded=validateConfig(upgradeServices(saved));
       await env.DB.prepare("INSERT OR IGNORE INTO business_revisions (revision,config,changed_by,changed_at) SELECT ?,?,?,? WHERE COALESCE((SELECT MAX(revision) FROM business_revisions),0)=?")

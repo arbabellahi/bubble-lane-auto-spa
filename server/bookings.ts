@@ -374,14 +374,17 @@ async function notifyBooking(booking: Booking, env: Env) {
 // The cutoff had already passed when the release was built (a test checks this), so a request made
 // after the release is never removed, however late the dashboard is first opened. Requests from the
 // two hours before that first load are kept too, because the hourly Gmail check may not have sent
-// their alert yet. One transaction stores a marker with the count and removes the rows; the marker
-// makes it run once, and only the run that stored it may delete.
+// their alert yet. It only runs in the three days after the cutoff. One transaction stores a marker
+// with the count and removes the rows; the marker makes it run once, and only the run that stored it
+// may delete.
 export const OLD_REQUESTS_CUTOFF = "2026-12-09T20:40:00.000Z";
 export const OLD_REQUESTS_MARKER = "requests_cleared_2026_12_09";
 const RECENT_REQUESTS_KEPT_MS = 2 * 60 * 60 * 1000;
+// After this window the cleanup never runs, so a database restored from a backup is not cleared again.
+const OLD_REQUESTS_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 const clearedDatabases = new WeakSet<object>();
 async function clearOldRequests(env: Env) {
-  if (clearedDatabases.has(env.DB)) return;
+  if (clearedDatabases.has(env.DB) || Date.now() > Date.parse(OLD_REQUESTS_CUTOFF) + OLD_REQUESTS_WINDOW_MS) return;
   if (!await env.DB.prepare("SELECT 1 AS done FROM settings WHERE key = ?").bind(OLD_REQUESTS_MARKER).first()) {
     const now = Date.now(), run = crypto.randomUUID();
     const before = new Date(Math.min(Date.parse(OLD_REQUESTS_CUTOFF), now - RECENT_REQUESTS_KEPT_MS)).toISOString();
