@@ -160,12 +160,12 @@ test('switching services off never leaves "Unavailable" text, an empty stop or a
   assert.match(noTunnel, /<a href="#stop-1" hidden>/);
   assert.doesNotMatch(visible(visible(noTunnel.match(/<section class="journey"[\s\S]*?<\/section>/)[0])), /Unavailable|Drive-through washes/);
   assert.doesNotMatch(noTunnel.match(/<meta name="description" content="[^"]*">/)[0], /Unavailable/, 'search description');
-  assert.match(noTunnel, /<meta name="description" content="Car wash and auto detailing at 731 Addison Rd, Addison, IL\. See current services and prices, and request a time\.">/);
+  assert.match(noTunnel, /<meta name="description" content="Car wash and auto detailing at 731 S Addison Rd, Addison, IL\. See current services and prices, and request a time\.">/);
   const noInside = off('Silver', 'Gold', 'Diamond');
   assert.match(noInside, /id="stop-2" data-chapter="2"[^>]* hidden>/);
   assert.match(noInside, /<a href="#stop-2" hidden>/);
   assert.doesNotMatch(noInside.match(/<meta name="description" content="[^"]*">/)[0], /Unavailable/);
-  assert.match(home(), /<meta name="description" content="Car wash and auto detailing at 731 Addison Rd, Addison, IL\. Express tunnel from \$9\.99, Inside &amp; Out from \$\d+\.\d\d, hand wash and Full Detail\. See prices and request a time\.">/);
+  assert.match(home(), /<meta name="description" content="Car wash and auto detailing at 731 S Addison Rd, Addison, IL\. Express tunnel from \$9\.99, Inside &amp; Out from \$\d+\.\d\d, hand wash and Full Detail\. Request a time\.">/);
   assert.match(off('BUBBLE10'), /id="first-visit-offer" hidden/);
   assert.match(off('One-Step Paint Correction', 'Two-Step Paint Correction', 'Ceramic Coatings'), /<li hidden><span>Paint correction &amp; ceramic/);
   assert.match(off('Full Detail'), /<details hidden><summary>What’s the difference between Inside &amp; Out and a Full Detail\?/);

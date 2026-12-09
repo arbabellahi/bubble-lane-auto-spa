@@ -11,7 +11,7 @@ const icon = {
   instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.4A4 4 0 1 1 12.6 8 4 4 0 0 1 16 11.4Z"/><path d="M17.5 6.5h0"/></svg>',
   tiktok: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M16.6 2h-3.3v13.2a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9a6.3 6.3 0 1 0 5.3 6.2V8.6a7.8 7.8 0 0 0 4.4 1.4V6.6a4.5 4.5 0 0 1-4.4-4.6Z"/></svg>',
 };
-export const DIRECTIONS = "https://www.google.com/maps/dir/?api=1&amp;destination=731+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI";
+export const DIRECTIONS = "https://www.google.com/maps/dir/?api=1&amp;destination=731+S+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI";
 export const INSTAGRAM = "https://www.instagram.com/bubblelaneautospa/";
 export const TIKTOK = "https://www.tiktok.com/@bubble.lane.autospa";
 
@@ -49,13 +49,13 @@ export const visitSection = `<section class="section section-ice visit" id="visi
     </div>
     <div class="visit-grid">
       <figure class="spot-photo" data-reveal>
-        <img src="/assets/work/shop-tunnel-entrance-640.webp" srcset="/assets/work/shop-tunnel-entrance-640.webp 640w, /assets/work/shop-tunnel-entrance-1200.webp 1200w" sizes="(min-width: 900px) 52vw, 92vw" width="1200" height="1600" alt="The Bubble Lane Auto Spa sign above the wash tunnel entrance at 731 Addison Road, with a yellow Express Wash price sign on the left." loading="lazy" decoding="async">
+        <img src="/assets/work/shop-tunnel-entrance-640.webp" srcset="/assets/work/shop-tunnel-entrance-640.webp 640w, /assets/work/shop-tunnel-entrance-1200.webp 1200w" sizes="(min-width: 900px) 52vw, 92vw" width="1200" height="1600" alt="The Bubble Lane Auto Spa sign above the wash tunnel entrance at 731 S Addison Road, with a yellow Express Wash price sign on the left." loading="lazy" decoding="async">
         <span class="spot" style="--x:60%;--y:27%;--n:0" aria-hidden="true">1</span>
         <span class="spot" style="--x:13%;--y:36%;--n:1" aria-hidden="true">2</span>
         <span class="spot" style="--x:64%;--y:60%;--n:2" aria-hidden="true">3</span>
       </figure>
       <div class="visit-card" data-reveal style="--i:1">
-        <address class="address"><strong>731 Addison Road</strong>Addison, IL 60101</address>
+        <address class="address"><strong>731 S Addison Road</strong>Addison, IL 60101</address>
         <div class="btn-row"><a class="btn" href="${DIRECTIONS}" target="_blank" rel="noopener" data-measure="directions">${icon.pin}Get directions</a><a class="btn btn-ghost" href="tel:+12243236938">${icon.phone}Call</a></div>
         <ol class="spot-legend">
           <li><span><strong>The Bubble Lane sign</strong>Blue building on Addison Road, formerly DLC Auto Spa.</span></li>
@@ -86,7 +86,7 @@ export const siteFooter = `<footer class="site-footer">
         <li><a href="/dealers/">Dealer &amp; fleet care</a></li>
       </ul></div>
       <div><h2>Visit</h2><ul>
-        <li><a href="${DIRECTIONS}" target="_blank" rel="noopener" data-measure="directions">731 Addison Road, Addison, IL 60101</a></li>
+        <li><a href="${DIRECTIONS}" target="_blank" rel="noopener" data-measure="directions">731 S Addison Road, Addison, IL 60101</a></li>
         <li><a href="tel:+12243236938">(224) 323-6938</a></li>
         <li><a href="mailto:info@bubblelaneautospa.com">info@bubblelaneautospa.com</a></li>
       </ul><p class="footer-hours">[[hours]]</p></div>
