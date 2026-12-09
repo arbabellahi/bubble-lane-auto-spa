@@ -2,15 +2,19 @@
   'use strict';
   // Lets the stylesheet stage scroll reveals only when scripts are running.
   document.documentElement.classList.add('js');
+  // If the page script never starts (failed download), show everything instead of leaving reveal blocks hidden.
+  document.addEventListener('DOMContentLoaded', function () { if (!window.blStarted) document.documentElement.classList.remove('js'); });
   // The home page's wash journey picks its layout before first paint, so the page does not jump.
   // 'wide': copy beside the car. 'tall': copy under it. '' (reduced motion, very short or old
   // browsers): a simple column of chapters. bl-journey.js keeps the attribute current on resize.
   function journeyMode() {
     var w = window.innerWidth, h = window.innerHeight;
     if (!w || !h || !('IntersectionObserver' in window) || !window.requestAnimationFrame) return '';
+    // The pinned stage is sized in svh units.
+    if (!(window.CSS && window.CSS.supports && window.CSS.supports('height', '1svh'))) return '';
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return '';
     var mode = w >= 900 && w / h > 1.05 ? 'wide' : 'tall';
-    return w >= 300 && h >= (mode === 'wide' ? 540 : 500) ? mode : '';
+    return w >= 300 && h >= (mode === 'wide' ? 540 : 530) ? mode : '';
   }
   window.blJourneyMode = journeyMode;
   var mode = journeyMode();

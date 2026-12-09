@@ -28,6 +28,7 @@
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { openStatusAt: openStatusAt, splitCaption: splitCaption, clock: clock };
   if (typeof document === 'undefined') return;
+  window.blStarted = true; // canonical-domain.js shows all content if this never runs
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var catalog = null;

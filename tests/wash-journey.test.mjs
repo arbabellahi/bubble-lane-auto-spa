@@ -55,19 +55,22 @@ test('the layout is chosen from the window shape, the same way before first pain
   assert.deepEqual({ ...layoutFor(1024, 1366) }, { mode: 'tall', live: true }, 'a portrait tablet puts the copy under the car');
   assert.deepEqual({ ...layoutFor(844, 390) }, { mode: 'tall', live: false }, 'a phone on its side gets the simple column');
   assert.deepEqual({ ...layoutFor(1280, 500) }, { mode: 'wide', live: false });
+  assert.deepEqual({ ...layoutFor(375, 553) }, { mode: 'tall', live: true }, 'a small iPhone with its toolbar showing keeps the pinned stage');
+  assert.deepEqual({ ...layoutFor(360, 520) }, { mode: 'tall', live: false }, 'too short to hold the car and the copy');
   // The head script makes the same choice before the page paints.
-  const early = (w, h, reduce = false) => {
-    const attrs = {}, window = { innerWidth: w, innerHeight: h, IntersectionObserver() {}, requestAnimationFrame() {}, matchMedia: () => ({ matches: reduce }), location: { pathname: '/', hostname: 'bubblelaneautospa.com', href: 'https://bubblelaneautospa.com/' } };
+  const early = (w, h, reduce = false, svh = true) => {
+    const attrs = {}, window = { innerWidth: w, innerHeight: h, IntersectionObserver() {}, requestAnimationFrame() {}, CSS: { supports: (prop, value) => svh || !/svh/.test(value) }, matchMedia: () => ({ matches: reduce }), location: { pathname: '/', hostname: 'bubblelaneautospa.com', href: 'https://bubblelaneautospa.com/' } };
     window.top = window.self = window;
     const document = { documentElement: { classList: { add() {} }, setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: k => { delete attrs[k]; } }, addEventListener() {} };
     vm.runInNewContext(readFileSync(site + 'assets/canonical-domain.js', 'utf8'), { window, document, URL });
     return attrs['data-stage'] || '';
   };
-  for (const [w, h] of [[1440, 900], [1280, 720], [1024, 1366], [820, 1180], [390, 760], [375, 553], [320, 480], [844, 390], [1280, 500], [900, 857], [899, 600]]) {
+  for (const [w, h] of [[1440, 900], [1280, 720], [1024, 1366], [820, 1180], [390, 760], [375, 553], [360, 529], [360, 530], [320, 480], [844, 390], [1280, 500], [900, 857], [899, 600]]) {
     const { mode, live } = layoutFor(w, h);
     assert.equal(early(w, h), live ? mode : '', w + 'x' + h);
   }
   assert.equal(early(1440, 900, true), '', 'reduced motion keeps the simple column');
+  assert.equal(early(1440, 900, false, false), '', 'a browser without svh units keeps the simple column');
 });
 
 test('the homepage journey has six stops, one headline and stills for every stop', () => {
@@ -122,6 +125,39 @@ test('each stop shows current prices and one primary action for its kind of cust
   changed.services['Basic Express'].price = 1299; changed.services['Silver Monthly'].price = 9499;
   assert.match(stop(home(changed), 1), /<p class="price-tag"><small>from<\/small>\$12\.99<\/p>/);
   assert.match(stop(home(changed), 5), /<b><small>from<\/small> \$94\.99<\/b>/);
+  // With the cheapest pass of a group switched off, the stop shows the next one, never "Unavailable".
+  const noBasic = structuredClone(defaults); noBasic.services['Basic Monthly'].enabled = false; noBasic.services['Silver Monthly'].enabled = false;
+  assert.match(stop(home(noBasic), 5), /Exterior passes<small>[^<]*<\/small><\/span><b><small>from<\/small> \$34\.99<\/b>/);
+  assert.match(stop(home(noBasic), 5), /Inside &amp; Out passes<small>[^<]*<\/small><\/span><b><small>from<\/small> \$129\.99<\/b>/);
+  assert.doesNotMatch(journey(home(noBasic)), /Unavailable/);
+});
+
+test('switching services off never leaves "Unavailable" text, an empty stop or a dead link on the home page', () => {
+  const off = (...names) => { const c = structuredClone(defaults); for (const n of names) (c.services[n] || c.offers[n]).enabled = false; return home(c); };
+  const visible = html => html.replace(/<(\w+)\b[^>]*\shidden(?=[\s>])[^>]*>[\s\S]*?<\/\1>/g, '');
+  const cases = { 'Basic Monthly': ['Basic Monthly'], 'Ultimate Monthly': ['Ultimate Monthly'], 'Silver Monthly': ['Silver Monthly'], 'Mini Headlight Polish': ['Mini Headlight Polish'], 'Regular Headlight Restoration': ['Regular Headlight Restoration'], 'Hand Wash': ['Hand Wash'], 'both hand washes': ['Hand Wash', 'Premium Hand Wash'], 'Full Detail': ['Full Detail'], 'Gold': ['Gold'], 'BUBBLE10': ['BUBBLE10'] };
+  for (const [label, names] of Object.entries(cases)) {
+    const html = off(...names);
+    const journey = visible(visible(html.match(/<section class="journey"[\s\S]*?<\/section>/)[0]));
+    assert.doesNotMatch(journey, /Unavailable/, label + ': journey');
+    const board = visible(visible(html.slice(html.indexOf('id="prices"'), html.indexOf('id="work"'))));
+    assert.doesNotMatch(board, />[^<]*Unavailable/, label + ': price board, passes and specialty');
+  }
+  // Detailing stop: gone with all three services, and its links follow what is left.
+  const none = off('Full Detail', 'Hand Wash', 'Premium Hand Wash');
+  assert.match(none, /id="stop-3" data-chapter="3"[^>]* hidden>/);
+  assert.match(none, /<a href="#stop-3" hidden>/);
+  assert.match(off('Hand Wash', 'Premium Hand Wash'), /<a class="link-arrow" href="#hand-wash" hidden>Hand wash options<\/a>/);
+  assert.match(off('BUBBLE10'), /id="first-visit-offer" hidden/);
+  assert.match(off('One-Step Paint Correction', 'Two-Step Paint Correction', 'Ceramic Coatings'), /<li hidden><span>Paint correction &amp; ceramic/);
+  assert.match(off('Full Detail'), /<details hidden><summary>What’s the difference between Inside &amp; Out and a Full Detail\?/);
+});
+
+test('real photos are labelled with the service they show', () => {
+  const html = home();
+  assert.match(html, /mercedes-amg-gt-interior-900\.webp"[^>]*alt="[^"]*after a Diamond clean[^"]*"[^>]*><figcaption>Customer car · after a Diamond clean<\/figcaption>/);
+  const detail = html.slice(html.indexOf('id="detail"'), html.indexOf('</article>', html.indexOf('id="detail"')));
+  assert.doesNotMatch(detail, /<img /, 'no photo stands in for a Full Detail result until the owner supplies one');
 });
 
 test('the package selector marks an add-on that the chosen package already includes', () => {

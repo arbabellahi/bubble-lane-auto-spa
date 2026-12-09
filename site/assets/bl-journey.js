@@ -24,7 +24,7 @@
   // A window too short to hold both gets the simple column of chapters instead of the pinned stage.
   function layoutFor(width, height) {
     var mode = width >= 900 && width / height > 1.05 ? 'wide' : 'tall';
-    return { mode: mode, live: width >= 300 && height >= (mode === 'wide' ? 540 : 500) };
+    return { mode: mode, live: width >= 300 && height >= (mode === 'wide' ? 540 : 530) };
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { positionFor: positionFor, scrollFor: scrollFor, pinDirection: pinDirection, layoutFor: layoutFor };
   if (typeof document === 'undefined') return;
@@ -45,7 +45,9 @@
   var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   var stops = chapters.length;
   var root = document.documentElement;
-  if (stops < 2 || reduce.matches || !('IntersectionObserver' in window) || !window.requestAnimationFrame) { root.removeAttribute('data-stage'); return; }
+  // The pinned stage is sized in svh; browsers without that unit get the simple column.
+  var svh = !!(window.CSS && window.CSS.supports && window.CSS.supports('height', '1svh'));
+  if (stops < 2 || reduce.matches || !svh || !('IntersectionObserver' in window) || !window.requestAnimationFrame) { root.removeAttribute('data-stage'); return; }
   window.blJourneyStarted = true;
 
   journey.style.setProperty('--stops', String(stops));
@@ -94,8 +96,13 @@
   function go(i, smoothScroll) { window.scrollTo({ top: Math.round(top + scrollFor(i, span, stops)) + 1, behavior: smoothScroll ? 'smooth' : 'instant' }); }
   function sync() { if (!wash) return; if (live && visible && !document.hidden) wash.start(); else wash.stop(); }
   // Runs at start and whenever the window changes shape (rotation, resize, split view).
+  var decidedW = 0, decidedH = 0;
   function arrange() {
-    var next = layoutFor(window.innerWidth, window.innerHeight);
+    var w = window.innerWidth, h = window.innerHeight, next = layoutFor(w, h);
+    // A phone toolbar sliding in or out changes only the height. The stage is sized in svh, which does not
+    // move with the toolbar, so the presentation must not flip either.
+    if (mode && w === decidedW && Math.abs(h - decidedH) < 130) next = { mode: mode, live: live };
+    else { decidedW = w; decidedH = h; }
     pins.forEach(function (p) { p.labelWidth = 0; });
     if (next.mode !== mode) { mode = next.mode; if (wash && wash.setLayout) wash.setLayout(mode); if (!ready && active >= 0) showStill(active); }
     if (next.live !== live) {
@@ -151,13 +158,17 @@
       wash.setAmbient(!paused);
       wash.on('hotspots', placePins);
       sync();
-      return wash.ready.then(function () { ready = true; journey.classList.add('is-3d'); });
-    }).catch(function () { wash = null; /* The stills stay in place. */ });
+      // If the browser drops the graphics context (long time in the background, low memory), carry on
+      // with the stills until it comes back.
+      canvas.addEventListener('webglcontextlost', function () { ready = false; journey.classList.remove('is-3d'); pins.forEach(function (p) { p.classList.remove('is-on'); }); if (active >= 0) showStill(active); });
+      canvas.addEventListener('webglcontextrestored', function () { if (!wash) return; ready = true; journey.classList.add('is-3d'); });
+      return wash.ready.then(function () { ready = true; journey.classList.add('is-3d'); if (motionButton) motionButton.hidden = false; });
+    }).catch(function () { if (wash) wash.stop(); wash = null; /* The stills stay in place. */ });
   }
   new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; sync(); }).observe(journey);
   document.addEventListener('visibilitychange', sync);
+  // The pause control appears once there is motion to pause (when the 3D scene is ready).
   if (motionButton) {
-    motionButton.hidden = false;
     motionButton.addEventListener('click', function () {
       paused = !paused;
       motionButton.setAttribute('aria-pressed', String(paused));

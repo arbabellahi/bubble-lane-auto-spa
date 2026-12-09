@@ -53,7 +53,7 @@
       <div class="pin" data-pin="dash" data-chapter="2" data-prefer="left"[[hide:Silver]]><i></i><span><small>Silver</small>Dash + glass</span></div>
       <div class="pin" data-pin="mats" data-chapter="2" data-below data-prefer="left"[[hide:Gold]]><i></i><span><small>Gold adds</small>Mats washed</span></div>
       <div class="pin" data-pin="door" data-chapter="2" data-prefer="right"[[hide:Diamond]]><i></i><span><small>Diamond adds</small>Seats wiped</span></div>
-      <div class="pin" data-pin="paint" data-chapter="3"[[hide:handWash]]><i></i><span><small>Hand Wash</small>Washed by hand</span></div>
+      <div class="pin" data-pin="paint" data-chapter="3"[[hide:Hand Wash]]><i></i><span><small>Hand Wash</small>Washed by hand</span></div>
       <div class="pin" data-pin="headlights" data-chapter="4" data-below[[hide:headlights]]><i></i><span><small>Hazy to clear</small>Headlights</span></div>
       <div class="pin" data-pin="engine" data-chapter="4" data-prefer="left"[[hide:Engine Wash]]><i></i><span><small>Wash add-on</small>Engine bay</span></div>
       <div class="pin" data-pin="glass" data-chapter="4" data-prefer="right"[[hide:Window Tint]]><i></i><span><small>Film options</small>Window tint</span></div>
@@ -62,7 +62,7 @@
       <a href="#stop-0"><span>Start</span></a>
       <a href="#stop-1"><span>Express</span></a>
       <a href="#stop-2"><span>Inside &amp; Out</span></a>
-      <a href="#stop-3"><span>Detailing</span></a>
+      <a href="#stop-3"[[hide:detail]]><span>Detailing</span></a>
       <a href="#stop-4"><span>Specialty</span></a>
       <a href="#stop-5"[[hide:monthly]]><span>Passes</span></a>
     </nav>
@@ -113,7 +113,7 @@
         <div class="btn-row"><a class="btn" href="#inside">Compare packages</a></div>
       </div>
     </article>
-    <article class="chapter" id="stop-3" data-chapter="3" data-side="right" aria-labelledby="stop-3-title">
+    <article class="chapter" id="stop-3" data-chapter="3" data-side="right" aria-labelledby="stop-3-title"[[hide:detail]]>
       <img class="chapter-still" src="/assets/wash/still-3.webp?v=2026-12-b" width="1200" height="800" alt="" loading="lazy" decoding="async">
       <div class="chapter-body">
         <p class="chapter-no"><b>03</b> By appointment · heated bays</p>
@@ -121,9 +121,9 @@
         <p class="price-tag"[[hide:Full Detail]]><small>Full Detail from</small>[[price:Full Detail]]</p>
         <ul class="chapter-points">
           <li[[hide:Full Detail]]><span>Full Detail<small>About 3–4 hours · scope and price agreed first</small></span><b>[[price:Full Detail]]</b></li>
-          <li[[hide:handWash]]><span>Hand Wash<small>Washed and dried by hand · starting price</small></span><b>[[price:Hand Wash]]</b></li>
+          <li[[hide:Hand Wash]]><span>Hand Wash<small>Washed and dried by hand · starting price</small></span><b>[[price:Hand Wash]]</b></li>
         </ul>
-        <div class="btn-row"><a class="btn" href="/?service=Full%20Detail#request" data-request="Full Detail">Request a time</a><a class="link-arrow" href="#hand-wash">Hand wash options</a></div>
+        <div class="btn-row"><a class="btn" href="/?service=Full%20Detail#request" data-request="Full Detail">Request a time</a><a class="link-arrow" href="#hand-wash"[[hide:handWash]]>Hand wash options</a></div>
       </div>
     </article>
     <article class="chapter" id="stop-4" data-chapter="4" data-side="left" aria-labelledby="stop-4-title">
@@ -135,7 +135,7 @@
           <li[[hide:headlights]]><span>Headlight polish or restoration<small>Both lenses · starting price</small></span><b>[[minimum:headlights]]</b></li>
           <li[[hide:Engine Wash]]><span>Engine-bay cleaning<small>Added to a wash · starting price</small></span><b>[[price:Engine Wash]]</b></li>
           <li[[hide:Window Tint]]><span>Window tint<small>Standard film · starting price</small></span><b>[[price:Window Tint]]</b></li>
-          <li><span>Paint correction &amp; ceramic<small>Inspected and quoted before work</small></span><b>Quote</b></li>
+          <li[[hide:paintCare]]><span>Paint correction &amp; ceramic<small>Inspected and quoted before work</small></span><b>Quote</b></li>
         </ul>
         <div class="btn-row"><a class="btn" href="#specialty">View services</a><a class="link-arrow" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet">Request a quote</a></div>
       </div>
@@ -146,8 +146,8 @@
         <p class="chapter-no"><b>05</b> One vehicle · renews monthly</p>
         <h2 id="stop-5-title">Wash more. <em>Pay monthly.</em></h2>
         <ul class="chapter-points">
-          <li[[hide:monthlyExterior]]><span>Exterior passes<small>Unlimited tunnel washes, up to one a day · Basic or Ultimate</small></span><b><small>from</small> [[price:Basic Monthly]]</b></li>
-          <li[[hide:monthlyInside]]><span>Inside &amp; Out passes<small>Four visits a month, no rollover · Silver, Gold or Diamond</small></span><b><small>from</small> [[price:Silver Monthly]]</b></li>
+          <li[[hide:monthlyExterior]]><span>Exterior passes<small>Unlimited tunnel washes, up to one a day · Basic or Ultimate</small></span><b><small>from</small> [[minimum:monthlyExterior]]</b></li>
+          <li[[hide:monthlyInside]]><span>Inside &amp; Out passes<small>Four visits a month, no rollover · Silver, Gold or Diamond</small></span><b><small>from</small> [[minimum:monthlyInside]]</b></li>
         </ul>
         <div class="btn-row"><a class="btn" href="/memberships/">Compare passes</a></div>
       </div>
@@ -194,6 +194,7 @@
           </section>
           </div>
         </div>
+        <figure class="board-photo board-photo-wide"[[hide:Diamond]]><img src="/assets/mercedes-amg-gt-interior-900.webp" width="900" height="1200" alt="Dashboard, console and leather seats of a customer’s Mercedes-AMG GT after a Diamond clean at Bubble Lane." loading="lazy" decoding="async"><figcaption>Customer car · after a Diamond clean</figcaption></figure>
         <ul class="addons" aria-label="Add-ons">
           <li><span>Carpet-mat shampoo</span><span>[[extra:carpet]]</span></li>
           <li data-included-with="Gold Diamond"><span>Rubber-mat wash <small>· included with Gold and Diamond</small></span><span data-addon-price>[[extra:rubber]]</span></li>
@@ -215,7 +216,6 @@
 
       <article class="board-card" id="detail"[[hide:Full Detail]] data-reveal style="--i:1">
         <header><h3>Full Detail</h3><span class="board-tag">By appointment · about 3–4 hours</span><p>Interior, exterior or both in our heated bays.</p></header>
-        <figure class="board-photo"><img src="/assets/mercedes-amg-gt-interior-900.webp" width="900" height="1200" alt="Mercedes-AMG GT cabin after detailing at Bubble Lane." loading="lazy" decoding="async"><figcaption>Customer car · after detailing</figcaption></figure>
         <p class="big-price"><strong>[[price:Full Detail]]</strong><span>starting price · final price agreed before work</span></p>
         <ul class="checks"><li>We inspect your car with you at drop-off</li><li>Written scope and price before we start</li><li>Matched to your car’s condition</li></ul>
         <div class="btn-row"><a class="btn" href="/?service=Full%20Detail#request" data-request="Full Detail">Request a detail</a><a class="link-arrow" href="/auto-detailing/">Detailing details</a></div>
@@ -225,9 +225,9 @@
         <!--hand-wash-spread-->
       </div>
 
-      <article class="board-card two-thirds" id="first-visit-offer" data-reveal>
+      <article class="board-card two-thirds" id="first-visit-offer"[[hide:BUBBLE10]] data-reveal>
         <header><h3>First visit?</h3><p>New customers save on their first eligible wash or detail.</p></header>
-        <div class="offer"[[hide:BUBBLE10]]><span class="code">BUBBLE10</span><p class="offer-figure">[[percent:BUBBLE10]]% off</p><p>Gold for a sedan: <strong id="offer-price">[[first:Gold]]</strong> instead of [[price:Gold]]. Works on Basic or Ultimate Express, Silver, Gold, Diamond and Full Detail.</p><p class="fine">One use per vehicle. Mention it before service. Excludes add-ons, hand washes, monthly passes and dealer work.</p></div>
+        <div class="offer"[[hide:BUBBLE10]]><span class="code">BUBBLE10</span><p class="offer-figure">[[percent:BUBBLE10]]% off</p><p><span[[hide:Gold]]>Gold for a sedan: <strong id="offer-price">[[first:Gold]]</strong> instead of [[price:Gold]]. </span>Works on Basic or Ultimate Express, Silver, Gold, Diamond and Full Detail.</p><p class="fine">One use per vehicle. Mention it before service. Excludes add-ons, hand washes, monthly passes and dealer work.</p></div>
       </article>
       <article class="board-card third" data-reveal style="--i:1">
         <header><h3>Not sure?</h3><p>Tell us about your car and we’ll point you to the right clean.</p></header>
@@ -241,9 +241,9 @@
   <div class="wrap">
     <div class="section-head-split section-head" data-reveal><div><p class="eyebrow">Monthly passes</p><h2 id="monthly-heading">Wash more. <em>Pay once a month.</em></h2><p>Request a pass online, then activate and pay at the spa. One vehicle per pass. Renews monthly until you cancel.</p></div><a class="btn btn-light" href="/memberships/">Compare all passes</a></div>
     <div class="offer-band">
-      <div class="offer"[[hide:monthlyExterior]] data-reveal><p class="eyebrow">Exterior · unlimited</p><h3>Basic or Ultimate Monthly</h3><p class="offer-figure">[[price:Basic Monthly]] <small>or [[price:Ultimate Monthly]] / month</small></p><p>Unlimited exterior washes, up to one a day during opening hours.</p></div>
-      <div class="offer"[[hide:monthlyInside]] data-reveal style="--i:1"><p class="eyebrow">Inside &amp; Out · 4 visits</p><h3>Silver, Gold or Diamond Monthly</h3><p class="offer-figure">from [[price:Silver Monthly]] <small>/ month, sedan</small></p><p>Four Inside &amp; Out visits each billing month, up to one a day. No rollover.</p></div>
-      <div class="offer"[[hide:BUBBLE20]] data-reveal style="--i:2"><span class="code">BUBBLE20</span><p class="offer-figure">[[percent:BUBBLE20]]% off month one</p><p>New members save on the first month. Basic Monthly starts at [[first:Basic Monthly]], then [[price:Basic Monthly]]/month.</p></div>
+      <div class="offer"[[hide:monthlyExterior]] data-reveal><p class="eyebrow">Exterior · unlimited</p><h3>Basic or Ultimate Monthly</h3><p class="offer-figure"><span[[hide:Basic Monthly]]>[[price:Basic Monthly]] </span><small><span[[hide:Basic Monthly]]><span[[hide:Ultimate Monthly]]>or </span></span><span[[hide:Ultimate Monthly]]>[[price:Ultimate Monthly]] </span>/ month</small></p><p>Unlimited exterior washes, up to one a day during opening hours.</p></div>
+      <div class="offer"[[hide:monthlyInside]] data-reveal style="--i:1"><p class="eyebrow">Inside &amp; Out · 4 visits</p><h3>Silver, Gold or Diamond Monthly</h3><p class="offer-figure">from [[minimum:monthlyInside]] <small>/ month, sedan</small></p><p>Four Inside &amp; Out visits each billing month, up to one a day. No rollover.</p></div>
+      <div class="offer"[[hide:BUBBLE20]] data-reveal style="--i:2"><span class="code">BUBBLE20</span><p class="offer-figure">[[percent:BUBBLE20]]% off month one</p><p>New members save on the first month.<span[[hide:Basic Monthly]]> Basic Monthly starts at [[first:Basic Monthly]], then [[price:Basic Monthly]]/month.</span></p></div>
     </div>
     <!--gold-gift-banner-->
   </div>
@@ -257,7 +257,7 @@
       <a href="/engine-wash/"[[hide:Engine Wash]]>Engine-bay cleaning<span>wash add-on from [[price:Engine Wash]]</span></a>
       <a href="/dealers/">Dealer &amp; fleet care<span>per-vehicle and volume pricing</span></a>
     </div>
-    <div class="card mt proof-card"[[hide:headlights]] data-reveal><div><p class="board-tag">Real result</p><h3>Headlights: hazy to clear</h3><p class="muted">Polish from [[price:Mini Headlight Polish]] or full restoration from [[price:Regular Headlight Restoration]], for both lenses.</p><p><a class="link-arrow" href="/headlight-restoration/">Headlight restoration</a></p></div><div class="before-after">
+    <div class="card mt proof-card"[[hide:headlights]] data-reveal><div><p class="board-tag">Real result</p><h3>Headlights: hazy to clear</h3><p class="muted"><span[[hide:Mini Headlight Polish]]>Polish [[price:Mini Headlight Polish]]. </span><span[[hide:Regular Headlight Restoration]]>Full restoration [[price:Regular Headlight Restoration]]. </span>Each price covers both lenses.</p><p><a class="link-arrow" href="/headlight-restoration/">Headlight restoration</a></p></div><div class="before-after">
         <figure><img src="/assets/headlight-before.webp" width="1152" height="864" alt="A cloudy headlight lens before restoration." loading="lazy" decoding="async"><figcaption>Before</figcaption></figure>
         <figure><img src="/assets/headlight-after.webp" width="1152" height="864" alt="The same headlight lens after restoration, with the reflector visible." loading="lazy" decoding="async"><figcaption>After</figcaption></figure>
       </div></div>
@@ -291,7 +291,7 @@
     <p class="review-note">Our Addison location formerly operated as DLC Auto Spa. Visited us? <a href="https://search.google.com/local/writereview?placeid=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener">Share an honest Google review.</a></p>
   </div>
 </section>
-<section class="section section-ice" aria-labelledby="faq-heading"><div class="wrap"><div class="section-head"><p class="eyebrow">Questions</p><h2 id="faq-heading">Good to know.</h2></div><div class="faq"><details><summary>Do I need an appointment?</summary><div><p>Not for an express tunnel wash: drive in any time we’re open. For Inside &amp; Out, hand washes, Full Detail and specialty work, send a request or call (224) 323-6938. A request becomes an appointment once our team confirms it.</p></div></details><details><summary>What’s the difference between Inside &amp; Out and a Full Detail?</summary><div><p>Silver, Gold and Diamond are maintenance cleans done while you wait. A Full Detail is planned around your car’s condition in our heated bays, takes about 3–4 hours, and starts at [[price:Full Detail]] with the scope and price agreed first.</p></div></details><details><summary>Do larger vehicles cost more?</summary><div><p>For single-visit Silver, Gold and Diamond only: SUVs and crossovers add [[extra:suv]], and 3-row vehicles, pickups and vans add [[extra:large]]. Express prices are the same for every vehicle.</p></div></details><details><summary>Where are you?</summary><div><p>731 Addison Road in Addison, at the former DLC Auto Spa location. We’re minutes from Lombard, Villa Park, Elmhurst, Bensenville and Bloomingdale.</p></div></details></div></div></section>
+<section class="section section-ice" aria-labelledby="faq-heading"><div class="wrap"><div class="section-head"><p class="eyebrow">Questions</p><h2 id="faq-heading">Good to know.</h2></div><div class="faq"><details><summary>Do I need an appointment?</summary><div><p>Not for an express tunnel wash: drive in any time we’re open. For Inside &amp; Out, hand washes, Full Detail and specialty work, send a request or call (224) 323-6938. A request becomes an appointment once our team confirms it.</p></div></details><details[[hide:Full Detail]]><summary>What’s the difference between Inside &amp; Out and a Full Detail?</summary><div><p>Silver, Gold and Diamond are maintenance cleans done while you wait. A Full Detail is planned around your car’s condition in our heated bays, takes about 3–4 hours, and starts at [[price:Full Detail]] with the scope and price agreed first.</p></div></details><details><summary>Do larger vehicles cost more?</summary><div><p>For single-visit Silver, Gold and Diamond only: SUVs and crossovers add [[extra:suv]], and 3-row vehicles, pickups and vans add [[extra:large]]. Express prices are the same for every vehicle.</p></div></details><details><summary>Where are you?</summary><div><p>731 Addison Road in Addison, at the former DLC Auto Spa location. We’re minutes from Lombard, Villa Park, Elmhurst, Bensenville and Bloomingdale.</p></div></details></div></div></section>
 <!--visit-->
 </main>
 <!--site-footer-->

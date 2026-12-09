@@ -123,7 +123,8 @@ const BUBBLE_FRAG = `
 
 // Suds. The same noise field is evaluated in the paint shader (a thin white film that follows
 // every panel) and here in JS (to seat small bubbles on that film), so the two line up.
-function hash3(x, y, z) { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v); }
+// An integer hash: bit-for-bit the same here and in the shader (a sin-based hash rounds differently per GPU).
+function hash3(x, y, z) { let n = Math.imul(x | 0, 0x8da6b343) ^ Math.imul(y | 0, 0xd8163841) ^ Math.imul(z | 0, 0xcb1ab31f); n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 8) / 16777216; }
 function noise3(x, y, z) {
   const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
   const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf), h = (a, b, c) => hash3(xi + a, yi + b, zi + c);
@@ -133,7 +134,7 @@ const sudsField = (x, y, z) => noise3(x * 2.4, y * 2.4, z * 2.4) * 0.6 + noise3(
 const SUDS_EDGE = [1.04, 0.525]; // field threshold with no suds, and with full suds
 const SUDS_GLSL = `
   uniform float uSuds; uniform float uSudsSlide; uniform float uDirt; varying vec3 vSudsPos;
-  float sudsHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  float sudsHash(vec3 p) { ivec3 q = ivec3(p); uint n = (uint(q.x) * 0x8da6b343u) ^ (uint(q.y) * 0xd8163841u) ^ (uint(q.z) * 0xcb1ab31fu); n = (n ^ (n >> 15)) * 0x2c1b3c6du; n = (n ^ (n >> 12)) * 0x297a2d39u; return float((n ^ (n >> 15)) >> 8) / 16777216.0; }
   float sudsNoise(vec3 p) {
     vec3 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(sudsHash(i), sudsHash(i + vec3(1, 0, 0)), u.x), mix(sudsHash(i + vec3(0, 1, 0)), sudsHash(i + vec3(1, 1, 0)), u.x), u.y),
@@ -150,7 +151,7 @@ const SUDS_GLSL = `
     if (uSuds <= 0.001) return 0.0;
     p.y += uSudsSlide;
     float field = sudsNoise(p * 2.4) * 0.6 + sudsNoise(p * 7.0 + 3.1) * 0.28 + sudsNoise(p * 19.0) * 0.12 + clamp((p.y - 0.45) / 0.7, 0.0, 1.0) * 0.13;
-    float edge = mix(${SUDS_EDGE[0].toFixed(2)}, ${SUDS_EDGE[1].toFixed(2)}, uSuds);
+    float edge = mix(${SUDS_EDGE[0].toFixed(3)}, ${SUDS_EDGE[1].toFixed(3)}, uSuds);
     return smoothstep(edge, edge + 0.085, field) * 0.97;
   }`;
 
@@ -169,7 +170,7 @@ export function createWash(canvas, options = {}) {
   let dprCap = Q().dpr;
   const scene = new Scene();
   const camera = new PerspectiveCamera(31, 1, 0.1, 80);
-  const envTarget = studioEnvironment(renderer);
+  let envTarget = studioEnvironment(renderer);
   scene.environment = envTarget.texture;
   scene.environmentRotation = new Euler();
   const key = new DirectionalLight(0xffffff, 1.1); key.position.set(4, 7, 5); scene.add(key);
@@ -220,6 +221,7 @@ export function createWash(canvas, options = {}) {
     const box = new Box3().setFromObject(car), center = box.getCenter(new Vector3());
     car.position.set(-center.x, -box.min.y, -center.z);
     car.updateMatrixWorld(true);
+    const ground = new Box3().setFromObject(car, true).min.y; stage.position.y = ground;
     const paint = new Color(opt.paint), trim = new Color(opt.trim), seats = new Color(opt.seats);
     car.traverse(o => {
       if (/^Wheel(Front|Rear)[LR]$/.test(o.name)) parts.wheels.push(o);
@@ -260,7 +262,7 @@ export function createWash(canvas, options = {}) {
     parts.wheels.forEach(w => {
       const at = w.getWorldPosition(new Vector3()); turntable.worldToLocal(at);
       const patch = new Mesh(new PlaneGeometry(0.62, 1.0), new MeshBasicMaterial({ map: patchMap, transparent: true, depthWrite: false }));
-      patch.rotation.x = -Math.PI / 2; patch.position.set(at.x, 0.011, at.z); patch.renderOrder = 1; turntable.add(patch);
+      patch.rotation.x = -Math.PI / 2; patch.position.set(at.x, ground + 0.011, at.z); patch.renderOrder = 1; turntable.add(patch);
     });
     buildFoam(car);
     turntable.rotation.y = spun;
@@ -336,7 +338,7 @@ export function createWash(canvas, options = {}) {
     // k tints the whole material (dark trim and rims); haze is how much shine the dust takes off.
     const mix = (m, k, haze) => { const c = m.userData.clean; m.color.setRGB(lerp(c.color.r, grime.x, k), lerp(c.color.g, grime.y, k), lerp(c.color.b, grime.z, k)); m.roughness = lerp(c.roughness, 0.9, dirt * haze); m.metalness = lerp(c.metalness, 0.1, dirt * haze); if (c.clearcoat) m.clearcoat = lerp(c.clearcoat, 0.05, dirt * haze); m.envMapIntensity = lerp(c.env * (1 + 0.28 * wet), 0.55, dirt * haze); };
     const rinsed = t > 1.0 ? 1 - foamAmt : 0;
-    suds.uSuds.value = foamAmt; suds.uSudsSlide.value = rinsed * rinsed * 0.45; suds.uDirt.value = dirt; suds.uSudsMat.value.copy(turntable.matrixWorld).invert();
+    suds.uSuds.value = foamAmt; suds.uSudsSlide.value = rinsed * rinsed * 0.45; suds.uDirt.value = dirt; suds.uSudsMat.value.makeRotationY(-state.userYaw);
     parts.paint.forEach(m => { mix(m, 0, 0.62); m.clearcoatRoughness = lerp(0.05, 0.012, wet); });
     parts.trim.forEach(m => mix(m, dirt * 0.4, 0.9));
     parts.rims.forEach(m => mix(m, dirt * 0.6, 0.9));
@@ -369,7 +371,7 @@ export function createWash(canvas, options = {}) {
       const on = rinse > 0.01; drops.visible = on; drops.material.opacity = rinse * 0.5;
       if (on) {
         const items = drops.userData.items;
-        for (let i = 0; i < items.length; i++) { const d = items[i]; d.y -= d.v * dt; if (d.y < 0.05) d.y = 3.0 + (i % 7) * 0.05; tmpP.set(d.x, d.y, d.z); tmpQ.setFromAxisAngle(tmpV.set(0, 1, 0), d.r + turntable.rotation.y * -1); tmpS.set(1, 1, 1); drops.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS)); }
+        for (let i = 0; i < items.length; i++) { const d = items[i]; d.y -= d.v * (state.ambient ? dt : 0); if (d.y < 0.05) d.y = 3.0 + (i % 7) * 0.05; tmpP.set(d.x, d.y, d.z); tmpQ.setFromAxisAngle(tmpV.set(0, 1, 0), d.r + turntable.rotation.y * -1); tmpS.set(1, 1, 1); drops.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS)); }
         drops.instanceMatrix.needsUpdate = true;
       }
     }
@@ -377,7 +379,7 @@ export function createWash(canvas, options = {}) {
     const density = T.bubbles(t), items = bubbles.userData.items;
     bubbles.material.uniforms.uTime.value = state.time;
     for (let i = 0; i < items.length; i++) {
-      const b = items[i]; b.y += b.v * dt; if (b.y > 4.6) b.y = -0.2;
+      const b = items[i]; b.y += b.v * (state.ambient ? dt : 0); if (b.y > 4.6) b.y = -0.2;
       const show = clamp01((density - b.th) / 0.12) * clamp01(b.y / 0.5) * clamp01((4.6 - b.y) / 0.8);
       const a = b.a + Math.sin(state.time * 0.3 + b.ph) * b.sway * 0.3;
       tmpP.set(Math.sin(a) * b.r + Math.sin(state.time * 0.7 + b.ph) * 0.12, b.y, Math.cos(a) * b.r);
@@ -391,7 +393,7 @@ export function createWash(canvas, options = {}) {
   }
 
   function applyCamera(t) {
-    const aspect = state.width / state.height, centred = opt.layout === "center", wide = aspect > 1.05; state.wide = wide;
+    const aspect = state.width / state.height, centred = state.layout === "center", wide = state.layout === "wide" || (state.layout !== "tall" && !centred && aspect > 1.05); state.wide = wide;
     const vfov = camera.fov * Math.PI / 180;
     // Keep the car's visible span inside the part of the screen it is given.
     // Tall screens: the car is fitted into the band of the stage that the copy leaves free (state.frame).
@@ -472,7 +474,8 @@ export function createWash(canvas, options = {}) {
   canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up); canvas.addEventListener("pointerleave", () => { state.pointerX = 0; state.pointerY = 0; });
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); state.lost = true; });
-  canvas.addEventListener("webglcontextrestored", () => { state.lost = false; });
+  // A restored context has lost the baked studio reflections; bake them again so the paint is not dark.
+  canvas.addEventListener("webglcontextrestored", () => { state.lost = false; try { envTarget.dispose(); } catch { /* already gone with the old context */ } envTarget = studioEnvironment(renderer); scene.environment = envTarget.texture; });
 
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
