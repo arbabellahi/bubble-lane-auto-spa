@@ -300,6 +300,11 @@ Live checks after publishing (https://bubblelaneautospa.com):
   cutoff, so the cleanup keeps it. The cleanup itself runs on the owner's first dashboard load
   and could not be observed from here.
 
+Version 65 was published the same evening from the owner's Mac. The checkout there was
+unchanged at `298ce7d`, and the live site serves the same pages, files and settings as version 64
+(settings revision 2, tint $349 / $549, the version 64 dashboard and request-form files).
+Republishing does not affect the one-time request cleanup, which is keyed to its marker and cutoff.
+
 Rollback: Sites version 63 (commit `076f384`). A rollback restores the old wording but not
 deleted requests; tint stays $349 / $549 because it is now in the saved settings.
 
