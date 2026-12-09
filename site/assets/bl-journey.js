@@ -24,7 +24,7 @@
   // A window too short to hold both gets the simple column of chapters instead of the pinned stage.
   function layoutFor(width, height) {
     var mode = width >= 900 && width / height > 1.05 ? 'wide' : 'tall';
-    return { mode: mode, live: width >= 300 && height >= (mode === 'wide' ? 540 : 530) };
+    return { mode: mode, live: width >= 300 && height >= (mode === 'wide' ? 560 : 530) };
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { positionFor: positionFor, scrollFor: scrollFor, pinDirection: pinDirection, layoutFor: layoutFor };
   if (typeof document === 'undefined') return;
@@ -64,6 +64,8 @@
   }
   // On tall screens the car is fitted into the part of the stage above the active chapter's copy.
   var header = document.querySelector('.site-header'), stage = journey.querySelector('.journey-stage'), bandBottom = 0;
+  var copyLayer = journey.querySelector('.journey-chapters');
+  if (copyLayer) copyLayer.addEventListener('scroll', function () { if (copyLayer.scrollTop || copyLayer.scrollLeft) { copyLayer.scrollTop = 0; copyLayer.scrollLeft = 0; } });
   function frameCar(immediate) {
     if (!wash || !wash.setFrame || mode !== 'tall' || active < 0) return;
     var body = chapters[active].querySelector('.chapter-body'), box = stage.getBoundingClientRect();
@@ -96,13 +98,17 @@
   function go(i, smoothScroll) { window.scrollTo({ top: Math.round(top + scrollFor(i, span, stops)) + 1, behavior: smoothScroll ? 'smooth' : 'instant' }); }
   function sync() { if (!wash) return; if (live && visible && !document.hidden) wash.start(); else wash.stop(); }
   // Runs at start and whenever the window changes shape (rotation, resize, split view).
-  var decidedW = 0, decidedH = 0;
+  // A hidden probe reports the small-viewport height (100svh), the unit the stage is sized in.
+  var probe = document.createElement('div'), decidedW = 0, decidedS = -1;
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+  journey.appendChild(probe);
   function arrange() {
     var w = window.innerWidth, h = window.innerHeight, next = layoutFor(w, h);
-    // A phone toolbar sliding in or out changes only the height. The stage is sized in svh, which does not
-    // move with the toolbar, so the presentation must not flip either.
-    if (mode && w === decidedW && Math.abs(h - decidedH) < 130) next = { mode: mode, live: live };
-    else { decidedW = w; decidedH = h; }
+    // A phone toolbar sliding in or out changes the window height but not the small-viewport height the
+    // stage is sized in, so the presentation must not flip. A real resize changes both and is decided again.
+    var small = probe.offsetHeight;
+    if (mode && w === decidedW && small === decidedS) next = { mode: mode, live: live };
+    else { decidedW = w; decidedS = small; }
     pins.forEach(function (p) { p.labelWidth = 0; });
     if (next.mode !== mode) { mode = next.mode; if (wash && wash.setLayout) wash.setLayout(mode); if (!ready && active >= 0) showStill(active); }
     if (next.live !== live) {
@@ -158,12 +164,19 @@
       wash.setAmbient(!paused);
       wash.on('hotspots', placePins);
       sync();
-      // If the browser drops the graphics context (long time in the background, low memory), carry on
-      // with the stills until it comes back.
-      canvas.addEventListener('webglcontextlost', function () { ready = false; journey.classList.remove('is-3d'); pins.forEach(function (p) { p.classList.remove('is-on'); }); if (active >= 0) showStill(active); });
-      canvas.addEventListener('webglcontextrestored', function () { if (!wash) return; ready = true; journey.classList.add('is-3d'); });
-      return wash.ready.then(function () { ready = true; journey.classList.add('is-3d'); if (motionButton) motionButton.hidden = false; });
-    }).catch(function () { if (wash) wash.stop(); wash = null; /* The stills stay in place. */ });
+      // The 3D scene is shown only while the model is loaded and the graphics context is alive (a browser
+      // can drop the context after a long time in the background). Otherwise the stills carry on.
+      var loaded = false, lost = false;
+      var show = function () {
+        ready = loaded && !lost && !!wash;
+        journey.classList.toggle('is-3d', ready);
+        if (motionButton) motionButton.hidden = !ready;
+        if (!ready) { pins.forEach(function (p) { p.classList.remove('is-on'); }); if (active >= 0) showStill(active); }
+      };
+      canvas.addEventListener('webglcontextlost', function () { lost = true; show(); });
+      canvas.addEventListener('webglcontextrestored', function () { lost = false; show(); });
+      return wash.ready.then(function () { loaded = true; show(); }, function (error) { loaded = false; if (wash) wash.stop(); wash = null; show(); throw error; });
+    }).catch(function () { if (wash) wash.stop(); wash = null; ready = false; journey.classList.remove('is-3d'); if (motionButton) motionButton.hidden = true; /* The stills stay in place. */ });
   }
   new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; sync(); }).observe(journey);
   document.addEventListener('visibilitychange', sync);

@@ -57,7 +57,7 @@ The page HTML always contains all six chapters with their prices, buttons and li
 | --- | --- |
 | Normal | Pinned stage with the live 3D car |
 | Model or engine still loading, WebGL missing, data saver on | Pinned stage with a still image per stop |
-| Reduced motion, a window shorter than 500 px (540 px on wide screens), old browsers, the journey script failing | A plain column: each chapter with a still image. The 3D files are not downloaded |
+| Reduced motion, a window shorter than 530 px (560 px on wide screens), old browsers, the journey script failing | A plain column: each chapter with a still image. The 3D files are not downloaded |
 | No scripts | The same plain column |
 
 The layout is chosen in the page head before first paint (`canonical-domain.js`), so the page
@@ -201,6 +201,33 @@ not be checked from here.
 
 Still not verified: frame rate on real devices, Safari and Firefox, and signs at the shop other
 than the $9.99 Express sign in the photo.
+
+### Pre-release review (after the owner said "publish")
+
+An independent review of the polish pass found defects before anything was published. Fixed:
+
+- Phone button rows cut off on shorter phones; the first stop sitting under the header on laptops.
+- Links straight to a stop (`/#stop-3`) no longer shift the copy: the pinned copy layer clips
+  without becoming a scroll container.
+- A phone toolbar sliding in or out no longer flips the page between the pinned journey and the
+  plain column (decided from the small-viewport height).
+- If the browser drops the graphics context, or the model fails to load, the stills take over
+  and the Pause button and pins hide; they return when the context is restored.
+- Pause holds the wheels and bubbles as well as the turntable.
+- Stills fill the stage, so they no longer show as a box with side edges.
+- Every stop, navigation link, hero sentence and pass price follows the services that are
+  switched on; nothing reads "Unavailable", including the search description. The detailing
+  stop keeps a request button when Full Detail is off.
+- Pass cards use group names ("Exterior passes", "Inside & Out passes") with the group's lowest
+  price, and list a plan's price only when that plan is on.
+- On wide screens the pinned journey now needs a window at least 560 px tall (was 540), so the
+  Pause control never overlaps a button; a soft dark patch keeps the floor ring out of the pass
+  prices.
+
+Checked again afterwards: 155 tests, lint, build check, accessibility scan (no violations),
+every stop at 16 window sizes from 360x640 to 1920x1080 (all buttons visible and clickable, no
+sideways scrolling), direct links, the live 3D scene with context loss and recovery, and three
+test bookings on the local copy with test data.
 
 
 ## Release

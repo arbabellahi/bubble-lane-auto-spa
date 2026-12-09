@@ -109,6 +109,9 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
     }
     return '<script type="application/ld+json">'+asJson(data)+'</script>';
   });
+  // A search snippet must never quote a price for something that is switched off.
+  html=html.replace(/(<meta (?:name="(?:twitter:)?description"|property="og:description") content=")([^"]*)(">)/g,(tag,open,text,close)=>
+    /Unavailable/.test(text)?open+"Car wash and auto detailing at 731 Addison Rd, Addison, IL. See current services and prices, and request a time."+close:tag);
   html=html.replace(/<option\b[^>]*value="([^"]+)"[^>]*>[\s\S]*?<\/option>/g,(option,key)=>
     ((key in c.services || key in c.offers)&&!available(key))?"":option);
   html=html.replace(/ data-coupon="(BUBBLE\d+)"/g,(attr,key)=>available(key)?attr:"");

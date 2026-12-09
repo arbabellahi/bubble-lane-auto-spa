@@ -14,7 +14,7 @@
     if (!(window.CSS && window.CSS.supports && window.CSS.supports('height', '1svh'))) return '';
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return '';
     var mode = w >= 900 && w / h > 1.05 ? 'wide' : 'tall';
-    return w >= 300 && h >= (mode === 'wide' ? 540 : 530) ? mode : '';
+    return w >= 300 && h >= (mode === 'wide' ? 560 : 530) ? mode : '';
   }
   window.blJourneyMode = journeyMode;
   var mode = journeyMode();

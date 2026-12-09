@@ -60,8 +60,8 @@
     </div>
     <nav class="journey-nav" aria-label="Wash stops">
       <a href="#stop-0"><span>Start</span></a>
-      <a href="#stop-1"><span>Express</span></a>
-      <a href="#stop-2"><span>Inside &amp; Out</span></a>
+      <a href="#stop-1"[[hide:express]]><span>Express</span></a>
+      <a href="#stop-2"[[hide:inside]]><span>Inside &amp; Out</span></a>
       <a href="#stop-3"[[hide:detail]]><span>Detailing</span></a>
       <a href="#stop-4"><span>Specialty</span></a>
       <a href="#stop-5"[[hide:monthly]]><span>Passes</span></a>
@@ -74,7 +74,7 @@
       <div class="chapter-body">
         <p class="chapter-no">731 Addison Road · Addison, IL</p>
         <h1 id="hero-title">Car wash &amp; detailing <em>in Addison.</em></h1>
-        <p class="lead">Drive-through washes from [[minimum:express]]. Inside &amp; Out by our team from [[minimum:inside]]. Hand washes and Full Detail by request.</p>
+        <p class="lead"><span[[hide:express]]>Drive-through washes from [[minimum:express]]. </span><span[[hide:inside]]>Inside &amp; Out by our team from [[minimum:inside]]. </span><span[[hide:Full Detail]]><span[[hide:handWash]]>Hand washes and Full Detail by request.</span></span></p>
         <div class="btn-row">
           <a class="btn" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet" data-request-generic>Request a time</a>
           <a class="btn btn-ghost" href="#prices">See prices</a>
@@ -86,7 +86,7 @@
         </ul>
       </div>
     </article>
-    <article class="chapter" id="stop-1" data-chapter="1" data-side="right" aria-labelledby="stop-1-title">
+    <article class="chapter" id="stop-1" data-chapter="1" data-side="right" aria-labelledby="stop-1-title"[[hide:express]]>
       <img class="chapter-still" src="/assets/wash/still-1.webp?v=2026-12-b" width="1200" height="800" alt="" loading="lazy" decoding="async">
       <div class="chapter-body">
         <p class="chapter-no"><b>01</b> Drive in · no appointment</p>
@@ -99,7 +99,7 @@
         <div class="btn-row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=731+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener" data-measure="directions">Get directions</a><a class="link-arrow" href="/express-wash/">Express details</a></div>
       </div>
     </article>
-    <article class="chapter" id="stop-2" data-chapter="2" data-side="left" aria-labelledby="stop-2-title">
+    <article class="chapter" id="stop-2" data-chapter="2" data-side="left" aria-labelledby="stop-2-title"[[hide:inside]]>
       <img class="chapter-still" src="/assets/wash/still-2.webp?v=2026-12-b" width="1200" height="800" alt="" loading="lazy" decoding="async">
       <div class="chapter-body">
         <p class="chapter-no"><b>02</b> Our team cleans the inside</p>
@@ -122,8 +122,9 @@
         <ul class="chapter-points">
           <li[[hide:Full Detail]]><span>Full Detail<small>About 3–4 hours · scope and price agreed first</small></span><b>[[price:Full Detail]]</b></li>
           <li[[hide:Hand Wash]]><span>Hand Wash<small>Washed and dried by hand · starting price</small></span><b>[[price:Hand Wash]]</b></li>
+          <li class="row-alt"[[hide:Premium Hand Wash]]><span>Premium Hand Wash<small>By hand, with a spray sealant · starting price</small></span><b>[[price:Premium Hand Wash]]</b></li>
         </ul>
-        <div class="btn-row"><a class="btn" href="/?service=Full%20Detail#request" data-request="Full Detail">Request a time</a><a class="link-arrow" href="#hand-wash"[[hide:handWash]]>Hand wash options</a></div>
+        <div class="btn-row"><a class="btn" href="/?service=Full%20Detail#request" data-request="Full Detail">Request a time</a><a class="btn btn-fallback" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet">Request a time</a><a class="link-arrow" href="#hand-wash"[[hide:handWash]]>Hand wash options</a></div>
       </div>
     </article>
     <article class="chapter" id="stop-4" data-chapter="4" data-side="left" aria-labelledby="stop-4-title">
@@ -146,8 +147,8 @@
         <p class="chapter-no"><b>05</b> One vehicle · renews monthly</p>
         <h2 id="stop-5-title">Wash more. <em>Pay monthly.</em></h2>
         <ul class="chapter-points">
-          <li[[hide:monthlyExterior]]><span>Exterior passes<small>Unlimited tunnel washes, up to one a day · Basic or Ultimate</small></span><b><small>from</small> [[minimum:monthlyExterior]]</b></li>
-          <li[[hide:monthlyInside]]><span>Inside &amp; Out passes<small>Four visits a month, no rollover · Silver, Gold or Diamond</small></span><b><small>from</small> [[minimum:monthlyInside]]</b></li>
+          <li[[hide:monthlyExterior]]><span>Exterior passes<small>Unlimited tunnel washes, up to one a day</small></span><b><small>from</small> [[minimum:monthlyExterior]]</b></li>
+          <li[[hide:monthlyInside]]><span>Inside &amp; Out passes<small>Four visits a month, no rollover</small></span><b><small>from</small> [[minimum:monthlyInside]]</b></li>
         </ul>
         <div class="btn-row"><a class="btn" href="/memberships/">Compare passes</a></div>
       </div>
@@ -241,8 +242,8 @@
   <div class="wrap">
     <div class="section-head-split section-head" data-reveal><div><p class="eyebrow">Monthly passes</p><h2 id="monthly-heading">Wash more. <em>Pay once a month.</em></h2><p>Request a pass online, then activate and pay at the spa. One vehicle per pass. Renews monthly until you cancel.</p></div><a class="btn btn-light" href="/memberships/">Compare all passes</a></div>
     <div class="offer-band">
-      <div class="offer"[[hide:monthlyExterior]] data-reveal><p class="eyebrow">Exterior · unlimited</p><h3>Basic or Ultimate Monthly</h3><p class="offer-figure"><span[[hide:Basic Monthly]]>[[price:Basic Monthly]] </span><small><span[[hide:Basic Monthly]]><span[[hide:Ultimate Monthly]]>or </span></span><span[[hide:Ultimate Monthly]]>[[price:Ultimate Monthly]] </span>/ month</small></p><p>Unlimited exterior washes, up to one a day during opening hours.</p></div>
-      <div class="offer"[[hide:monthlyInside]] data-reveal style="--i:1"><p class="eyebrow">Inside &amp; Out · 4 visits</p><h3>Silver, Gold or Diamond Monthly</h3><p class="offer-figure">from [[minimum:monthlyInside]] <small>/ month, sedan</small></p><p>Four Inside &amp; Out visits each billing month, up to one a day. No rollover.</p></div>
+      <div class="offer"[[hide:monthlyExterior]] data-reveal><p class="eyebrow">Exterior · unlimited</p><h3>Exterior passes</h3><p class="offer-figure">from [[minimum:monthlyExterior]] <small>/ month</small></p><p>Unlimited exterior washes, up to one a day during opening hours.<span[[hide:Basic Monthly]]> Basic [[price:Basic Monthly]].</span><span[[hide:Ultimate Monthly]]> Ultimate [[price:Ultimate Monthly]].</span></p></div>
+      <div class="offer"[[hide:monthlyInside]] data-reveal style="--i:1"><p class="eyebrow">Inside &amp; Out · 4 visits</p><h3>Inside &amp; Out passes</h3><p class="offer-figure">from [[minimum:monthlyInside]] <small>/ month, sedan</small></p><p>Four Inside &amp; Out visits each billing month, up to one a day. No rollover.</p></div>
       <div class="offer"[[hide:BUBBLE20]] data-reveal style="--i:2"><span class="code">BUBBLE20</span><p class="offer-figure">[[percent:BUBBLE20]]% off month one</p><p>New members save on the first month.<span[[hide:Basic Monthly]]> Basic Monthly starts at [[first:Basic Monthly]], then [[price:Basic Monthly]]/month.</span></p></div>
     </div>
     <!--gold-gift-banner-->

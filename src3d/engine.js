@@ -351,7 +351,7 @@ export function createWash(canvas, options = {}) {
     if (cabinGlow) cabinGlow.material.opacity = T.cabin(t) * 0.16;
     // Wheels roll during the road beat and drift slowly otherwise.
     const roll = T.roll(t);
-    parts.wheels.forEach(w => w.children.forEach(c => { if (!/BrakePad/.test(c.name)) c.rotateX((roll * 9 + 0.0) * dt * (/R$/.test(w.name) ? -1 : 1)); }));
+    parts.wheels.forEach(w => w.children.forEach(c => { if (!/BrakePad/.test(c.name)) c.rotateX(roll * 9 * (state.ambient ? dt : 0) * (/R$/.test(w.name) ? -1 : 1)); }));
     // Foam grows blob by blob, then slides off in the rinse.
     if (foam) {
       const items = foam.userData.items, on = foamAmt > 0.002; foam.visible = on;

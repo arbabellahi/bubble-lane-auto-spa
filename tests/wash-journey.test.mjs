@@ -65,7 +65,7 @@ test('the layout is chosen from the window shape, the same way before first pain
     vm.runInNewContext(readFileSync(site + 'assets/canonical-domain.js', 'utf8'), { window, document, URL });
     return attrs['data-stage'] || '';
   };
-  for (const [w, h] of [[1440, 900], [1280, 720], [1024, 1366], [820, 1180], [390, 760], [375, 553], [360, 529], [360, 530], [320, 480], [844, 390], [1280, 500], [900, 857], [899, 600]]) {
+  for (const [w, h] of [[1440, 900], [1280, 720], [1024, 1366], [820, 1180], [390, 760], [375, 553], [360, 529], [360, 530], [320, 480], [844, 390], [1280, 500], [1536, 559], [1536, 560], [900, 857], [899, 600]]) {
     const { mode, live } = layoutFor(w, h);
     assert.equal(early(w, h), live ? mode : '', w + 'x' + h);
   }
@@ -119,8 +119,8 @@ test('each stop shows current prices and one primary action for its kind of cust
   assert.match(stop(html, 1), /<p class="price-tag"><small>from<\/small>\$9\.99<\/p>/);
   assert.match(stop(html, 1), /Ultimate Express<small>Adds underbody, triple foam, wheels, towel dry<\/small><\/span><b>\$19\.99<\/b>/);
   // Each pass price sits with its own benefit.
-  assert.match(stop(html, 5), /Exterior passes<small>Unlimited tunnel washes, up to one a day · Basic or Ultimate<\/small><\/span><b><small>from<\/small> \$19\.99<\/b>/);
-  assert.match(stop(html, 5), /Inside &amp; Out passes<small>Four visits a month, no rollover · Silver, Gold or Diamond<\/small><\/span><b><small>from<\/small> \$89\.99<\/b>/);
+  assert.match(stop(html, 5), /Exterior passes<small>Unlimited tunnel washes, up to one a day<\/small><\/span><b><small>from<\/small> \$19\.99<\/b>/);
+  assert.match(stop(html, 5), /Inside &amp; Out passes<small>Four visits a month, no rollover<\/small><\/span><b><small>from<\/small> \$89\.99<\/b>/);
   const changed = structuredClone(defaults);
   changed.services['Basic Express'].price = 1299; changed.services['Silver Monthly'].price = 9499;
   assert.match(stop(home(changed), 1), /<p class="price-tag"><small>from<\/small>\$12\.99<\/p>/);
@@ -148,6 +148,24 @@ test('switching services off never leaves "Unavailable" text, an empty stop or a
   assert.match(none, /id="stop-3" data-chapter="3"[^>]* hidden>/);
   assert.match(none, /<a href="#stop-3" hidden>/);
   assert.match(off('Hand Wash', 'Premium Hand Wash'), /<a class="link-arrow" href="#hand-wash" hidden>Hand wash options<\/a>/);
+  // With Full Detail off, the stop keeps a way to ask for a time and lists what is left.
+  const handOnly = off('Full Detail', 'Hand Wash');
+  const stop3 = handOnly.match(/<article class="chapter[^"]*" id="stop-3"[\s\S]*?<\/article>/)[0];
+  assert.doesNotMatch(stop3, /service=Full%20Detail/);
+  assert.match(stop3, /<a class="btn btn-fallback" href="\/\?service=Not%20sure%20yet#request" data-request="Not sure yet">Request a time<\/a>/);
+  assert.match(stop3, /<li class="row-alt"><span>Premium Hand Wash<small>[^<]*<\/small><\/span><b>\$\d+\.\d\d<\/b><\/li>/);
+  // Express and Inside & Out stops, their navigation links and the opening line follow the menu too.
+  const noTunnel = off('Basic Express', 'Ultimate Express');
+  assert.match(noTunnel, /id="stop-1" data-chapter="1"[^>]* hidden>/);
+  assert.match(noTunnel, /<a href="#stop-1" hidden>/);
+  assert.doesNotMatch(visible(visible(noTunnel.match(/<section class="journey"[\s\S]*?<\/section>/)[0])), /Unavailable|Drive-through washes/);
+  assert.doesNotMatch(noTunnel.match(/<meta name="description" content="[^"]*">/)[0], /Unavailable/, 'search description');
+  assert.match(noTunnel, /<meta name="description" content="Car wash and auto detailing at 731 Addison Rd, Addison, IL\. See current services and prices, and request a time\.">/);
+  const noInside = off('Silver', 'Gold', 'Diamond');
+  assert.match(noInside, /id="stop-2" data-chapter="2"[^>]* hidden>/);
+  assert.match(noInside, /<a href="#stop-2" hidden>/);
+  assert.doesNotMatch(noInside.match(/<meta name="description" content="[^"]*">/)[0], /Unavailable/);
+  assert.match(home(), /<meta name="description" content="Car wash and auto detailing at 731 Addison Rd, Addison, IL\. Express tunnel from \$9\.99, Inside &amp; Out from \$\d+\.\d\d, hand wash and Full Detail\. See prices and request a time\.">/);
   assert.match(off('BUBBLE10'), /id="first-visit-offer" hidden/);
   assert.match(off('One-Step Paint Correction', 'Two-Step Paint Correction', 'Ceramic Coatings'), /<li hidden><span>Paint correction &amp; ceramic/);
   assert.match(off('Full Detail'), /<details hidden><summary>What’s the difference between Inside &amp; Out and a Full Detail\?/);
@@ -180,6 +198,11 @@ test('a stop that is switched off is served hidden, with its navigation link', (
   assert.doesNotMatch(home(), /id="stop-5"[^>]* hidden>/);
   const script = readFileSync(site + 'assets/bl-journey.js', 'utf8');
   assert.match(script, /querySelectorAll\('\.chapter'\)\)\.filter\(shown\)/, 'hidden stops are left out of the scroll journey');
+  // The pinned copy layer clips without becoming something a link or find-in-page can scroll.
+  const css = readFileSync(site + 'assets/bl.css', 'utf8');
+  assert.match(css, /\.journey-chapters \{[^}]*overflow: hidden; overflow: clip; \}/);
+  assert.match(script, /copyLayer\.addEventListener\('scroll'/);
+  assert.match(script, /webglcontextlost', function \(\) \{ lost = true; show\(\); \}/);
 });
 
 test('the 3D bundle and model are self-hosted, small and safe for the site security policy', () => {

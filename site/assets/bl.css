@@ -130,7 +130,8 @@ strong, b { font-weight: 600; }
 .journey-stage { position: relative; overflow: hidden; background: radial-gradient(115% 78% at var(--gx) 14%, var(--glow) 0%, var(--glow-2) 38%, var(--ink-900) 78%); }
 .journey-stage::after { content: ""; position: absolute; inset: 0; background: url("/assets/grain.webp"); opacity: .2; mix-blend-mode: overlay; pointer-events: none; }
 .journey-poster, .journey-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.journey-poster img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 50%; transition: opacity .6s; }
+.journey-poster img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; transition: opacity .6s; }
+[data-stage="tall"] .journey .journey-poster img { object-position: 50% 0; }
 .journey-canvas { opacity: 0; transition: opacity .8s; cursor: grab; }
 .journey-canvas.is-dragging { cursor: grabbing; }
 [data-stage] .journey.is-3d .journey-canvas { opacity: 1; }
@@ -149,6 +150,9 @@ strong, b { font-weight: 600; }
 .chapter-points li span small { display: block; color: #b4c3e6; font-size: .86rem; }
 .chapter-points li b small { font: 600 .68rem/1 var(--text); letter-spacing: .08em; text-transform: uppercase; color: #c9d6f5; margin-right: .15rem; }
 .chapter .btn-row .link-arrow { color: #d6e6ff; }
+.chapter .btn-row .btn ~ .btn-fallback { display: none; }
+/* The Premium Hand Wash row stands in only when the Hand Wash row above it is switched off. */
+.chapter-points li:not([hidden]) + li.row-alt { display: none; }
 .chapter .btn-row { margin-top: 1.4rem; }
 .chapter .lead, .chapter-points, .hero-facts { text-shadow: 0 0 18px rgb(3 14 40 / 90%), 0 0 4px rgb(3 14 40 / 70%); }
 .hero-facts { display: flex; flex-wrap: wrap; gap: .45rem 1.3rem; margin: 1.5rem 0 0; padding: 1.1rem 0 0; border-top: 1px solid rgb(255 255 255 / 16%); list-style: none; font-size: .95rem; color: #cfdcff; }
@@ -184,7 +188,7 @@ html:not([data-stage]) .journey .chapter-hero .chapter-still { display: none; }
 /* Pinned presentation. Chapters that are off stage stay in the reading and tab order; focusing one brings it on stage. */
 [data-stage] .journey { height: calc(var(--stops, 6) * 105svh); margin-top: calc(var(--header-h) * -1); }
 [data-stage] .journey .journey-stage { position: sticky; top: 0; height: 100svh; }
-[data-stage] .journey .journey-chapters { position: sticky; top: 0; height: 100svh; margin-top: -100svh; z-index: 3; pointer-events: none; overflow: hidden; }
+[data-stage] .journey .journey-chapters { position: sticky; top: 0; height: 100svh; margin-top: -100svh; z-index: 3; pointer-events: none; overflow: hidden; overflow: clip; }
 [data-stage] .journey .chapter { position: absolute; inset: var(--header-h) 0 0 0; display: flex; flex-direction: column; justify-content: center; padding: 1.2rem max(var(--gutter), calc((100vw - var(--wrap)) / 2)) 2.2rem; opacity: 0; transition: opacity .45s var(--ease); }
 [data-stage] .journey .chapter.is-active { opacity: 1; transition: opacity .5s var(--ease) .12s; }
 [data-stage] .journey .chapter-body { max-width: 31rem; }
@@ -221,6 +225,9 @@ html:not([data-stage]) .journey .chapter-hero .chapter-still { display: none; }
 [data-stage="wide"] .journey .chapter[data-side="center"] .chapter-body h2 { font-size: clamp(2.5rem, 5.6vw, 4.6rem); }
 [data-stage="wide"] .journey .chapter[data-side="center"] .chapter-points { margin-top: auto; width: min(100%, 36rem); text-align: left; }
 [data-stage="wide"] .journey .chapter[data-side="center"] .chapter-points li b { font-size: 1.7rem; }
+/* A soft dark patch behind the pass rows keeps the floor ring from running through the prices. */
+[data-stage="wide"] .journey .chapter[data-side="center"] .chapter-points { position: relative; isolation: isolate; }
+[data-stage="wide"] .journey .chapter[data-side="center"] .chapter-points::before { content: ""; position: absolute; z-index: -1; inset: -1.1rem -5rem -.6rem; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgb(3 14 40 / 94%) 0, rgb(3 14 40 / 90%) 62%, rgb(3 14 40 / 0%) 100%); pointer-events: none; }
 [data-stage="wide"] .journey .chapter[data-side="center"] .btn-row { justify-content: center; }
 @media (max-height: 780px) {
   [data-stage="wide"] .journey .chapter h1 { font-size: clamp(2.6rem, 6.2vw, 4.5rem); }
