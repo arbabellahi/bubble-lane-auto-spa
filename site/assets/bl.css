@@ -94,7 +94,7 @@ strong, b { font-weight: 600; }
 .header-phone { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 .4rem; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .header-phone svg { width: 1.05rem; height: 1.05rem; color: var(--cyan); }
 .menu-toggle { display: none; }
-@media (max-width: 1060px) {
+@media (max-width: 1119px) {
   .header-phone span { display: none; }
   .header-phone { width: 44px; justify-content: center; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%); }
   .header-cta { display: none; }
@@ -216,6 +216,7 @@ html:not([data-stage]) .journey .chapter-hero .chapter-still { display: none; }
 [data-stage="wide"] .journey .chapter-hero .chapter-body { max-width: min(37rem, 40vw); }
 /* Beside right-hand copy the current stop is marked by its tick only; its name shows on hover and focus. */
 .journey[data-side="right"] .journey-nav a.is-current:not(:hover):not(:focus-visible) span { opacity: 0; }
+[data-stage="wide"] .journey.is-3d[data-scene="2"] .journey-nav a.is-current:not(:hover):not(:focus-visible) span { opacity: 0; }
 [data-stage="wide"] .journey .chapter::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgb(3 14 40 / 88%) 0%, rgb(3 14 40 / 74%) 30%, rgb(3 14 40 / 0%) 54%); -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 8rem), transparent calc(100% - 4rem)); mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 8rem), transparent calc(100% - 4rem)); }
 [data-stage="wide"] .journey .chapter[data-side="right"]::before { background: linear-gradient(270deg, rgb(3 14 40 / 88%) 0%, rgb(3 14 40 / 74%) 30%, rgb(3 14 40 / 0%) 54%); }
 [data-stage="wide"] .journey .chapter[data-side="center"]::before { background: linear-gradient(180deg, rgb(3 14 40 / 70%) 0%, rgb(3 14 40 / 0%) 30%, rgb(3 14 40 / 0%) 58%, rgb(3 14 40 / 82%) 82%); -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 31%, #000 39%, #000 61%, transparent 69%); mask-image: linear-gradient(90deg, transparent 0, transparent 31%, #000 39%, #000 61%, transparent 69%); }
@@ -237,6 +238,11 @@ html:not([data-stage]) .journey .chapter-hero .chapter-still { display: none; }
   [data-stage="wide"] .journey .chapter-points li span small { display: none; }
   [data-stage="wide"] .journey .chapter[data-side="center"] .lead { display: none; }
 }
+@media (max-height: 640px) {
+  [data-stage="wide"] .journey .chapter-hero .lead, [data-stage="wide"] .journey .journey-hint { display: none; }
+  [data-stage="wide"] .journey .chapter-no { margin-bottom: .5rem; }
+  [data-stage="wide"] .journey .chapter .btn-row { margin-top: 1rem; }
+}
 
 /* Tall windows: the car sits in the upper part of the stage, the copy under it. */
 [data-stage="tall"] .journey .chapter { justify-content: flex-end; padding-bottom: calc(1.3rem + env(safe-area-inset-bottom)); }
@@ -250,7 +256,7 @@ html:not([data-stage]) .journey .chapter-hero .chapter-still { display: none; }
   [data-stage="tall"] .journey .chapter::after { content: ""; order: -1; flex: 0 1 var(--band); min-height: 6.25rem; }
   [data-stage="tall"] .journey .chapter-body { flex: none; }
 }
-@media (max-height: 640px) {
+@media (max-height: 640px), (max-width: 359px) and (max-height: 700px) {
   [data-stage="tall"] .journey .chapter h1 { font-size: clamp(2.1rem, 10.4vw, 3rem); }
   [data-stage="tall"] .journey .chapter h2 { font-size: clamp(2rem, 9.4vw, 2.8rem); }
   [data-stage="tall"] .journey .chapter-no { margin-bottom: .5rem; }
@@ -303,6 +309,8 @@ html:not([data-stage]) .journey .chapter-hero .chapter-still { display: none; }
 [data-stage="tall"] .journey .pin[data-dir="left"], [data-stage="tall"] .journey .pin[data-dir="down-left"] { --dx: calc(-100% - 22px); }
 [data-stage="tall"] .journey .pin[data-dir="down"], [data-stage="tall"] .journey .pin[data-dir="down-left"] { --dy: 22px; }
 [data-stage="tall"] .journey .pin span { padding: .34rem .55rem .4rem; font-size: .74rem; } [data-stage="tall"] .journey .pin span b { font-size: .95rem; } [data-stage="tall"] .journey .pin span small { display: none; }
+@media (max-width: 599px) { [data-stage="tall"] .journey .pin[data-pin="dash"], [data-stage="tall"] .journey .pin[data-pin="glass"] { display: none; } }
+[data-stage="tall"] .journey:not(.is-3d) .chapter-body::before { background: linear-gradient(180deg, rgb(3 14 40 / 0%), rgb(3 14 40) 3.4rem); }
 @media (prefers-reduced-motion: reduce) { .pin i::after { animation: none; } }
 
 /* Marquee */

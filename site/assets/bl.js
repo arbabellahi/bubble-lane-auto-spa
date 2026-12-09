@@ -45,7 +45,7 @@
     qa('a', nav).forEach(function (a) { a.addEventListener('click', closeNav); });
     document.addEventListener('click', function (e) { if (!nav.contains(e.target) && !toggle.contains(e.target)) closeNav(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') { closeNav(); toggle.focus(); } });
-    window.addEventListener('resize', function () { if (window.innerWidth > 1060) closeNav(); }, { passive: true });
+    window.addEventListener('resize', function () { if (window.innerWidth > 1119) closeNav(); }, { passive: true });
   }
   var here = window.location.pathname.replace(/index\.html$/, '');
   qa('.main-nav a').forEach(function (a) { if (a.getAttribute('href') === here && here !== '/') a.setAttribute('aria-current', 'page'); });

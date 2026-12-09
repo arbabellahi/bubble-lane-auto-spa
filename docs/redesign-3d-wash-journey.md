@@ -224,8 +224,14 @@ An independent review of the polish pass found defects before anything was publi
   Pause control never overlaps a button; a soft dark patch keeps the floor ring out of the pass
   prices.
 
+A last layout pass at more window sizes added: two pins a stop on phones (so labels never cover
+each other), compact copy on narrow phones up to 700 px tall and on wide windows up to 640 px
+tall, the desktop navigation switching to the menu below 1120 px (it wrapped onto two lines
+between 1061 and about 1110), a stronger scrim under the copy when stills stand in on phones,
+and no download of the 3D engine while the window is too short for the pinned journey.
+
 Checked again afterwards: 155 tests, lint, build check, accessibility scan (no violations),
-every stop at 16 window sizes from 360x640 to 1920x1080 (all buttons visible and clickable, no
+every stop at 19 window sizes from 320x650 to 1920x1080 (all buttons visible and clickable, no
 sideways scrolling), direct links, the live 3D scene with context loss and recovery, and three
 test bookings on the local copy with test data.
 

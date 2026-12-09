@@ -119,6 +119,7 @@
     if (live) root.setAttribute('data-stage', mode); else root.removeAttribute('data-stage');
     measure(); sync();
     if (live) { update(); frameCar(false); }
+    if (live && wantBoot && !booted) boot();
   }
 
   links.forEach(function (a, n) { a.addEventListener('click', function (e) { if (!live) return; e.preventDefault(); go(n, true); }); });
@@ -152,9 +153,13 @@
       label.style.setProperty('--sx', shift.toFixed(0) + 'px');
     }
   }
+  // The engine and model are fetched once, and only while the pinned journey is showing.
+  var wantBoot = false, booted = false;
   function boot() {
+    wantBoot = true;
     var connection = navigator.connection || {};
-    if (connection.saveData || !canvas) return;
+    if (!live || booted || connection.saveData || !canvas) return;
+    booted = true;
     function url(name) { return new URL(journey.getAttribute(name), document.baseURI).href; }
     import(url('data-engine')).then(function (mod) {
       if (!mod.supported()) return;
