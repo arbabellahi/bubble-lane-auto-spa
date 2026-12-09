@@ -28,10 +28,10 @@ giant footer wordmark).
   | 04 Specialty | Hood opens | Headlights, engine bay, tint, paint correction |
   | 05 Monthly passes | Pulls back, bubbles rise | From price per month, compare passes |
 
-- Yellow pins follow parts of the car and carry the service and its price (roof, wheels, dash,
-  mats, seats, paint, headlights, engine, glass). They repeat prices that are also in the
-  text, so they are hidden from assistive tech.
-- Each stop has its own backdrop colour (blue, cyan, violet, teal, magenta, blue).
+- Aqua pins follow parts of the car and name what is cleaned there (wheels, dash, mats, seats,
+  paint, headlights, engine, glass). Prices stay in the list beside the car. The pins repeat
+  what the text says, so they are hidden from assistive tech.
+- Each stop has its own shade of blue behind the car.
 - The car can be dragged to spin. A Pause motion button stops the idle movement.
 - Below the journey: a price board (Inside & Out as a stack of three layers you can tap,
   Express, Full Detail, hand wash, first-visit offer), the monthly passes band, specialty
@@ -40,8 +40,9 @@ giant footer wordmark).
 
 **Every page**
 
-- New palette and type: midnight navy, the building's blue, foam cyan, price-sign yellow;
-  Bricolage Grotesque for headlines, Inter for text. Service pages, the 404 page and the
+- Palette and type: the logo's navy, ocean blue, aqua, white and silver, with yellow kept for
+  prices (like the $9.99 sign on the building); Bricolage Grotesque for headlines, Inter for
+  text. Service pages, the 404 page and the
   request dialog use the same system. Their content is unchanged apart from two fixes
   (Express page no longer reads "Open Closed now"; hero buttons use the primary style).
 - Footer: giant wordmark, a Credits link and the note that the 3D car is an illustration.
@@ -114,6 +115,93 @@ Run against a local build with local test data. Nothing below touched the live s
   which shows that it works and how it looks, not how fast it is on a GPU.
 - Safari on iPhone and Mac, and Firefox. Checks ran in Chromium only.
 - Anything that depends on the live site's saved settings, photos or email delivery.
+
+## Polish pass after owner review (version 63 candidate)
+
+Version 62 went live with rainbow headline gradients, purple and magenta scenes and yellow
+buttons. The owner's review asked to keep the blue car, the bold prices and the light package
+selector, and to pull the rest back to the Bubble Lane look.
+
+**Look**
+
+- One palette from the logo and the building: deep navy, ocean blue, aqua, white, silver.
+  Headlines are white with one accent in the aqua-to-blue of LANE. Buttons are aqua on dark
+  bands and ocean blue on light ones. Yellow appears only on prices, offer codes and review
+  stars. No purple, pink or rainbow gradients remain.
+- The header wordmark was compared with the sign artwork: white BUBBLE, LANE in the same aqua
+  to blue, white AUTO SPA. It is unchanged.
+
+**3D scene**
+
+- Suds are now a thin white film drawn in the paint shader, in uneven patches that follow the
+  hood, roof and glass, with small bubbles sitting on it. They arrive from the top down and
+  slide off in the rinse. The large foam balls are gone.
+- A dirty car shows tan road grime in patches, heavier low on the body, instead of a flat
+  tint that turned the blue paint lavender.
+- One slim aqua ring just outside the car replaces the wide orbit lines. A navy scrim sits
+  under the copy, so the ring, bubbles and glow never cross prices, hours or links.
+- Studio reflections use brand colours only. Each tyre has a contact shadow. Antialiasing is
+  on for phones as well.
+
+**Layout and paths**
+
+- Phones: the car sits in a compact band under the header and the location, headline and both
+  buttons follow straight after it. At 360×640 and 390×664 the whole first stop, including
+  Directions and the phone number, is on the first screen. The pause control is a small icon.
+- One primary action per stop: Express → Get directions; Inside & Out → Compare packages;
+  detailing → Request a time; specialty → View services (with Request a quote as a text
+  link); passes → Compare passes.
+- The home page no longer offers "Request Gold" before a package is chosen. In the selector
+  all three layers and their labels are buttons, the price follows the chosen vehicle size,
+  and the request carries the chosen package and size.
+- Rubber-mat wash shows "Included with Gold" (or Diamond) in the add-on list when that
+  package is selected.
+- Monthly passes: each price sits next to its own benefit (exterior passes: unlimited tunnel
+  washes, up to one a day; Inside & Out passes: four visits a month).
+- Real customer photos sit in the Express and Full Detail price cards, and the headlight
+  before and after sits with the specialty services.
+
+**Prices and inclusions checked**
+
+Every price on the pages, in the request form and in the structured data is read from the
+saved business settings. On 2026-12-09 the live saved settings matched the built-in defaults
+for every service, add-on and offer:
+
+| Item | Shown as | Source |
+| --- | --- | --- |
+| Basic / Ultimate Express | $9.99 / $19.99 | Saved settings. The building sign in the shop photo also reads "$9.99 Express Wash" |
+| Ultimate Express includes a hand towel dry | Yes | Wording carried over unchanged from the earlier approved site and the request form |
+| Silver / Gold / Diamond | $34.99 / $49.99 / $69.99, +$4.99 SUV, +$9.99 3-row | Saved settings |
+| Full Detail | from $249.99 | Saved settings |
+| Hand Wash / Premium Hand Wash | from $39.99 / $59.99 total | Saved settings |
+| Headlights | Mini polish $49.99, full restoration $59.99, both lenses | Saved settings; "for both" wording from the earlier approved site |
+| Window tint | Standard film from $299; ceramic tint starting at $499 | Saved settings (both switched on) |
+| Engine-bay cleaning | from $29.99 as a wash add-on | Saved settings |
+| Exterior passes | Basic $19.99, Ultimate $34.99 a month | Saved settings |
+| Inside & Out passes | Silver $89.99, Gold $129.99, Diamond $179.99 a month | Saved settings |
+| BUBBLE10 / BUBBLE20 | 10% first visit / 20% first month | Saved settings |
+
+No conflicting records were found. Signs other than the one visible in the shop photo could
+not be checked from here.
+
+**Checks for this pass** (local build, local test data)
+
+- `npm test`: 153 tests pass. `npm run lint`: no errors. Build and `scripts/verify-build.mjs` pass.
+- axe WCAG 2.1 A/AA on every public page and the open request dialog, phone and desktop: no
+  violations. 44 internal links resolve.
+- Rendered and reviewed at 360×640, 390×664, 390×760, 768×1024 and 1440×900, all six stops,
+  plus the reduced-motion version. No console errors and no sideways overflow.
+- First screen at 360×640 and 390×664: headline, Request a time, See prices, Directions and the
+  phone number are all visible without scrolling.
+- Phone: the pause control toggles, a vertical swipe that starts on the car scrolls the page,
+  and the menu opens with every link.
+- Booking journeys in a browser, including Diamond for an SUV chosen in the new selector from a
+  tagged home-page visit: each reached "Request received" and the saved row carries the
+  package, vehicle size, estimate and source tags.
+
+Still not verified: frame rate on real devices, Safari and Firefox, and signs at the shop other
+than the $9.99 Express sign in the photo.
+
 
 ## Release
 

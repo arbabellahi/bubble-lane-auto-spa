@@ -166,6 +166,14 @@
     function choose(tier, focusPanel) {
       slabs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-tier') === tier)); });
       qa('.tier-panel', panels).forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-tier') === tier); });
+      // An add-on that the chosen package already includes says so instead of showing its price.
+      qa('[data-included-with]', wrap.closest('.board-card') || document).forEach(function (row) {
+        var price = q('[data-addon-price]', row); if (!price) return;
+        if (!price.hasAttribute('data-price')) price.setAttribute('data-price', price.textContent);
+        var included = row.getAttribute('data-included-with').split(' ').indexOf(tier) >= 0;
+        price.textContent = included ? 'Included with ' + tier : price.getAttribute('data-price');
+        row.classList.toggle('is-included', included);
+      });
       if (focusPanel) { var live = q('.tier-panel.is-active h4', panels); if (live) { live.setAttribute('tabindex', '-1'); live.focus({ preventScroll: true }); } }
     }
     slabs.forEach(function (b) { b.addEventListener('click', function () { choose(b.getAttribute('data-tier'), true); }); });

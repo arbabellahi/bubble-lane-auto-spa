@@ -7,7 +7,7 @@
 .wash-chip strong { color: var(--fg); }
 .wash-chip a { font-weight: 600; }
 .wash-chip small { display: block; color: var(--muted); margin-top: .15rem; }
-.gold-gift { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1rem; margin: 1.4rem 0 0; padding: 1.1rem 1.3rem; border-radius: var(--radius); background: var(--card); box-shadow: inset 0 0 0 1px var(--line), inset 4px 0 0 var(--yellow); color: var(--fg); }
+.gold-gift { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1rem; margin: 1.4rem 0 0; padding: 1.1rem 1.3rem; border-radius: var(--radius); background: var(--card); box-shadow: inset 0 0 0 1px var(--line), inset 4px 0 0 var(--accent); color: var(--fg); }
 .gold-gift h3 { font-size: 1.3rem; color: var(--fg); }
 .gold-gift p { color: var(--muted); font-size: .95rem; margin-top: .25rem; max-width: 50ch; }
 .gold-gift a { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }

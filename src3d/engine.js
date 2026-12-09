@@ -5,7 +5,7 @@
 // hotspots are on screen. No eval, no workers, no network beyond the model URL (CSP-safe).
 import {
   ACESFilmicToneMapping, AdditiveBlending, Box3, CanvasTexture, CircleGeometry, Color, DirectionalLight, DoubleSide,
-  DynamicDrawUsage, Euler, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   NormalBlending, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, RingGeometry, Scene, ShaderMaterial, SphereGeometry,
   SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer,
 } from "three";
@@ -74,12 +74,12 @@ function studioEnvironment(renderer) {
   };
   strip(13, 3.4, 0xffffff, 5.5, [0, 7.5, 0], [Math.PI / 2, 0, 0]);
   strip(9, 1.5, 0xbfe9ff, 5, [-7.5, 3.4, 1.5], [0, Math.PI / 2.3, 0]);
-  strip(9, 1.5, 0x6a7dff, 4, [7.5, 2.8, -1.5], [0, -Math.PI / 2.3, 0]);
+  strip(9, 1.5, 0x4aa3ff, 4, [7.5, 2.8, -1.5], [0, -Math.PI / 2.3, 0]);
   strip(14, 1.1, 0xeaf6ff, 2.6, [-6.5, 1.5, 0], [0, Math.PI / 2, 0]);
   strip(14, 1.1, 0xeaf6ff, 2.6, [6.5, 1.5, 0], [0, -Math.PI / 2, 0]);
-  strip(7, 0.45, 0x19e3ff, 7, [0, 1.3, -8.5], [0, 0, 0]);
-  strip(5, 0.4, 0xff4fd8, 2.2, [-3, 1.0, 8.5], [0, Math.PI, 0]);
-  strip(3, 0.4, 0xffe600, 2.0, [4.5, 1.6, 8], [0, Math.PI, 0]);
+  strip(7, 0.45, 0x24c6ff, 7, [0, 1.3, -8.5], [0, 0, 0]);
+  strip(5, 0.4, 0x8fdcff, 2.4, [-3, 1.0, 8.5], [0, Math.PI, 0]);
+  strip(3, 0.4, 0xe6eef8, 2.2, [4.5, 1.6, 8], [0, Math.PI, 0]);
   const pmrem = new PMREMGenerator(renderer);
   const target = pmrem.fromScene(s, 0.03);
   pmrem.dispose();
@@ -109,7 +109,7 @@ const BUBBLE_FRAG = `
   precision highp float;
   uniform float uTime; uniform float uOpacity;
   varying vec3 vN; varying vec3 vV; varying float vPhase;
-  vec3 film(float t) { return 0.55 + 0.45 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + t)); }
+  vec3 film(float t) { vec3 c = 0.55 + 0.45 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + t)); return mix(vec3(0.42, 0.84, 1.0), c, 0.2); }
   void main() {
     vec3 n = normalize(vN); vec3 v = normalize(vV);
     float ndv = clamp(dot(n, v), 0.0, 1.0);
@@ -121,14 +121,47 @@ const BUBBLE_FRAG = `
     gl_FragColor = vec4(mix(col, vec3(1.0), spec + spec2 * 0.6) * a, a);
   }`;
 
+// Suds. The same noise field is evaluated in the paint shader (a thin white film that follows
+// every panel) and here in JS (to seat small bubbles on that film), so the two line up.
+function hash3(x, y, z) { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v); }
+function noise3(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf), h = (a, b, c) => hash3(xi + a, yi + b, zi + c);
+  return lerp(lerp(lerp(h(0, 0, 0), h(1, 0, 0), u), lerp(h(0, 1, 0), h(1, 1, 0), u), v), lerp(lerp(h(0, 0, 1), h(1, 0, 1), u), lerp(h(0, 1, 1), h(1, 1, 1), u), v), w);
+}
+const sudsField = (x, y, z) => noise3(x * 2.4, y * 2.4, z * 2.4) * 0.6 + noise3(x * 7 + 3.1, y * 7 + 3.1, z * 7 + 3.1) * 0.28 + noise3(x * 19, y * 19, z * 19) * 0.12 + clamp01((y - 0.45) / 0.7) * 0.13;
+const SUDS_EDGE = [1.04, 0.525]; // field threshold with no suds, and with full suds
+const SUDS_GLSL = `
+  uniform float uSuds; uniform float uSudsSlide; uniform float uDirt; varying vec3 vSudsPos;
+  float sudsHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  float sudsNoise(vec3 p) {
+    vec3 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(sudsHash(i), sudsHash(i + vec3(1, 0, 0)), u.x), mix(sudsHash(i + vec3(0, 1, 0)), sudsHash(i + vec3(1, 1, 0)), u.x), u.y),
+               mix(mix(sudsHash(i + vec3(0, 0, 1)), sudsHash(i + vec3(1, 0, 1)), u.x), mix(sudsHash(i + vec3(0, 1, 1)), sudsHash(i + vec3(1, 1, 1)), u.x), u.y), u.z);
+  }
+  // Road grime: tan patches, heavier low on the body, so a dirty car is still clearly the blue car.
+  float dirtAt(vec3 p) {
+    if (uDirt <= 0.001) return 0.0;
+    float field = sudsNoise(p * 3.1 + 7.0) * 0.55 + sudsNoise(p * 11.0 + 1.7) * 0.3 + sudsNoise(p * 37.0) * 0.15 + clamp((0.8 - p.y) / 0.7, 0.0, 1.0) * 0.34;
+    float edge = mix(1.3, 0.4, uDirt);
+    return smoothstep(edge, edge + 0.3, field) * 0.86;
+  }
+  float sudsAt(vec3 p) {
+    if (uSuds <= 0.001) return 0.0;
+    p.y += uSudsSlide;
+    float field = sudsNoise(p * 2.4) * 0.6 + sudsNoise(p * 7.0 + 3.1) * 0.28 + sudsNoise(p * 19.0) * 0.12 + clamp((p.y - 0.45) / 0.7, 0.0, 1.0) * 0.13;
+    float edge = mix(${SUDS_EDGE[0].toFixed(2)}, ${SUDS_EDGE[1].toFixed(2)}, uSuds);
+    return smoothstep(edge, edge + 0.085, field) * 0.97;
+  }`;
+
 export function createWash(canvas, options = {}) {
   const opt = Object.assign({ model: "/assets/models/car.glb", paint: "#1247ff", trim: "#060a14", seats: "#eef3fa", quality: "auto", onProgress: null }, options);
   const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
   const lowPower = coarse || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
   let quality = opt.quality === "auto" ? (lowPower ? "low" : "high") : opt.quality;
-  const Q = () => quality === "high" ? { dpr: 2, foam: 1500, bubbles: 34, drops: 260 } : { dpr: 1.5, foam: 800, bubbles: 20, drops: 150 };
+  const Q = () => quality === "high" ? { dpr: 2, foam: 3000, bubbles: 30, drops: 260 } : { dpr: 1.5, foam: 1500, bubbles: 18, drops: 150 };
 
-  const renderer = new WebGLRenderer({ canvas, antialias: quality === "high", alpha: true, powerPreference: "high-performance" });
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -149,9 +182,9 @@ export function createWash(canvas, options = {}) {
   pool.rotation.x = -Math.PI / 2; pool.position.y = 0.004; stage.add(pool);
   const shadow = new Mesh(new PlaneGeometry(3.5, 6.3), new MeshBasicMaterial({ map: radialTexture([[0, "rgba(0,0,0,.9)"], [0.5, "rgba(0,0,0,.55)"], [1, "rgba(0,0,0,0)"]]), transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.008; stage.add(shadow);
-  const ring = new Mesh(new RingGeometry(3.42, 3.47, 128), new MeshBasicMaterial({ color: 0x19e3ff, transparent: true, opacity: 0.55, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }));
+  const ring = new Mesh(new RingGeometry(2.74, 2.775, 128), new MeshBasicMaterial({ color: 0x24c6ff, transparent: true, opacity: 0.3, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; stage.add(ring);
-  const ring2 = new Mesh(new RingGeometry(3.62, 3.635, 128), new MeshBasicMaterial({ color: 0x7a5cff, transparent: true, opacity: 0.4, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }));
+  const ring2 = new Mesh(new RingGeometry(2.9, 2.91, 128), new MeshBasicMaterial({ color: 0xc9d6ea, transparent: true, opacity: 0.16, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }));
   ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.012; stage.add(ring2);
 
   const turntable = new Group(); scene.add(turntable);
@@ -160,6 +193,21 @@ export function createWash(canvas, options = {}) {
   const DOOR = opt.door || [0.92, 0, 0]; // the door swings up, scissor style
   const parts = { paint: [], trim: [], glass: [], rims: [], seats: [], headlight: [], brake: [], wheels: [], doorL: null, doorR: null, hood: null };
   const hot = {};
+  const suds = { uSuds: { value: 0 }, uSudsSlide: { value: 0 }, uDirt: { value: 0 }, uSudsMat: { value: new Matrix4() } };
+  // Paint, trim and glass can all carry the suds film.
+  function sudsify(m) {
+    m.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, suds);
+      shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSudsPos; uniform mat4 uSudsMat;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSudsPos = (uSudsMat * modelMatrix * vec4(transformed, 1.0)).xyz;");
+      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\n" + SUDS_GLSL)
+        .replace("#include <color_fragment>", "#include <color_fragment>\nfloat dirtCover = dirtAt(vSudsPos);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.29, 0.24, 0.17), dirtCover);\ndiffuseColor.a = mix(diffuseColor.a, 0.92, dirtCover);\nfloat sudsCover = sudsAt(vSudsPos);\nfloat sudsGrain = 0.93 + 0.07 * sudsNoise(vSudsPos * 46.0);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.972, 1.0) * sudsGrain, sudsCover);\ndiffuseColor.a = mix(diffuseColor.a, 1.0, sudsCover);\nfloat coatCover = max(dirtCover, sudsCover);")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.96, coatCover);")
+        .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.0, coatCover);")
+        .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - coatCover;\n#endif");
+    };
+    m.needsUpdate = true;
+  }
   const listeners = { hotspots: [], frame: [] };
   let foam = null, drops = null, bubbles = null, cabinGlow = null;
   const tmpM = new Matrix4(), tmpQ = new Quaternion(), tmpS = new Vector3(), tmpP = new Vector3(), tmpV = new Vector3();
@@ -184,7 +232,7 @@ export function createWash(canvas, options = {}) {
         if (/^Paint 1/.test(m.name)) { m.color.copy(paint); m.metalness = 0.82; m.roughness = 0.27; m.clearcoat = 1; m.clearcoatRoughness = 0.035; m.envMapIntensity = 1.4; if (m.normalScale) m.normalScale.set(0.3, 0.3); parts.paint.push(m); }
         else if (/^Paint 2/.test(m.name)) { m.color.copy(trim); m.metalness = 0.7; m.roughness = 0.22; m.clearcoat = 1; m.clearcoatRoughness = 0.05; m.envMapIntensity = 1.1; parts.trim.push(m); }
         else if (/^Interior 3/.test(m.name)) { m.color.copy(seats); m.roughness = 0.55; parts.seats.push(m); }
-        else if (m.name === "Glass") { m.transmission = 0; m.transparent = true; m.opacity = 0.3; m.color.set(0x0a1626); m.roughness = 0.03; m.metalness = 0.9; m.envMapIntensity = 1.7; m.depthWrite = false; parts.glass.push(m); }
+        else if (m.name === "Glass") { m.transmission = 0; m.transparent = true; m.opacity = 0.4; m.color.set(0x081320); m.roughness = 0.03; m.metalness = 0.9; m.envMapIntensity = 1.7; m.depthWrite = false; parts.glass.push(m); }
         else if (m.name === "Rim2") { m.color.set(0xdfe6f0); m.roughness = 0.12; m.metalness = 1; m.envMapIntensity = 1.3; parts.rims.push(m); }
         else if (m.name === "Headlight") { m.emissive = new Color(0xdff3ff); parts.headlight.push(m); }
         else if (m.name === "Brakelight") { m.emissive = new Color(0xff2a3c); parts.brake.push(m); }
@@ -192,6 +240,7 @@ export function createWash(canvas, options = {}) {
         m.userData.clean = { color: m.color.clone(), roughness: m.roughness, metalness: m.metalness, clearcoat: m.clearcoat || 0, env: m.envMapIntensity === undefined ? 1 : m.envMapIntensity, opacity: m.opacity };
       });
     });
+    parts.paint.concat(parts.trim, parts.glass).forEach(sudsify);
     // Hotspots, in turntable space, from the real geometry.
     const boxOf = name => { const o = car.getObjectByName(name); return o ? new Box3().setFromObject(o) : null; };
     const wheel = car.getObjectByName("WheelFrontL"); if (wheel) { const p = wheel.getWorldPosition(new Vector3()); hot.wheels = { p: new Vector3(p.x + 0.16, p.y, p.z), n: new Vector3(1, 0, 0) }; }
@@ -206,6 +255,13 @@ export function createWash(canvas, options = {}) {
     // Warm light inside the cabin for the interior chapter.
     cabinGlow = new Mesh(new SphereGeometry(0.5, 12, 8), new MeshBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }));
     cabinGlow.position.set(0, 0.95, -0.1); cabinGlow.scale.set(1.5, 0.5, 1.8); turntable.add(cabinGlow);
+    // A darker patch under each tyre grounds the car on the floor.
+    const patchMap = radialTexture([[0, "rgba(0,0,0,.78)"], [0.55, "rgba(0,0,0,.34)"], [1, "rgba(0,0,0,0)"]], 128);
+    parts.wheels.forEach(w => {
+      const at = w.getWorldPosition(new Vector3()); turntable.worldToLocal(at);
+      const patch = new Mesh(new PlaneGeometry(0.62, 1.0), new MeshBasicMaterial({ map: patchMap, transparent: true, depthWrite: false }));
+      patch.rotation.x = -Math.PI / 2; patch.position.set(at.x, 0.011, at.z); patch.renderOrder = 1; turntable.add(patch);
+    });
     buildFoam(car);
     turntable.rotation.y = spun;
     return car;
@@ -213,29 +269,38 @@ export function createWash(canvas, options = {}) {
 
   function buildFoam(car) {
     const q = Q();
-    const geo = new IcosahedronGeometry(1, 1);
-    const mat = new MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1.1, emissive: new Color(0xbcd8ff), emissiveIntensity: 0.3 });
+    // Small, slightly flattened bubbles that sit on the suds film drawn by the paint shader.
+    const geo = new SphereGeometry(1, 7, 5);
+    const mat = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0, envMapIntensity: 0.9, emissive: new Color(0xc4dcff), emissiveIntensity: 0.26 });
     foam = new InstancedMesh(geo, mat, q.foam); foam.instanceMatrix.setUsage(DynamicDrawUsage); foam.frustumCulled = false; foam.visible = false;
-    // Every painted or glazed exterior surface takes foam.
+    // Every painted or glazed exterior surface can take suds.
     const meshes = []; car.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && /^(Paint|Glass)/.test(o.material.name) && !/Mirror|Handle/.test(o.name + (o.parent ? o.parent.name : ""))) meshes.push(o); });
-    const data = []; const p = new Vector3(), n = new Vector3();
+    const data = []; const p = new Vector3(), n = new Vector3(), tint = new Color();
     const inv = new Matrix4().copy(turntable.matrixWorld).invert();
     if (meshes.length) {
-      // Weight each panel by its real area so suds cover the car evenly.
+      // Weight each panel by its real area; the suds field decides where bubbles may sit.
       const up = new Vector3(0, 1, 0); let total = 0;
       const samplers = meshes.map(m => { const sm = new MeshSurfaceSampler(m).setRandomGenerator(rand).build(); const scale = m.matrixWorld.getMaxScaleOnAxis(); const area = (sm.distribution ? sm.distribution[sm.distribution.length - 1] : 1) * scale * scale; total += area; return { m, s: sm, upTo: total }; });
       foam.userData.areas = samplers.map((x, i) => [x.m.name, +(x.upTo - (i ? samplers[i - 1].upTo : 0)).toFixed(2)]);
       let guard = 0;
-      while (data.length < q.foam && guard++ < q.foam * 30) {
+      while (data.length < q.foam && guard++ < q.foam * 60) {
         const r = rand() * total; const pick = samplers.find(x => r <= x.upTo) || samplers[0];
         pick.s.sample(p, n);
         p.applyMatrix4(pick.m.matrixWorld).applyMatrix4(inv); n.transformDirection(pick.m.matrixWorld).normalize();
-        if (n.y < -0.3 || p.y < 0.2) continue;
-        const size = 0.035 + rand() * rand() * 0.105;
+        if (n.y < -0.25 || p.y < 0.22) continue;
+        // Small bubbles sit where the film is, more of them on surfaces that face up.
+        const field = sudsField(p.x, p.y, p.z);
+        if (field < SUDS_EDGE[1] + 0.06 || rand() > 0.45 + 0.55 * Math.max(0, n.y)) continue;
+        const size = 0.009 + rand() * rand() * 0.03, sq = 0.45 + rand() * 0.3, lift = size * sq * 0.4;
         const qn = new Quaternion().setFromUnitVectors(up, n);
-        data.push({ x: p.x + n.x * size * 0.35, y: p.y + n.y * size * 0.35, z: p.z + n.z * size * 0.35, s: size, q: qn, th: rand() * 0.84, out: rand() * 0.75, wob: rand() * TAU, sq: 0.5 + rand() * 0.3 });
+        // Each bubble pops up just after the film has reached its spot.
+        const th = clamp01((SUDS_EDGE[0] - field) / (SUDS_EDGE[0] - SUDS_EDGE[1])) * 0.8 + 0.04 + rand() * 0.06;
+        const shade = 0.9 + rand() * 0.1;
+        foam.setColorAt(data.length, tint.setRGB(shade * 0.97, shade * 0.99, shade));
+        data.push({ x: p.x + n.x * lift, y: p.y + n.y * lift, z: p.z + n.z * lift, s: size, q: qn, th: Math.min(0.84, th), out: rand() * 0.75, wob: rand() * TAU, sq });
       }
     }
+    if (foam.instanceColor) foam.instanceColor.needsUpdate = true;
     foam.userData.items = data; foam.count = data.length; turntable.add(foam);
 
     // Rinse: thin streaks of water falling around the car.
@@ -267,11 +332,14 @@ export function createWash(canvas, options = {}) {
 
   function applyState(t, dt) {
     const dirt = T.dirt(t), foamAmt = T.foam(t), rinse = T.rinse(t), wet = T.wet(t), door = T.door(t), hoodOpen = T.hood(t), lights = T.lights(t);
-    const grime = tmpV.set(0.2, 0.13, 0.065);
-    const mix = (m, k, rough, coat, env) => { const c = m.userData.clean; m.color.setRGB(lerp(c.color.r, grime.x, k), lerp(c.color.g, grime.y, k), lerp(c.color.b, grime.z, k)); m.roughness = lerp(c.roughness, rough, dirt); m.metalness = lerp(c.metalness, 0.05, dirt); if (c.clearcoat) m.clearcoat = lerp(c.clearcoat, coat, dirt); m.envMapIntensity = lerp(c.env * (1 + 0.28 * wet), env, dirt); };
-    parts.paint.forEach(m => { mix(m, dirt * 0.93, 0.95, 0, 0.75); m.clearcoatRoughness = lerp(0.05, 0.012, wet); });
-    parts.trim.forEach(m => mix(m, dirt * 0.75, 0.95, 0, 0.5));
-    parts.rims.forEach(m => mix(m, dirt * 0.7, 0.9, 0, 0.4));
+    const grime = tmpV.set(0.3, 0.29, 0.27);
+    // k tints the whole material (dark trim and rims); haze is how much shine the dust takes off.
+    const mix = (m, k, haze) => { const c = m.userData.clean; m.color.setRGB(lerp(c.color.r, grime.x, k), lerp(c.color.g, grime.y, k), lerp(c.color.b, grime.z, k)); m.roughness = lerp(c.roughness, 0.9, dirt * haze); m.metalness = lerp(c.metalness, 0.1, dirt * haze); if (c.clearcoat) m.clearcoat = lerp(c.clearcoat, 0.05, dirt * haze); m.envMapIntensity = lerp(c.env * (1 + 0.28 * wet), 0.55, dirt * haze); };
+    const rinsed = t > 1.0 ? 1 - foamAmt : 0;
+    suds.uSuds.value = foamAmt; suds.uSudsSlide.value = rinsed * rinsed * 0.45; suds.uDirt.value = dirt; suds.uSudsMat.value.copy(turntable.matrixWorld).invert();
+    parts.paint.forEach(m => { mix(m, 0, 0.62); m.clearcoatRoughness = lerp(0.05, 0.012, wet); });
+    parts.trim.forEach(m => mix(m, dirt * 0.4, 0.9));
+    parts.rims.forEach(m => mix(m, dirt * 0.6, 0.9));
     parts.glass.forEach(m => { const c = m.userData.clean; m.roughness = lerp(c.roughness, 0.55, dirt); m.opacity = lerp(c.opacity, 0.5, dirt * 0.8); });
     parts.headlight.forEach(m => { m.emissiveIntensity = 0.3 + lights * 5; });
     parts.brake.forEach(m => { m.emissiveIntensity = 0.4 + lights * 2.2; });
@@ -290,7 +358,7 @@ export function createWash(canvas, options = {}) {
         for (let i = 0; i < items.length; i++) {
           const f = items[i];
           const grow = t > 1.0 ? clamp01((foamAmt - f.out * 0.9) / 0.14) : clamp01((foamAmt - f.th) / 0.16);
-          const s = f.s * smooth(grow) * (1 + 0.06 * Math.sin(state.time * 1.7 + f.wob));
+          const s = f.s * smooth(grow) * (1 + 0.035 * Math.sin(state.time * 1.7 + f.wob));
           tmpP.set(f.x, f.y - rinsing * rinsing * (0.5 + f.out) * 0.9, f.z); tmpS.set(s, s * f.sq, s);
           foam.setMatrixAt(i, tmpM.compose(tmpP, f.q, tmpS));
         }
@@ -318,7 +386,7 @@ export function createWash(canvas, options = {}) {
     }
     bubbles.instanceMatrix.needsUpdate = true;
     scene.environmentRotation.y = T.sweep(t) + state.time * 0.02;
-    ring.material.opacity = 0.35 + 0.25 * Math.sin(state.time * 1.3) * 0.5 + wet * 0.2;
+    ring.material.opacity = 0.24 + 0.06 * Math.sin(state.time * 1.3) + wet * 0.12;
     ring.rotation.z = state.time * 0.05;
   }
 
@@ -331,7 +399,7 @@ export function createWash(canvas, options = {}) {
     const paneW = centred ? 0.9 : wide ? 0.6 : 0.94, paneH = centred ? 0.86 : wide ? 0.8 : band;
     const hfovPane = 2 * Math.atan(Math.tan(vfov / 2) * aspect * paneW);
     const span = CAM.span(t);
-    const need = Math.max((span / 2) / Math.tan(hfovPane / 2), (span * 0.34) / Math.tan((vfov * paneH) / 2));
+    const need = Math.max((span / 2) / Math.tan(hfovPane / 2), (span * 0.3) / Math.tan((vfov * paneH) / 2));
     const dist = Math.max(CAM.dist(t), need);
     const idle = Math.sin(state.time * 0.32) * 0.07 * (1 - Math.min(1, Math.abs(t - Math.round(t)) * 3));
     const yaw = CAM.yaw(t) + idle + state.px * 0.1;

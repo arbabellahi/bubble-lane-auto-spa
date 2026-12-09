@@ -87,20 +87,52 @@ test('the homepage journey has six stops, one headline and stills for every stop
   assert.match(journey, /data-motion-toggle hidden aria-pressed="false"/);
 });
 
-test('every pin points at a part the 3D engine knows and shows a current price', () => {
+test('pins name a feature on a part the 3D engine knows; prices stay in the list beside the car', () => {
   const engine = readFileSync(root + 'src3d/engine.js', 'utf8');
   const parts = new Set([...engine.matchAll(/\bhot\.([a-z]+) = /g)].map(m => m[1]));
   const html = home();
-  const pins = [...html.matchAll(/<div class="pin" data-pin="([a-z]+)" data-chapter="(\d)"/g)];
-  assert.ok(pins.length >= 8);
-  for (const [, part, chapter] of pins) {
+  const pins = [...html.matchAll(/<div class="pin" data-pin="([a-z]+)" data-chapter="(\d)"[^>]*><i><\/i><span>(.*?)<\/span><\/div>/g)];
+  assert.ok(pins.length >= 6 && pins.length <= 10);
+  for (const [, part, chapter, label] of pins) {
     assert.ok(parts.has(part), part + ' is a known hotspot');
     assert.ok(Number(chapter) >= 1 && Number(chapter) <= 4);
+    assert.doesNotMatch(label, /\$\d/, 'a pin does not repeat a price');
   }
-  assert.match(html, /data-pin="roof"[^>]*><i><\/i><span><small>Basic Express<\/small>Soft-cloth wash <b>\$9\.99<\/b>/);
+  assert.match(html, /data-pin="wheels"[^>]*><i><\/i><span><small>Ultimate adds<\/small>Wheels \+ underbody<\/span>/);
+});
+
+test('each stop shows current prices and one primary action for its kind of customer', () => {
+  const journey = html => html.match(/<section class="journey"[\s\S]*?<\/section>/)[0];
+  const stop = (html, n) => journey(html).match(new RegExp('<article class="chapter[^"]*" id="stop-' + n + '"[\\s\\S]*?<\\/article>'))[0];
+  const html = home();
+  // Tunnel: directions. Inside & Out: compare. Detailing: request a time. Specialty: view services. Passes: compare passes.
+  assert.match(stop(html, 1), /<a class="btn" href="https:\/\/www\.google\.com\/maps\/dir\/[^"]*"[^>]*>Get directions<\/a>/);
+  assert.match(stop(html, 2), /<a class="btn" href="#inside">Compare packages<\/a>/);
+  assert.doesNotMatch(stop(html, 2), /data-request=/, 'the home page stop does not pick a package for the customer');
+  assert.match(stop(html, 3), /<a class="btn" href="\/\?service=Full%20Detail#request" data-request="Full Detail">Request a time<\/a>/);
+  assert.match(stop(html, 4), /<a class="btn" href="#specialty">View services<\/a>/);
+  assert.match(stop(html, 5), /<a class="btn" href="\/memberships\/">Compare passes<\/a>/);
+  for (let n = 1; n <= 5; n++) assert.equal(stop(html, n).match(/class="btn"/g).length, 1, 'stop ' + n + ' has one primary button');
+  assert.match(stop(html, 1), /<p class="price-tag"><small>from<\/small>\$9\.99<\/p>/);
+  assert.match(stop(html, 1), /Ultimate Express<small>Adds underbody, triple foam, wheels, towel dry<\/small><\/span><b>\$19\.99<\/b>/);
+  // Each pass price sits with its own benefit.
+  assert.match(stop(html, 5), /Exterior passes<small>Unlimited tunnel washes, up to one a day · Basic or Ultimate<\/small><\/span><b><small>from<\/small> \$19\.99<\/b>/);
+  assert.match(stop(html, 5), /Inside &amp; Out passes<small>Four visits a month, no rollover · Silver, Gold or Diamond<\/small><\/span><b><small>from<\/small> \$89\.99<\/b>/);
   const changed = structuredClone(defaults);
-  changed.services['Basic Express'].price = 1299;
-  assert.match(home(changed), /data-pin="roof"[^>]*><i><\/i><span><small>Basic Express<\/small>Soft-cloth wash <b>\$12\.99<\/b>/);
+  changed.services['Basic Express'].price = 1299; changed.services['Silver Monthly'].price = 9499;
+  assert.match(stop(home(changed), 1), /<p class="price-tag"><small>from<\/small>\$12\.99<\/p>/);
+  assert.match(stop(home(changed), 5), /<b><small>from<\/small> \$94\.99<\/b>/);
+});
+
+test('the package selector marks an add-on that the chosen package already includes', () => {
+  const html = home();
+  assert.match(html, /<li data-included-with="Gold Diamond"><span>Rubber-mat wash <small>· included with Gold and Diamond<\/small><\/span><span data-addon-price>\$4\.99<\/span><\/li>/);
+  for (const tier of ['Silver', 'Gold', 'Diamond']) {
+    assert.match(html, new RegExp('<button type="button" class="slab" data-tier="' + tier + '" aria-pressed="false"><span>' + tier + ' <b data-size-price="' + tier + '">'));
+    assert.match(html, new RegExp('href="/\\?service=' + tier + '#request" data-request="' + tier + '" data-size-aware>Request ' + tier + '</a>'));
+  }
+  const script = readFileSync(site + 'assets/bl.js', 'utf8');
+  assert.match(script, /'Included with ' \+ tier/);
 });
 
 test('a stop that is switched off is served hidden, with its navigation link', () => {

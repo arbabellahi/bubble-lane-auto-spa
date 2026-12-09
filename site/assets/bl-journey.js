@@ -61,13 +61,14 @@
     poster.setAttribute('src', next);
   }
   // On tall screens the car is fitted into the part of the stage above the active chapter's copy.
-  var header = document.querySelector('.site-header'), stage = journey.querySelector('.journey-stage');
+  var header = document.querySelector('.site-header'), stage = journey.querySelector('.journey-stage'), bandBottom = 0;
   function frameCar(immediate) {
     if (!wash || !wash.setFrame || mode !== 'tall' || active < 0) return;
     var body = chapters[active].querySelector('.chapter-body'), box = stage.getBoundingClientRect();
     if (!body || !box.height) return;
-    var topEdge = ((header ? header.offsetHeight : 0) + 40) / box.height, bottomEdge = (body.getBoundingClientRect().top - box.top - 12) / box.height;
+    var topEdge = ((header ? header.offsetHeight : 0) + (window.innerWidth < 600 ? 10 : 40)) / box.height, bottomEdge = (body.getBoundingClientRect().top - box.top - 10) / box.height;
     wash.setFrame(topEdge, bottomEdge, immediate);
+    bandBottom = bottomEdge * box.height;
   }
   function setActive(i) {
     active = i;
@@ -95,6 +96,7 @@
   // Runs at start and whenever the window changes shape (rotation, resize, split view).
   function arrange() {
     var next = layoutFor(window.innerWidth, window.innerHeight);
+    pins.forEach(function (p) { p.labelWidth = 0; });
     if (next.mode !== mode) { mode = next.mode; if (wash && wash.setLayout) wash.setLayout(mode); if (!ready && active >= 0) showStill(active); }
     if (next.live !== live) {
       live = next.live;
@@ -117,14 +119,24 @@
   var hash = /^#stop-(\d)$/.exec(window.location.hash), landing = hash ? scenes.indexOf(Number(hash[1])) : -1; if (live && landing > 0) go(landing, false);
 
   function placePins(list) {
-    // On tall screens the copy sits under the car, so labels low on the stage point up, away from it.
-    var byId = {}, width = canvas.clientWidth, floor = canvas.clientHeight * (mode === 'wide' ? 0.82 : 0.33);
+    // Labels low on the stage point up, away from the copy (which sits under the car on tall screens).
+    var byId = {}, width = canvas.clientWidth, tall = mode !== 'wide';
+    var floor = tall && bandBottom ? bandBottom - 70 : canvas.clientHeight * (tall ? 0.33 : 0.82);
     for (var k = 0; k < list.length; k++) byId[list[k].id] = list[k];
     for (var n = 0; n < pins.length; n++) {
       var pin = pins[n], h = byId[pin.getAttribute('data-pin')];
       var on = !!h && h.visible && !pin.hidden && Number(pin.getAttribute('data-chapter')) === scenes[active] && Math.abs(pos - active) < 0.22;
       pin.classList.toggle('is-on', on);
-      if (h && on) { pin.style.transform = 'translate(' + h.x.toFixed(1) + 'px,' + h.y.toFixed(1) + 'px)'; pin.setAttribute('data-dir', pinDirection(h.x, width, pin.hasAttribute('data-below') && h.y < floor, pin.getAttribute('data-prefer'))); }
+      if (!h || !on) continue;
+      // On tall screens a label that would sit under the stop markers and pause button drops below its point.
+      var ceiling = tall ? (header ? header.offsetHeight : 0) + 84 : 0;
+      var dir = pinDirection(h.x, width, (pin.hasAttribute('data-below') || h.y < ceiling) && h.y < floor, pin.getAttribute('data-prefer'));
+      pin.style.transform = 'translate(' + h.x.toFixed(1) + 'px,' + h.y.toFixed(1) + 'px)';
+      pin.setAttribute('data-dir', dir);
+      // Keep the whole label on the stage: slide it sideways when it would cross an edge.
+      var label = pin.lastElementChild, w = pin.labelWidth || (pin.labelWidth = label.offsetWidth), gap = tall ? 22 : 46, edge = 8;
+      var left = /left/.test(dir) ? h.x - gap - w : h.x + gap, shift = left < edge ? edge - left : left + w > width - edge ? width - edge - (left + w) : 0;
+      label.style.setProperty('--sx', shift.toFixed(0) + 'px');
     }
   }
   function boot() {
