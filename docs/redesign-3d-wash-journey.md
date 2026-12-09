@@ -282,6 +282,29 @@ After publishing, one clearly labelled test request is sent through the live for
 
 ## Release
 
+Published as Sites version 64 (commit `298ce7d`) on 2026-12-09 at about 3:35 PM Chicago time, with
+the Sites helper from the owner's Mac (build and build check passed; 164 tests passed before
+publishing). Request cleanup cutoff: 2026-12-09T21:28:00Z (3:28 PM Chicago).
+
+Live checks after publishing (https://bubblelaneautospa.com):
+
+- Every public page returns 200, the missing-page test 404, `/admin/` 401 without sign-in; the
+  security policy header is unchanged.
+- The first read saved the updated menu once: the pages carry settings revision 2 (menu version
+  8) with tint $349 / $549; the tint page, its search description and the structured data agree
+  (Window Tint minimum price 349, Ceramic Window Tint 549, headlights 49.99 / 59.99).
+- "Hand-dried windows" on the home page, Express, Inside & Out and passes pages; no "towel"
+  anywhere; every page loads `request-flow.js?v=2026-12-c`.
+- One labelled test request was sent through the live form: `BL-C6F5A1D0810D` (Gold, SUV, $54.98,
+  Saturday 12 December morning, source `website-check / test / release-64`). It is newer than the
+  cutoff, so the cleanup keeps it. The cleanup itself runs on the owner's first dashboard load
+  and could not be observed from here.
+
+Rollback: Sites version 63 (commit `076f384`). A rollback restores the old wording but not
+deleted requests; tint stays $349 / $549 because it is now in the saved settings.
+
+### Earlier releases
+
 Published as Sites version 63 (commit `076f384`) on 2026-12-09 with the Sites helper from the
 owner's Mac: tests, build and build check passed, deployment succeeded.
 
