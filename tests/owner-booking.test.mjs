@@ -10,6 +10,7 @@ import { checkCSRF, csrfToken, requireOwner, sameOrigin } from '../server/securi
 import {engineNotice} from '../server/engine-notice.ts';
 import { validateBooking, validateSource, sendPushToOwner, OLD_REQUESTS_CUTOFF, OLD_REQUESTS_MARKER } from '../server/bookings.ts';
 import { imageInfo } from '../server/photos.ts';
+import { MENU_UPDATE_NOTE } from '../server/business.ts';
 
 // Vite's ?raw HTML import is the only browser build convention needed by app.ts.
 const rawHook = registerHooks({
@@ -1197,41 +1198,115 @@ test('hourly Gmail mode persists one queue entry at save time and records an own
   assert.equal(f.sqlite.prepare('SELECT status FROM bookings').get().status, 'new');
 });
 
-test('the one-time cleanup removes requests from before the release, keeps newer ones and runs once', async t => {
+const HOUR = 3600000, CUTOFF = Date.parse(OLD_REQUESTS_CUTOFF);
+const requestRow = f => (id, at) => f.sqlite.prepare("INSERT INTO bookings (id,fingerprint,created_at,status,name,phone,email,service,vehicle,vehicle_size,preferred_date,preferred_time,menu_estimate,notes,email_status,push_status) " +
+  "VALUES (?,?,?,'new','Test Customer','3125550100','','Gold','Car','Sedan','','flexible (Chicago time)','$49.99','','queued_gmail','pending')").run(id, id, at);
+const inbox = async (f, options = { owner: true }, path = '/api/admin/bookings', env = f.env) => {
+  const response = await handleRequest(request(path, options), env, f.ctx);
+  return { status: response.status, ids: response.status === 200 ? (await response.json()).bookings.map(item => item.id).sort() : null };
+};
+const cleanupMarker = f => { const row = f.sqlite.prepare('SELECT value FROM settings WHERE key = ?').get(OLD_REQUESTS_MARKER); return row ? JSON.parse(row.value) : null; };
+
+test('the request cleanup cutoff had already passed when this release was built', () => {
+  assert.match(OLD_REQUESTS_CUTOFF, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/, 'same format as created_at');
+  assert.ok(CUTOFF <= Date.now(), 'OLD_REQUESTS_CUTOFF must be a time before the release is built, never a future time');
+});
+
+test('the one-time cleanup runs on the owner\'s first dashboard load: older requests go, newer ones stay, and it never runs again', async t => {
   const f = fixture(t, { requestsCleared: false });
-  t.mock.method(console, 'log', () => {});
-  t.mock.method(console, 'error', () => {});
-  const insert = (id, at) => f.sqlite.prepare("INSERT INTO bookings (id,fingerprint,created_at,status,name,phone,email,service,vehicle,vehicle_size,preferred_date,preferred_time,menu_estimate,notes,email_status,push_status) " +
-    "VALUES (?,?,?,'new','Test Customer','3125550100','','Gold','Car','Sedan','','flexible (Chicago time)','$49.99','','pending','pending')").run(id, id, at);
-  const cutoff = Date.parse(OLD_REQUESTS_CUTOFF);
+  const logs = t.mock.method(console, 'log', () => {});
+  const errors = t.mock.method(console, 'error', () => {});
+  t.mock.timers.enable({ apis: ['Date'], now: CUTOFF + 3 * HOUR });
+  const insert = requestRow(f);
   insert('BL-OLD-CLEAN-0001', '2026-11-20T15:00:00.000Z');
-  insert('BL-OLD-CLEAN-0002', new Date(cutoff - 1).toISOString());
-  insert('BL-NEW-CLEAN-0003', new Date(cutoff + 1).toISOString());
-  await ownerSession(f);
-  const list = async () => {
-    const response = await handleRequest(request('/api/admin/bookings', { owner: true }), f.env, f.ctx);
-    assert.equal(response.status, 200);
-    return (await response.json()).bookings.map(item => item.id).sort();
-  };
-  // If the database refuses the cleanup, the dashboard still loads and nothing is removed.
+  insert('BL-OLD-CLEAN-0002', new Date(CUTOFF - 1).toISOString());
+  insert('BL-KEEP-CLEAN-0003', OLD_REQUESTS_CUTOFF);
+  insert('BL-KEEP-CLEAN-0004', new Date(CUTOFF + 1).toISOString());
+  const all = ['BL-KEEP-CLEAN-0003', 'BL-KEEP-CLEAN-0004', 'BL-OLD-CLEAN-0001', 'BL-OLD-CLEAN-0002'];
+  const ownerToken = await ownerSession(f);
+  // A manager's dashboard, a cross-site request and a rejected page request never run it.
+  const granted = await handleRequest(request('/api/admin/staff', { method: 'PUT', owner: true, csrf: ownerToken, data: { email: 'mgr@example.com', role: 'manager' } }), f.env, f.ctx);
+  assert.equal(granted.status, 200);
+  const manager = { owner: true, email: 'mgr@example.com', id: 'manager-test-id' };
+  assert.equal((await handleRequest(request('/api/admin/session', manager), f.env, f.ctx)).status, 200);
+  assert.deepEqual(await inbox(f, manager), { status: 200, ids: all });
+  assert.deepEqual(await inbox(f, { owner: true, headers: { 'Sec-Fetch-Site': 'cross-site' } }), { status: 200, ids: all });
+  assert.equal((await inbox(f, { owner: true }, '/api/admin/bookings?before=nope&id=x')).status, 400);
+  assert.equal(cleanupMarker(f), null);
+  // If the database refuses the transaction, the dashboard still loads, nothing is removed and the next load tries again.
   const batch = f.env.DB.batch;
   f.env.DB.batch = async () => { throw new Error('database busy'); };
-  assert.deepEqual(await list(), ['BL-NEW-CLEAN-0003', 'BL-OLD-CLEAN-0001', 'BL-OLD-CLEAN-0002']);
-  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM settings WHERE key = ?').get(OLD_REQUESTS_MARKER).n, 0);
-  // The next load removes everything from before the cutoff and keeps the newer request.
+  assert.deepEqual(await inbox(f), { status: 200, ids: all });
+  assert.equal(errors.mock.callCount(), 1);
+  assert.equal(cleanupMarker(f), null);
   f.env.DB.batch = batch;
-  assert.deepEqual(await list(), ['BL-NEW-CLEAN-0003']);
-  const marker = JSON.parse(f.sqlite.prepare('SELECT value FROM settings WHERE key = ?').get(OLD_REQUESTS_MARKER).value);
-  assert.deepEqual([marker.before, marker.removed], [OLD_REQUESTS_CUTOFF, 2]);
-  // Once done it never runs again, in this instance or a fresh one that only sees the marker.
-  insert('BL-OLD-CLEAN-0004', '2026-11-21T15:00:00.000Z');
-  assert.deepEqual(await list(), ['BL-NEW-CLEAN-0003', 'BL-OLD-CLEAN-0004']);
-  f.env.DB = { ...f.env.DB };
-  assert.deepEqual(await list(), ['BL-NEW-CLEAN-0003', 'BL-OLD-CLEAN-0004']);
+  assert.deepEqual(await inbox(f, { owner: true, headers: { 'Sec-Fetch-Site': 'same-origin' } }), { status: 200, ids: ['BL-KEEP-CLEAN-0003', 'BL-KEEP-CLEAN-0004'] });
+  const marker = cleanupMarker(f);
+  assert.deepEqual([marker.cutoff, marker.before, marker.removed], [OLD_REQUESTS_CUTOFF, OLD_REQUESTS_CUTOFF, 2]);
+  assert.equal(errors.mock.callCount(), 1, 'no error after the successful run');
+  assert.equal(logs.mock.callCount(), 1);
+  // Once done it never runs again, in this instance or in a fresh one that only sees the marker.
+  insert('BL-OLD-CLEAN-0005', '2026-11-21T15:00:00.000Z');
+  const remaining = ['BL-KEEP-CLEAN-0003', 'BL-KEEP-CLEAN-0004', 'BL-OLD-CLEAN-0005'];
+  assert.deepEqual((await inbox(f)).ids, remaining);
+  assert.deepEqual((await inbox(f, { owner: true }, '/api/admin/bookings', { ...f.env, DB: { ...f.env.DB } })).ids, remaining);
+  assert.equal(errors.mock.callCount(), 1);
   // A request made through the form after the release is kept.
   assert.equal((await handleRequest(request('/api/bookings', { method: 'POST', data: booking() }), f.env, f.ctx)).status, 201);
   await f.drain();
-  assert.equal((await list()).length, 3);
+  assert.equal((await inbox(f)).ids.length, 4);
+});
+
+test('requests from the two hours before the first load are kept, and two first loads at once remove the rows only once', async t => {
+  const f = fixture(t, { requestsCleared: false });
+  const logs = t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'error', () => {});
+  const firstLoad = CUTOFF + 30 * 60000;
+  t.mock.timers.enable({ apis: ['Date'], now: firstLoad });
+  const insert = requestRow(f);
+  insert('BL-OLD-CLEAN-0101', new Date(CUTOFF - 3 * HOUR).toISOString());
+  insert('BL-RECENT-CLEAN-0102', new Date(CUTOFF - HOUR).toISOString());
+  insert('BL-OLD-CLEAN-0103', '2026-10-01T12:00:00.000Z');
+  await ownerSession(f);
+  // Two instances that both miss the marker check run the transaction; only the one that stored the marker deletes.
+  const blind = () => ({ ...f.env, DB: { ...f.env.DB, prepare: sql => /SELECT 1 AS done FROM settings/.test(sql) ? { bind: () => ({ first: async () => null }) } : f.env.DB.prepare(sql) } });
+  const results = await Promise.all([blind(), blind()].map(env => inbox(f, { owner: true }, '/api/admin/bookings', env)));
+  assert.deepEqual(results.map(result => result.status), [200, 200]);
+  assert.deepEqual(f.sqlite.prepare('SELECT id FROM bookings ORDER BY id').all().map(row => row.id), ['BL-RECENT-CLEAN-0102']);
+  const marker = cleanupMarker(f);
+  assert.equal(marker.before, new Date(firstLoad - 2 * HOUR).toISOString());
+  assert.equal(marker.removed, 2);
+  assert.equal(logs.mock.callCount(), 1, 'only one run removed anything');
+});
+
+test('a release that changes the menu saves it once, so a dashboard tab or request form opened earlier must reload', async t => {
+  const f = fixture(t);
+  const older = JSON.parse(readFileSync(new URL('../server/business-defaults.json', import.meta.url), 'utf8'));
+  older.menuVersion = 7; older.services['Window Tint'].price = 29900; older.services['Ceramic Window Tint'].price = 49900;
+  f.sqlite.prepare('INSERT INTO business_revisions (revision, config, changed_by, changed_at) VALUES (1, ?, ?, ?)')
+    .run(JSON.stringify(older), 'owner-stable-id test@example.com', '2026-12-01T00:00:00.000Z');
+  const csrf = await ownerSession(f);
+  const call = (path, options = {}) => handleRequest(request(path, options), f.env, f.ctx);
+  const tint = await (await call('/window-tint/')).text();
+  assert.ok(tint.includes('$349.00'), 'standard tint at the new price');
+  assert.ok(tint.includes('Starting at $549'), 'ceramic tint at the new price');
+  assert.ok(!tint.includes('$299'), 'no old standard tint price');
+  assert.ok(tint.includes('Ceramic Window Tint · Starting at $549') && !tint.includes('Ceramic Window Tint · Starting at $499'), 'request form lists ceramic at the new price');
+  const saved = await (await call('/api/admin/business', { owner: true })).json();
+  assert.deepEqual([saved.revision, saved.history[0].changedBy, saved.config.menuVersion], [2, MENU_UPDATE_NOTE, 8]);
+  assert.deepEqual([saved.config.services['Window Tint'].price, saved.config.services['Ceramic Window Tint'].price], [34900, 54900]);
+  await call('/');
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM business_revisions').get().n, 2, 'later reads add nothing');
+  // A dashboard tab opened before the release holds revision 1 and the old prices: its save is refused.
+  const stale = await call('/api/admin/business', { method: 'PUT', owner: true, csrf, data: { config: { ...older, holidays: ['2026-12-25'] }, revision: 1 } });
+  assert.equal(stale.status, 409);
+  // A request form opened before the release is asked to reload; a new one goes through at the new price.
+  assert.equal((await call('/api/bookings', { method: 'POST', data: booking({ service: 'Window Tint', catalog_revision: 1, request_reference: 'BL-TINT-OLDFORM1' }) })).status, 409);
+  assert.equal((await call('/api/bookings', { method: 'POST', data: booking({ service: 'Window Tint', catalog_revision: 2, request_reference: 'BL-TINT-NEWFORM2' }) })).status, 201);
+  await f.drain();
+  assert.equal(f.sqlite.prepare("SELECT menu_estimate FROM bookings WHERE id = 'BL-TINT-NEWFORM2'").get().menu_estimate, 'From $349.00');
+  // A tab opened after the release saves normally.
+  assert.equal((await call('/api/admin/business', { method: 'PUT', owner: true, csrf, data: { config: saved.config, revision: 2 } })).status, 200);
 });
 
 test('the owner can page past 200 requests created at the same time without losing a reference', async t => {

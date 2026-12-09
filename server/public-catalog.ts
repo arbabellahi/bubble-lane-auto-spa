@@ -21,6 +21,8 @@ const pages:Record<string,string[]> = {
 const dayNames=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const asJson=(data:unknown)=>JSON.stringify(data).replace(/</g,"\\u003c");
 const dollars=(cents:number)=>"$"+(cents/100).toFixed(2);
+// Shown on the pages as "from" or "starting" prices, so structured data gives them as a minimum price.
+const startingPrices = new Set(["Full Detail","Hand Wash","Engine Wash","Window Tint"]);
 const serviceDescriptions:Record<string,string> = {
   "Engine Wash":"Engine-bay cleaning add-on starting price. Vehicle inspection and approval of the final price are required.",
   "Hand Wash":"Exterior hand wash starting price. Staff confirms the price for the vehicle’s size and condition before work.",
@@ -101,7 +103,9 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
         ...(isSpecialty(name) ? (c.services[name].price === null ? {description:"Request a Quote"} : {
           description:specialtyEstimate(c.services[name].price),
           priceSpecification:{"@type":"PriceSpecification",minPrice:c.services[name].price! / 100,priceCurrency:"USD"}
-        }) : c.services[name].price===null?{description:"Price quoted for the vehicle before work."}:{price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD"}),
+        }) : c.services[name].price===null?{description:"Price quoted for the vehicle before work."}
+          : startingPrices.has(name)?{priceSpecification:{"@type":"PriceSpecification",minPrice:c.services[name].price!/100,priceCurrency:"USD"}}
+          : {price:(c.services[name].price!/100).toFixed(2),priceCurrency:"USD"}),
         itemOffered:{"@type":"Service",name,...(isSpecialty(name) ? {description:specialtyServices[name].description} : serviceDescriptions[name]?{description:serviceDescriptions[name]}:{})}
       }));
       if(node["@type"]==="AutoWash")node.hasOfferCatalog={"@type":"OfferCatalog",name:"Wash and detailing menu",itemListElement:offers};

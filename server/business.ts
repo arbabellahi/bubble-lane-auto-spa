@@ -100,11 +100,27 @@ export function upgradeServices(config:BusinessConfig):BusinessConfig {
   delete services["Paint Protection Film"];
   return {...config,services,menuVersion:initialBusiness.menuVersion};
 }
+// Shown in the dashboard's change history when a release updates the saved menu.
+export const MENU_UPDATE_NOTE = "Website update: tint from $349, ceramic tint from $549";
+type RevisionRow = {revision:number;config:string;changed_at:string;changed_by:string};
+const latestRevision=(env:Env)=>env.DB.prepare("SELECT revision,config,changed_at,changed_by FROM business_revisions ORDER BY revision DESC LIMIT 1")
+  .first<RevisionRow>();
 export async function readBusiness(env:Env) {
-  const row=await env.DB.prepare("SELECT revision,config,changed_at,changed_by FROM business_revisions ORDER BY revision DESC LIMIT 1")
-    .first<{revision:number;config:string;changed_at:string;changed_by:string}>();
-  return row ? {revision:row.revision,config:upgradeServices(JSON.parse(row.config) as BusinessConfig),changedAt:row.changed_at,changedBy:row.changed_by}
-    : {revision:0,config:initialBusiness,changedAt:null,changedBy:null};
+  let row=await latestRevision(env);
+  if(!row) return {revision:0,config:initialBusiness,changedAt:null,changedBy:null};
+  // When a release changes the menu, the upgraded menu is saved once as a new revision. A dashboard tab
+  // or request form opened before the release then gets the usual "reload" answer instead of saving or
+  // quoting the old menu. If the save cannot happen yet, the upgraded menu is still served.
+  const saved=JSON.parse(row.config) as BusinessConfig;
+  if((saved.menuVersion??0)<(initialBusiness.menuVersion??0)){
+    try{
+      const upgraded=validateConfig(upgradeServices(saved));
+      await env.DB.prepare("INSERT OR IGNORE INTO business_revisions (revision,config,changed_by,changed_at) SELECT ?,?,?,? WHERE COALESCE((SELECT MAX(revision) FROM business_revisions),0)=?")
+        .bind(row.revision+1,JSON.stringify(upgraded),MENU_UPDATE_NOTE,new Date().toISOString(),row.revision).run();
+      row=(await latestRevision(env))??row;
+    }catch{ console.error("The updated menu could not be saved yet."); }
+  }
+  return {revision:row.revision,config:upgradeServices(JSON.parse(row.config) as BusinessConfig),changedAt:row.changed_at,changedBy:row.changed_by};
 }
 export function hoursForDate(config:BusinessConfig,day:string):Hours {
   return isDay(day)&&!config.holidays.includes(day) ? config.hours[new Date(day+"T12:00:00Z").getUTCDay()] : null;

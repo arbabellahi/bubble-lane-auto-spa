@@ -20,7 +20,7 @@ The Bubble Lane website: a 3D "wash journey" home page, settings-driven prices a
 | Address | 731 Addison Road, Addison, IL 60101 |
 | Telephone | (224) 323-6938 |
 | Email | info@bubblelaneautospa.com |
-| Regular hours | Monday and Wednesday–Sunday, 9:30am–5:30pm; Tuesday closed |
+| Regular hours | Tuesday–Sunday, 9:30am–5:30pm; Monday closed |
 | Business domain | https://bubblelaneautospa.com — connected, with www and HTTPS active |
 
 | Service | Menu price | Scope summary |
@@ -65,9 +65,9 @@ The final public theme replaces stark white surfaces with pale aqua and ice blue
 
 ## Request behavior and limits
 
-`site/assets/request-flow.js` owns the three-step request dialog. It carries the selected service and applicable vehicle-size estimate into the request, updates the review when choices change, and preserves entered customer details when the dialog closes and reopens. Preferred dates are optional; validation uses America/Chicago, rejects past dates and Tuesdays, and treats time windows as preferences only.
+`site/assets/request-flow.js` owns the three-step request dialog. It carries the selected service and applicable vehicle-size estimate into the request, updates the review when choices change, and preserves entered customer details when the dialog closes and reopens. Preferred dates are optional; validation uses America/Chicago, rejects past dates and closed days (Mondays and holiday closures by default), and treats time windows as preferences only.
 
-The final action posts to the same-origin `/api/bookings` endpoint. The server independently validates contact information, service, vehicle size and Chicago date, rejects Tuesdays and past dates, recomputes the approved estimate, and saves the request in D1 before responding. The client shows an on-page receipt only after successful storage. An unchanged retry uses the same reference; the server deduplicates matching requests and rejects conflicting reuse. There are no payments, customer accounts or guaranteed time slots. Staff must contact the customer to confirm the appointment and service details.
+The final action posts to the same-origin `/api/bookings` endpoint. The server independently validates contact information, service, vehicle size and Chicago date, rejects closed days and past dates, recomputes the approved estimate, and saves the request in D1 before responding. The client shows an on-page receipt only after successful storage. An unchanged retry uses the same reference; the server deduplicates matching requests and rejects conflicting reuse. There are no payments, customer accounts or guaranteed time slots. Staff must contact the customer to confirm the appointment and service details.
 
 With BOOKING_EMAIL_MODE=gmail_reconciliation, the booking and email queue flag are saved together. The linked hourly Bubble Lane Gmail reconciliation reads all saved bookings, checks the owner mailbox by reference and sends a minimal alert for missing references. The dashboard lets the owner look up the reference in Gmail and record verified receipt. In the legacy configuration the server attempts FormSubmit immediately. The owner inbox at `/admin/#bookings` remains the record even when email or push fails. Provider acceptance does not establish inbox placement or actual phone delivery. The existing business inbox is `info@bubblelaneautospa.com`; no customer data or account connection determines the recipient. The www domain navigates to the apex before customer scripts run, preserving path/query/hash; an HTTP redirect also applies when the Worker receives the original hostname. Sites normalizes the www hostname before Worker dispatch in production, so request-origin validation recognizes only the three verified origins of this same Site. The separate www FormSubmit activation issue does not affect the new server flow.
 

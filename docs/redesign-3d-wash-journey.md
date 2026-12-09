@@ -246,17 +246,32 @@ The owner answered the open questions on 2026-12-09:
 - **Headlights** stay $49.99 for the polish and $59.99 for the full restoration, both lenses.
 - **Tint** is standard film from $349 and ceramic from $549. The defaults changed and the saved
   settings version moved to 8. Saved settings that still hold the old defaults ($299 / $499)
-  move to the new prices when read; a different price the owner set is kept, and the next save
-  in the dashboard stores the new prices.
+  move to the new prices; a different price the owner set is kept. The first read after the
+  release saves the updated menu once as a new revision ("Website update: tint from $349,
+  ceramic tint from $549" in the dashboard's change history), so a dashboard tab or request form
+  opened before the release gets the usual "reload" answer instead of saving or quoting $299.
+- Structured data now gives starting prices (Full Detail, Hand Wash, Engine Wash, Window Tint)
+  as a minimum price, as the pages do. The tint page's ceramic sentence and the Premium Hand
+  Wash line on the home page (it wrongly said "spray sealant") were corrected, and the README
+  now says Monday closed.
 
 **Clearing old requests.** The owner asked to clear every old request from the dashboard and
 leave one fresh test. The dashboard can only mark requests contacted, booked, done or lost, so
-version 64 runs a one-time cleanup: the first time the dashboard list loads after the release,
-every request received before the fixed cutoff (`OLD_REQUESTS_CUTOFF` in `server/bookings.ts`,
-set to the release time) is deleted, inside one database transaction with a settings marker
-(`requests_cleared_2026_12_09`) that records the cutoff, the time and the number removed. The
-marker makes it run once; the fixed cutoff means it can never remove a request made after the
-release. If the database refuses, the dashboard still loads and the next load tries again.
+version 64 runs a one-time cleanup in `server/bookings.ts`:
+
+- It runs the first time the owner's own dashboard (a same-origin request) lists requests after
+  the release; a manager's view, a cross-site request or a rejected page request never run it.
+- It removes requests received before `OLD_REQUESTS_CUTOFF`, which is set to a time that had
+  already passed when the release was built. A test fails if it is in the future, so a request
+  made after the release can never be removed, however late the dashboard is first opened.
+- Requests from the two hours before that first load are kept as well, because the hourly
+  Gmail check may not have sent their alert yet; they stay in the dashboard as usual.
+- One database transaction stores a marker (`requests_cleared_2026_12_09` in `settings`) with
+  the cutoff, the time and the number removed, and deletes the rows. Only the run that stored
+  the marker may delete, so two first loads at once remove the rows once. If the database
+  refuses, the dashboard still loads and the next load tries again.
+- A dashboard tab opened earlier reloads the list if it acts on a request that was removed.
+
 After publishing, one clearly labelled test request is sent through the live form.
 
 ## Release

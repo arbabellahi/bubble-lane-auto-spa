@@ -50,6 +50,16 @@ test("version 8 moves tint to $349 and $549 once and keeps prices the owner set"
   assert.equal(chosen.menuVersion,8);
   assert.equal(upgradeServices(chosen).services["Window Tint"].price,29900);
 });
+test("starting prices are given to search engines as a minimum price, fixed prices as a price",()=>{
+  const home=schema(render("index.html",config));
+  const offer=name=>home.hasOfferCatalog.itemListElement.find(item=>item.itemOffered.name===name);
+  for(const name of ["Window Tint","Full Detail","Hand Wash","Engine Wash"]){
+    assert.equal(offer(name).price,undefined,name);
+    assert.equal(offer(name).priceSpecification.minPrice,config.services[name].price/100,name);
+  }
+  assert.equal(offer("Window Tint").priceSpecification.minPrice,349);
+  assert.deepEqual([offer("Gold").price,offer("Mini Headlight Polish").price,offer("Regular Headlight Restoration").price],["49.99","49.99","59.99"]);
+});
 test("version 2 spray add-ons are retired without resetting unrelated prices",()=>{
   const saved=structuredClone(config);
   saved.menuVersion=2;

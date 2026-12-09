@@ -369,37 +369,42 @@ async function notifyBooking(booking: Booking, env: Env) {
     })(),
   ]);
 }
-// One-time cleanup the owner asked for on 2026-12-09: requests received before this release are
-// removed so the dashboard starts clean. The settings marker makes it run once, and the fixed
-// cutoff means it could never remove a request made after the release.
-export const OLD_REQUESTS_CUTOFF = "2026-12-09T22:00:00.000Z";
+// One-time cleanup the owner asked for on 2026-12-09: requests received before this release are removed
+// so the dashboard starts clean. It runs the first time the owner opens the dashboard after the release.
+// The cutoff had already passed when the release was built (a test checks this), so a request made
+// after the release is never removed, however late the dashboard is first opened. Requests from the
+// two hours before that first load are kept too, because the hourly Gmail check may not have sent
+// their alert yet. One transaction stores a marker with the count and removes the rows; the marker
+// makes it run once, and only the run that stored it may delete.
+export const OLD_REQUESTS_CUTOFF = "2026-12-09T20:40:00.000Z";
 export const OLD_REQUESTS_MARKER = "requests_cleared_2026_12_09";
+const RECENT_REQUESTS_KEPT_MS = 2 * 60 * 60 * 1000;
 const clearedDatabases = new WeakSet<object>();
 async function clearOldRequests(env: Env) {
   if (clearedDatabases.has(env.DB)) return;
   if (!await env.DB.prepare("SELECT 1 AS done FROM settings WHERE key = ?").bind(OLD_REQUESTS_MARKER).first()) {
-    const ranAt = new Date().toISOString();
-    const [removed] = await env.DB.batch([
-      env.DB.prepare("DELETE FROM bookings WHERE created_at < ? AND NOT EXISTS (SELECT 1 FROM settings WHERE key = ?)")
-        .bind(OLD_REQUESTS_CUTOFF, OLD_REQUESTS_MARKER),
-      env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)")
-        .bind(OLD_REQUESTS_MARKER, JSON.stringify({before: OLD_REQUESTS_CUTOFF, at: ranAt})),
+    const now = Date.now(), run = crypto.randomUUID();
+    const before = new Date(Math.min(Date.parse(OLD_REQUESTS_CUTOFF), now - RECENT_REQUESTS_KEPT_MS)).toISOString();
+    const [, removed] = await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) SELECT ?, json_object('cutoff', ?, 'before', ?, 'at', ?, 'run', ?, " +
+        "'removed', (SELECT COUNT(*) FROM bookings WHERE created_at < ?))")
+        .bind(OLD_REQUESTS_MARKER, OLD_REQUESTS_CUTOFF, before, new Date(now).toISOString(), run, before),
+      env.DB.prepare("DELETE FROM bookings WHERE created_at < ? AND (SELECT json_extract(value, '$.run') FROM settings WHERE key = ?) = ?")
+        .bind(before, OLD_REQUESTS_MARKER, run),
     ]);
-    const count = Number(removed?.meta?.changes ?? 0);
-    if (count) {
-      await env.DB.prepare("UPDATE settings SET value = ? WHERE key = ?")
-        .bind(JSON.stringify({before: OLD_REQUESTS_CUTOFF, at: ranAt, removed: count}), OLD_REQUESTS_MARKER).run();
-      console.log("Old requests cleared:", count);
-    }
+    if (removed?.meta?.changes) console.log("Old requests cleared:", removed.meta.changes);
   }
   clearedDatabases.add(env.DB);
 }
-export async function listBookings(env: Env, url: URL) {
-  // The dashboard still loads if the cleanup cannot finish; it is tried again on the next load.
-  try { await clearOldRequests(env); } catch { console.error("Old requests could not be cleared yet."); }
+export async function listBookings(env: Env, url: URL, clearOld = false) {
   const at = url.searchParams.get("before"), id = url.searchParams.get("id");
   if ((at !== null || id !== null) && (!at || !id || at.length > 40 || !Number.isFinite(Date.parse(at)) || !/^BL-[A-Z0-9-]{8,61}$/.test(id))) {
     throw new ApiError(400, "Invalid booking page.");
+  }
+  if (clearOld) {
+    // The dashboard still loads if the cleanup cannot finish; the next load tries again.
+    try { await clearOldRequests(env); }
+    catch (error) { console.error("Old requests could not be cleared yet:", error instanceof Error ? error.message : "unknown error"); }
   }
   const order = " ORDER BY created_at DESC, id DESC LIMIT 201";
   const query = at && id ? env.DB.prepare("SELECT * FROM bookings WHERE (created_at, id) < (?, ?)" + order).bind(at, id)

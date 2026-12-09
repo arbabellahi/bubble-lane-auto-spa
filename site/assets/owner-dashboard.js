@@ -823,7 +823,7 @@
             try {
               await api('/api/admin/bookings/' + encodeURIComponent(id) + '/email-receipt', {method:'POST', json:{}});
               await loadBookings();
-            } catch (error) { confirm.disabled = false; notice('booking-error', error.message); }
+            } catch (error) { confirm.disabled = false; if (error.status === 404) await loadBookings(); notice('booking-error', error.message); }
           });
           details.append(confirm);
         }
@@ -887,7 +887,7 @@
       await api('/api/admin/bookings/' + encodeURIComponent(id), { method: 'PATCH', json: { status, expectedStatus: previous, lostReason } });
       booking.status = status; toast('Booking marked ' + statusLabels[status].toLowerCase() + '.');
       await loadBookings(false);
-    } catch (error) { select.value = previous; if (error.status === 409) await loadBookings(); notice('booking-error', error.message); toast(error.message, true); }
+    } catch (error) { select.value = previous; if (error.status === 409 || error.status === 404) await loadBookings(); notice('booking-error', error.message); toast(error.message, true); }
     finally { state.bookingBusy.delete(id); select.disabled = false; for (const control of $('booking-list').querySelectorAll('[data-booking-status]')) control.disabled = state.bookingBusy.has(control.dataset.bookingStatus); }
   }
 

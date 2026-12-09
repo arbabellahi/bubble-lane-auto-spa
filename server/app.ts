@@ -147,7 +147,9 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
         limits:{maxPhotos:MAX_PHOTOS,maxUploadBytes:MAX_IMAGE_BYTES},
       });
       if (owner.role === "owner" || owner.role === "manager") {
-        if (path === "/api/admin/bookings" && request.method === "GET") return await listBookings(env, url);
+        // Only the owner's own dashboard (a same-origin request) runs the one-time request cleanup.
+        const site = request.headers.get("Sec-Fetch-Site");
+        if (path === "/api/admin/bookings" && request.method === "GET") return await listBookings(env, url, owner.role === "owner" && (!site || site === "same-origin"));
         const booking = /^\/api\/admin\/bookings\/(BL-[A-Z0-9-]{8,61})$/.exec(path);
         if (booking && request.method === "PATCH") return await updateBooking(request, booking[1], env);
       }
