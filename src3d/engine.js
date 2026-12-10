@@ -156,7 +156,7 @@ const SUDS_GLSL = `
   }`;
 
 export function createWash(canvas, options = {}) {
-  const opt = Object.assign({ model: "/assets/models/car.glb", paint: "#1247ff", trim: "#060a14", seats: "#eef3fa", quality: "auto", onProgress: null }, options);
+  const opt = Object.assign({ model: "/assets/models/car.glb", paint: "#0077cc", trim: "#060a14", seats: "#eef3fa", quality: "auto", onProgress: null }, options);
   const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
   const lowPower = coarse || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
   let quality = opt.quality === "auto" ? (lowPower ? "low" : "high") : opt.quality;
@@ -238,7 +238,7 @@ export function createWash(canvas, options = {}) {
         else if (m.name === "Rim2") { m.color.set(0xdfe6f0); m.roughness = 0.12; m.metalness = 1; m.envMapIntensity = 1.3; parts.rims.push(m); }
         else if (m.name === "Headlight") { m.emissive = new Color(0xdff3ff); parts.headlight.push(m); }
         else if (m.name === "Brakelight") { m.emissive = new Color(0xff2a3c); parts.brake.push(m); }
-        else if (m.name === "Brake") { m.color.set(0xffe600); m.metalness = 0.4; m.roughness = 0.35; }
+        else if (m.name === "Brake") { m.color.set(0xc6f219); m.metalness = 0.4; m.roughness = 0.35; }
         m.userData.clean = { color: m.color.clone(), roughness: m.roughness, metalness: m.metalness, clearcoat: m.clearcoat || 0, env: m.envMapIntensity === undefined ? 1 : m.envMapIntensity, opacity: m.opacity };
       });
     });

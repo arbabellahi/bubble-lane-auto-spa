@@ -41,7 +41,7 @@ giant footer wordmark).
 **Every page**
 
 - Palette and type: the logo's navy, ocean blue, aqua, white and silver, with yellow kept for
-  prices (like the $9.99 sign on the building); Bricolage Grotesque for headlines, Inter for
+  prices (like the $9.99 sign on the building; replaced by the brand's neon green in version 67); Bricolage Grotesque for headlines, Inter for
   text. Service pages, the 404 page and the
   request dialog use the same system. Their content is unchanged apart from two fixes
   (Express page no longer reads "Open Closed now"; hero buttons use the primary style).
@@ -328,6 +328,27 @@ What changed:
 Checked: 166 tests, lint, build check, accessibility scan (no violations), link check, every
 journey stop at 19 window sizes and short wide windows, and three test bookings on the local copy
 with test data.
+
+## Brand colours (version 67 candidate)
+
+The owner asked on 2026-12-10 to use the neon green brand colour instead of yellow and ocean
+blue as the signature blue. The colours come from the business's own material:
+
+| Token | Value | Source |
+| --- | --- | --- |
+| `--lime` (replaces `--yellow` #F4EA17) | #C6F219 | The owner's campaign graphics (`LIME` in the carousel scripts); the "$9.99 Express Wash" panel on the building is the same yellow-green |
+| `--blue` (was royal #0F5FE0) | #0077CC | Sampled from the painted blue building in the storefront photo |
+| Small blue text on light backgrounds | #006AB4 | #0077CC measures 4.28:1 on the light background, so small text uses a deeper ocean blue (about 5.1:1); buttons and large headlines keep #0077CC (4.65:1 with white) |
+| Navy and aqua | unchanged | Match the campaign navy and cyan |
+
+Every price tag, the Express block on the price board, prices on dark backgrounds, offer codes,
+review stars and the request form's price now use the neon green with navy text. Buttons, links
+and headline accents on light backgrounds, glows and the passes band use ocean blue. The Gold
+layer of the Inside & Out selector stays gold because it stands for the Gold package. The 3D car
+is repainted ocean blue (#0077CC, was #1247FF) with neon green brake calipers (were yellow); the
+18 journey stills were re-rendered (same sizes and format, about the same weight), and the asset
+version moved to 2026-12-d so browsers fetch the new stills, styles and 3D files. The find-us
+legend and the storefront photo's description now call the sign neon green.
 
 ## Release
 

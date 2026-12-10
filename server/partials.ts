@@ -49,7 +49,7 @@ export const visitSection = `<section class="section section-ice visit" id="visi
     </div>
     <div class="visit-grid">
       <figure class="spot-photo" data-reveal>
-        <img src="/assets/work/shop-tunnel-entrance-640.webp" srcset="/assets/work/shop-tunnel-entrance-640.webp 640w, /assets/work/shop-tunnel-entrance-1200.webp 1200w" sizes="(min-width: 900px) 52vw, 92vw" width="1200" height="1600" alt="The Bubble Lane Auto Spa sign above the wash tunnel entrance at 731 S Addison Road, with a yellow Express Wash price sign on the left." loading="lazy" decoding="async">
+        <img src="/assets/work/shop-tunnel-entrance-640.webp" srcset="/assets/work/shop-tunnel-entrance-640.webp 640w, /assets/work/shop-tunnel-entrance-1200.webp 1200w" sizes="(min-width: 900px) 52vw, 92vw" width="1200" height="1600" alt="The Bubble Lane Auto Spa sign above the wash tunnel entrance at 731 S Addison Road, with a neon green Express Wash price sign on the left." loading="lazy" decoding="async">
         <span class="spot" style="--x:60%;--y:27%;--n:0" aria-hidden="true">1</span>
         <span class="spot" style="--x:13%;--y:36%;--n:1" aria-hidden="true">2</span>
         <span class="spot" style="--x:64%;--y:60%;--n:2" aria-hidden="true">3</span>
@@ -59,7 +59,7 @@ export const visitSection = `<section class="section section-ice visit" id="visi
         <div class="btn-row"><a class="btn" href="${DIRECTIONS}" target="_blank" rel="noopener" data-measure="directions">${icon.pin}Get directions</a><a class="btn btn-ghost" href="tel:+12243236938">${icon.phone}Call</a></div>
         <ol class="spot-legend">
           <li><span><strong>The Bubble Lane sign</strong>Blue building on Addison Road, formerly DLC Auto Spa.</span></li>
-          <li><span><strong>Yellow price signs</strong>Express wash from [[minimum:express]]. No appointment.</span></li>
+          <li><span><strong>Neon green price sign</strong>Express wash from [[minimum:express]]. No appointment.</span></li>
           <li><span><strong>Tunnel entrance</strong>Drive straight in. Our team guides you from there.</span></li>
         </ol>
         <div><p class="eyebrow">Hours</p><div class="hours">[[hoursList]]</div></div>
