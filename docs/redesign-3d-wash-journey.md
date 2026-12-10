@@ -317,8 +317,10 @@ What changed:
   labels are Get directions, Request a time, Request a quote, Compare packages and Compare
   passes; one navy for every dark section and the footer, a solid header, navy prices on light
   backgrounds, yellow for price tags.
-- **Clarity fixes:** stop 3 says "By request"; the Inside & Out page no longer says you can drive
-  in (the original site only offered requests and "same-day needs? call"); the detailing tag no
+- **Inside & Out:** the owner confirmed on 2026-12-10 that Inside & Out takes drive-ins as well as
+  requests. Stop 2, the price board, the home FAQ and the Inside & Out page now say "Drive in or
+  request"; hand washes, Full Detail and specialty work stay by request.
+- **Clarity fixes:** stop 3 says "By request"; the detailing tag no
   longer wraps; package cards stack on phones instead of scrolling sideways; the pass calculator
   line stays on one line; a soft halo keeps chapter text readable over the car on wide screens;
   the FAQ is two columns on wide screens with "Do I need an appointment?" open.
