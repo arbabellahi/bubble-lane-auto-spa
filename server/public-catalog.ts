@@ -11,6 +11,8 @@ const groups:Record<string,string[]> = {
   monthly:["Basic Monthly","Ultimate Monthly","Silver Monthly","Gold Monthly","Diamond Monthly"],
   paintCare:specialtyNames.filter(name => name !== "Ceramic Window Tint"),
   monthlyExterior:["Basic Monthly","Ultimate Monthly"],monthlyInside:["Silver Monthly","Gold Monthly","Diamond Monthly"],
+  specialtyMenu:["Mini Headlight Polish","Regular Headlight Restoration","Engine Wash","Window Tint",...specialtyNames],
+  tint:["Window Tint","Ceramic Window Tint"], paintCorrection:["One-Step Paint Correction","Two-Step Paint Correction"],
 };
 const pages:Record<string,string[]> = {
   "express-wash":groups.express, "inside-out-car-wash":groups.inside,"memberships":groups.monthly,
@@ -21,6 +23,8 @@ const pages:Record<string,string[]> = {
 const dayNames=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const asJson=(data:unknown)=>JSON.stringify(data).replace(/</g,"\\u003c");
 const dollars=(cents:number)=>"$"+(cents/100).toFixed(2);
+// Whole-dollar prices read as "$349" on the price board; others keep their cents.
+const shortDollars=(cents:number)=>cents%100===0?"$"+cents/100:dollars(cents);
 // Shown on the pages as "from" or "starting" prices, so structured data gives them as a minimum price.
 const startingPrices = new Set(["Full Detail","Hand Wash","Engine Wash","Window Tint"]);
 const serviceDescriptions:Record<string,string> = {
@@ -64,8 +68,13 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
       case "percent": return String(c.offers[key]?.percent??0);
       case "specialtyPrice": return !available(key) ? "Currently unavailable" : regular === null ? "Request a Quote" : specialtyEstimate(regular);
       case "price": return regular===null?(c.services[key]?.enabled?"By quote":"Unavailable"):dollars(regular);
+      case "short": return regular===null?(c.services[key]?.enabled?"Quote":"Unavailable"):shortDollars(regular);
       case "quote": return !available(key)?"Currently unavailable":regular===null?"Quoted per vehicle":"From "+dollars(regular);
       case "optional": return regular===null?"":"From "+dollars(regular)+".";
+      case "minimumShort": {
+        const amounts=groups[key].map(onPrice).filter((v):v is number=>typeof v==="number");
+        return amounts.length?shortDollars(Math.min(...amounts)):"Unavailable";
+      }
       case "minimum": {
         const amounts=groups[key].map(onPrice).filter((v):v is number=>typeof v==="number");
         return amounts.length?dollars(Math.min(...amounts)):"Unavailable";

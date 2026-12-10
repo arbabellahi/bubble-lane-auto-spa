@@ -280,6 +280,53 @@ version 64 runs a one-time cleanup in `server/bookings.ts`:
 
 After publishing, one clearly labelled test request is sent through the live form.
 
+## Moving banner and first-time visitor pass (version 66 candidate)
+
+Version 65 (published from the Sites editor on 2026-12-09) changed the address to
+**731 S Addison Road** everywhere; it was merged first and the page generators updated so a
+regenerated page keeps it.
+
+The owner asked for the word banner to move on its own "like a moving banner" and for a visual,
+marketing and clarity clean-up for first-time visitors. An independent first-time-visitor audit
+(phone and desktop, scrolling top to bottom) found that the hero showed no price, nothing said
+Express needs no appointment until the first stop, the 10% first-visit offer sat about 11 phone
+screens down, every service was listed two or three times (the home page was about 19 phone
+screens), and there were too many button labels and background styles.
+
+What changed:
+
+- **Banner:** moves continuously (seamless loop), pauses on hover, has a pause button for
+  keyboard and touch users, stops with the journey's Pause motion, and stays still for reduced
+  motion. It no longer depends on scrolling.
+- **Hero:** a yellow "Express from $9.99" tag with "No appointment. Just drive in.", the owner's
+  two buttons (Request a time, See prices), a Get directions button, the opening status, and a
+  BUBBLE10 chip linking to the offer terms. On the smallest phones and short wide windows the
+  chip gives way so the car and the buttons stay in view.
+- **Order below the journey:** banner, then "Find the blue building" (storefront photo, address,
+  hours, directions) and the three Google reviews, then one price board, the Inside & Out
+  selector, our work and questions. The passes band, the specialty section and the separate
+  Express, Full Detail, hand-wash and first-visit cards are gone from the home page; the service
+  pages keep the detail. The phone page is about 3,000 px shorter.
+- **Price board:** one sign-style board. Express is a yellow block like the sign on the building
+  (Get directions); Inside & Out (Compare packages); hand wash and Full Detail, monthly passes and
+  specialty work, with whole-dollar starting prices ("$349"). Rows you request open the form with
+  that service chosen. BUBBLE10 (with the Gold example: $44.99 instead of $49.99) and BUBBLE20 sit
+  under the board with their terms; the December Gold gift banner follows.
+- **Consistency:** the menu reads Express · Inside & Out · Detailing · Passes · Prices · Visit
+  ("Our work" moved to the footer); the phone bar is call, Directions, Request a time; button
+  labels are Get directions, Request a time, Request a quote, Compare packages and Compare
+  passes; one navy for every dark section and the footer, a solid header, navy prices on light
+  backgrounds, yellow for price tags.
+- **Clarity fixes:** stop 3 says "By request"; the Inside & Out page no longer says you can drive
+  in (the original site only offered requests and "same-day needs? call"); the detailing tag no
+  longer wraps; package cards stack on phones instead of scrolling sideways; the pass calculator
+  line stays on one line; a soft halo keeps chapter text readable over the car on wide screens;
+  the FAQ is two columns on wide screens with "Do I need an appointment?" open.
+
+Checked: 166 tests, lint, build check, accessibility scan (no violations), link check, every
+journey stop at 19 window sizes and short wide windows, and three test bookings on the local copy
+with test data.
+
 ## Release
 
 Published as Sites version 64 (commit `298ce7d`) on 2026-12-09 at about 3:35 PM Chicago time, with

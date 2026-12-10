@@ -7,22 +7,22 @@ export const specialtyServices = {
   "Ceramic Window Tint": {
     description: "Ceramic window tint for your side windows and rear glass. Request a quote based on your vehicle and coverage.",
     detail: "Base coverage excludes the windshield, sunroof, and removal of existing tint.",
-    cta: "Get a Tint Quote",
+    cta: "Request a quote",
   },
   "One-Step Paint Correction": {
     description: "Machine polishing to improve gloss and reduce light swirl marks. Recommended service and final pricing depend on paint condition.",
     detail: "One-step polishing / buffing uses one polishing stage to refine the finish.",
-    cta: "Get a Paint Correction Quote",
+    cta: "Request a quote",
   },
   "Two-Step Paint Correction": {
     description: "A cutting stage followed by finishing polish for paint that needs more correction. Final pricing follows a review of your vehicle and paint condition.",
     detail: "The first stage addresses more pronounced marks. The finishing stage refines gloss.",
-    cta: "Get a Paint Correction Quote",
+    cta: "Request a quote",
   },
   "Ceramic Coatings": {
     description: "Professional ceramic coating options based on your vehicle, paint condition, and protection goals.",
     detail: "Tell us how you use and store your vehicle so we can discuss preparation and coverage.",
-    cta: "Request a Coating Quote",
+    cta: "Request a quote",
   },
 };
 export type SpecialtyName = keyof typeof specialtyServices;

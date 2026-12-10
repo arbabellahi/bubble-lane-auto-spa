@@ -147,10 +147,15 @@ test("specialty cards, schema and request form use the owner's current prices an
   for (const [service, price] of Object.entries({"Ceramic Window Tint":549, "One-Step Paint Correction":525, "Two-Step Paint Correction":999, "Ceramic Coatings":null})) {
     const estimate = price === null ? "Quote required" : "Starting at $" + price;
     const file = service === "Ceramic Window Tint" ? "window-tint/index.html" : "auto-detailing/index.html";
-    for (const html of [home, render(file, settings)]) {
-      assert.ok(html.includes('href="/?service=' + encodeURIComponent(service) + '#request"'));
-      assert.ok(html.includes('<p class="specialty-rate">' + (price === null ? "Request a Quote" : estimate) + '</p>'));
-    }
+    const page = render(file, settings);
+    assert.ok(page.includes('href="/?service=' + encodeURIComponent(service) + '#request"'));
+    assert.ok(page.includes('<p class="specialty-rate">' + (price === null ? "Request a Quote" : estimate) + '</p>'));
+    // The home price board lists the same starting prices in whole dollars.
+    const board = home.slice(home.indexOf('id="specialty"'), home.indexOf('</section>', home.indexOf('id="specialty"')));
+    if (service === "Ceramic Window Tint") assert.match(board, /<small>(?:<span hidden>[^<]*<\/span>)?<span><span hidden> · <\/span>ceramic from \$549<\/span><\/small>/, "ceramic tint stays listed when standard film is off");
+    if (service === "One-Step Paint Correction") assert.match(board, /One-step from \$525/);
+    if (service === "Two-Step Paint Correction") assert.match(board, /two-step from \$999/);
+    if (service === "Ceramic Coatings") assert.match(board, /href="\/\?service=Ceramic%20Coatings#request" data-request="Ceramic Coatings"><span>Ceramic coating<small>[^<]*<\/small><\/span><b>Quote<\/b>/);
     const offer = schema(home).hasOfferCatalog.itemListElement.find(item => item.itemOffered.name === service);
     assert.equal(offer.price, undefined);
     assert.equal(offer.priceSpecification?.minPrice, price ?? undefined);
@@ -164,5 +169,6 @@ test("specialty cards, schema and request form use the owner's current prices an
   }
   assert.doesNotMatch(home, /<option value="Window Tint">/);
   assert.match(home, /<option value="Ceramic Window Tint">/);
-  assert.match(home, /href="\/window-tint\/" hidden>Window tint/);
+  // With standard film off, the board keeps the tint row for ceramic film only.
+  assert.match(home, /<li><a class="menu-link" href="\/window-tint\/"><span>Window tint<small><span hidden>Standard film from [^<]*<\/span>/);
 });

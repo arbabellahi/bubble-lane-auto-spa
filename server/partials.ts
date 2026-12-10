@@ -20,13 +20,13 @@ export const siteHeader = `<a class="skip-link" href="#main">Skip to content</a>
   <div class="wrap header-inner">
     <a class="brand" href="/" aria-label="Bubble Lane Auto Spa home"><img src="/assets/bubble-lane-wordmark-v2.webp" width="960" height="168" alt="Bubble Lane Auto Spa"></a>
     <nav class="main-nav" id="main-nav" aria-label="Main navigation">
-      <a href="/#prices">Prices</a>
+      <a href="/express-wash/">Express</a>
       <a href="/inside-out-car-wash/">Inside &amp; Out</a>
       <a href="/auto-detailing/">Detailing</a>
       <a href="/memberships/">Passes</a>
-      <a href="/#work">Our work</a>
+      <a href="/#prices">Prices</a>
       <a href="/#visit">Visit</a>
-      <a class="nav-extra" href="/express-wash/">Express tunnel wash</a>
+      <a class="nav-extra" href="/#work">Our work</a>
       <a class="nav-extra" href="/headlight-restoration/">Headlight restoration</a>
       <a class="nav-extra" href="/window-tint/">Window tint</a>
       <a class="nav-extra" href="/engine-wash/">Engine-bay cleaning</a>
@@ -89,6 +89,7 @@ export const siteFooter = `<footer class="site-footer">
         <li><a href="${DIRECTIONS}" target="_blank" rel="noopener" data-measure="directions">731 S Addison Road, Addison, IL 60101</a></li>
         <li><a href="tel:+12243236938">(224) 323-6938</a></li>
         <li><a href="mailto:info@bubblelaneautospa.com">info@bubblelaneautospa.com</a></li>
+        <li><a href="/#work">Our work</a></li>
       </ul><p class="footer-hours">[[hours]]</p></div>
     </div>
     <p class="footer-mark" aria-hidden="true">Bubble Lane</p>
@@ -96,7 +97,7 @@ export const siteFooter = `<footer class="site-footer">
   </div>
 </footer>`;
 
-export const actionBar = `<nav class="action-bar" aria-label="Quick actions" id="action-bar"><a class="btn btn-ghost" href="tel:+12243236938">${icon.phone}Call</a><a class="btn" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet" data-request-generic>Request a time</a></nav>`;
+export const actionBar = `<nav class="action-bar" aria-label="Quick actions" id="action-bar"><a class="btn btn-ghost action-call" href="tel:+12243236938" aria-label="Call (224) 323-6938">${icon.phone}</a><a class="btn btn-ghost" href="${DIRECTIONS}" target="_blank" rel="noopener" data-measure="directions">${icon.pin}Directions</a><a class="btn" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet" data-request-generic>Request a time</a></nav>`;
 
 export const requestDialog = `<dialog id="request-dialog" class="request-dialog booking-dialog on-light" aria-labelledby="request-title" aria-describedby="booking-intro">
   <button class="dialog-close" type="button" data-close-dialog aria-label="Close visit request">×</button>

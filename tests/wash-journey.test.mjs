@@ -147,7 +147,7 @@ test('switching services off never leaves "Unavailable" text, an empty stop or a
   const none = off('Full Detail', 'Hand Wash', 'Premium Hand Wash');
   assert.match(none, /id="stop-3" data-chapter="3"[^>]* hidden>/);
   assert.match(none, /<a href="#stop-3" hidden>/);
-  assert.match(off('Hand Wash', 'Premium Hand Wash'), /<a class="link-arrow" href="#hand-wash" hidden>Hand wash options<\/a>/);
+  assert.match(off('Hand Wash', 'Premium Hand Wash'), /<a class="link-arrow" href="\/auto-detailing\/#hand-wash" hidden>Hand wash options<\/a>/);
   // With Full Detail off, the stop keeps a way to ask for a time and lists what is left.
   const handOnly = off('Full Detail', 'Hand Wash');
   const stop3 = handOnly.match(/<article class="chapter[^"]*" id="stop-3"[\s\S]*?<\/article>/)[0];
@@ -166,7 +166,9 @@ test('switching services off never leaves "Unavailable" text, an empty stop or a
   assert.match(noInside, /<a href="#stop-2" hidden>/);
   assert.doesNotMatch(noInside.match(/<meta name="description" content="[^"]*">/)[0], /Unavailable/);
   assert.match(home(), /<meta name="description" content="Car wash and auto detailing at 731 S Addison Rd, Addison, IL\. Express tunnel from \$9\.99, Inside &amp; Out from \$\d+\.\d\d, hand wash and Full Detail\. Request a time\.">/);
-  assert.match(off('BUBBLE10'), /id="first-visit-offer" hidden/);
+  assert.match(off('BUBBLE10'), /<li class="fact-offer" hidden>/);
+  assert.match(off('BUBBLE10'), /<p class="menu-offer" hidden><span class="code">BUBBLE10<\/span>/);
+  assert.doesNotMatch(home(), /<li class="fact-offer" hidden>/);
   assert.match(off('One-Step Paint Correction', 'Two-Step Paint Correction', 'Ceramic Coatings'), /<li hidden><span>Paint correction &amp; ceramic/);
   assert.match(off('Full Detail'), /<details hidden><summary>What’s the difference between Inside &amp; Out and a Full Detail\?/);
 });
@@ -174,7 +176,7 @@ test('switching services off never leaves "Unavailable" text, an empty stop or a
 test('real photos are labelled with the service they show', () => {
   const html = home();
   assert.match(html, /mercedes-amg-gt-interior-900\.webp"[^>]*alt="[^"]*after a Diamond clean[^"]*"[^>]*><figcaption>Customer car · after a Diamond clean<\/figcaption>/);
-  const detail = html.slice(html.indexOf('id="detail"'), html.indexOf('</article>', html.indexOf('id="detail"')));
+  const detail = html.slice(html.indexOf('id="detail"'), html.indexOf('</section>', html.indexOf('id="detail"')));
   assert.doesNotMatch(detail, /<img /, 'no photo stands in for a Full Detail result until the owner supplies one');
 });
 
@@ -251,5 +253,25 @@ test('the moving banner runs on its own, can be paused by anyone, and stays stil
   assert.doesNotMatch(script, /scrollY \* 0\.35/, 'no longer tied to scrolling');
   assert.match(script, /\[data-marquee-toggle\]/);
   assert.match(readFileSync(site + 'assets/bl-journey.js', 'utf8'), /classList\.toggle\('motion-paused', paused\)/);
+});
+
+test('a first-time visitor sees the Express price, how to come in, the offer and one clear price board', () => {
+  const html = home();
+  const hero = html.match(/<article class="chapter chapter-hero"[\s\S]*?<\/article>/)[0];
+  assert.match(hero, /<p class="price-tag"><small>Express from<\/small>\$9\.99<\/p><p class="hero-note">No appointment\.<br>Just drive in\.<\/p>/);
+  assert.match(hero, /<a class="fact-link" href="https:\/\/www\.google\.com\/maps\/dir\/[^"]*"[^>]*>[\s\S]*?Get directions<\/a>/);
+  assert.match(hero, /<li class="fact-offer"><a href="#offer"><span class="code">BUBBLE10<\/span>10% off your first visit<\/a><\/li>/);
+  // The menu leads with Express; the phone bar offers call, directions and a request.
+  assert.match(html, /<nav class="main-nav" id="main-nav" aria-label="Main navigation">\s*<a href="\/express-wash\/">Express<\/a>/);
+  assert.match(html, /<nav class="action-bar"[^>]*><a class="btn btn-ghost action-call" href="tel:\+12243236938" aria-label="Call \(224\) 323-6938">[\s\S]*?Directions<\/a><a class="btn"[^>]*>Request a time<\/a><\/nav>/);
+  // Page order below the journey: banner, find us, reviews, price board, our work, questions. Each service is listed once.
+  const order = ['class="marquee"', 'id="visit"', 'id="reviews"', 'id="prices"', 'id="work"', 'id="faq-heading"'].map(marker => html.indexOf(marker));
+  assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), 'sections in order: ' + order.join(', '));
+  assert.equal((html.match(/id="visit"/g) || []).length, 1);
+  assert.doesNotMatch(html, /section-blue|id="specialty-heading"|class="board-card" id="express"/, 'no repeated passes band, specialty section or Express card');
+  // Requestable rows open the form with that service chosen; the first-visit saving is concrete.
+  assert.match(html, /<a class="menu-link" href="\/\?service=Premium%20Hand%20Wash#request" data-request="Premium Hand Wash">/);
+  assert.match(html, /<p class="menu-offer"><span class="code">BUBBLE10<\/span><span><strong>10% off your first visit\.<\/strong><span> Gold for a sedan: <strong id="offer-price">\$44\.99<\/strong> instead of \$49\.99\.<\/span>/);
+  assert.match(html, /<details open><summary>Do I need an appointment\?<\/summary>/);
 });
 

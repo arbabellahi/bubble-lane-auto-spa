@@ -74,15 +74,16 @@
       <div class="chapter-body">
         <p class="chapter-no">731 S Addison Road · Addison, IL</p>
         <h1 id="hero-title">Car wash &amp; detailing <em>in Addison.</em></h1>
-        <p class="lead"><span[[hide:express]]>Drive-through washes from [[minimum:express]]. </span><span[[hide:inside]]>Inside &amp; Out by our team from [[minimum:inside]]. </span><span[[hide:Full Detail]]><span[[hide:handWash]]>Hand washes and Full Detail by request.</span></span></p>
+        <div class="hero-offer"[[hide:express]]><p class="price-tag"><small>Express from</small>[[minimum:express]]</p><p class="hero-note">No appointment.<br>Just drive in.</p></div>
+        <p class="lead"><span[[hide:inside]]>Inside &amp; Out by our team from [[minimum:inside]]. </span><span[[hide:Full Detail]]><span[[hide:handWash]]>Hand washes and Full Detail by request.</span></span></p>
         <div class="btn-row">
           <a class="btn" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet" data-request-generic>Request a time</a>
           <a class="btn btn-ghost" href="#prices">See prices</a>
         </div>
         <ul class="hero-facts">
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="open-status" data-open-status>[[hours]]</span></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><a href="https://www.google.com/maps/dir/?api=1&amp;destination=731+S+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener" data-measure="directions">Directions</a></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg><a href="tel:+12243236938">(224) 323-6938</a></li>
+          <li><a class="fact-link" href="https://www.google.com/maps/dir/?api=1&amp;destination=731+S+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener" data-measure="directions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Get directions</a></li>
+          <li class="fact-offer"[[hide:BUBBLE10]]><a href="#offer"><span class="code">BUBBLE10</span>[[percent:BUBBLE10]]% off your first visit</a></li>
         </ul>
       </div>
     </article>
@@ -116,7 +117,7 @@
     <article class="chapter" id="stop-3" data-chapter="3" data-side="right" aria-labelledby="stop-3-title"[[hide:detail]]>
       <img class="chapter-still" src="/assets/wash/still-3.webp?v=2026-12-b" width="1200" height="800" alt="" loading="lazy" decoding="async">
       <div class="chapter-body">
-        <p class="chapter-no"><b>03</b> By appointment · heated bays</p>
+        <p class="chapter-no"><b>03</b> By request · heated bays</p>
         <h2 id="stop-3-title">Detailing <em>&amp; hand wash.</em></h2>
         <p class="price-tag"[[hide:Full Detail]]><small>Full Detail from</small>[[price:Full Detail]]</p>
         <ul class="chapter-points">
@@ -124,7 +125,7 @@
           <li[[hide:Hand Wash]]><span>Hand Wash<small>Washed and dried by hand · starting price</small></span><b>[[price:Hand Wash]]</b></li>
           <li class="row-alt"[[hide:Premium Hand Wash]]><span>Premium Hand Wash<small>3D Wash N Wax, then a ceramic wash · total price</small></span><b>[[price:Premium Hand Wash]]</b></li>
         </ul>
-        <div class="btn-row"><a class="btn" href="/?service=Full%20Detail#request" data-request="Full Detail">Request a time</a><a class="btn btn-fallback" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet">Request a time</a><a class="link-arrow" href="#hand-wash"[[hide:handWash]]>Hand wash options</a></div>
+        <div class="btn-row"><a class="btn" href="/?service=Full%20Detail#request" data-request="Full Detail">Request a time</a><a class="btn btn-fallback" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet">Request a time</a><a class="link-arrow" href="/auto-detailing/#hand-wash"[[hide:handWash]]>Hand wash options</a></div>
       </div>
     </article>
     <article class="chapter" id="stop-4" data-chapter="4" data-side="left" aria-labelledby="stop-4-title">
@@ -135,7 +136,7 @@
         <ul class="chapter-points">
           <li[[hide:headlights]]><span>Headlight polish or restoration<small>Both lenses · starting price</small></span><b>[[minimum:headlights]]</b></li>
           <li[[hide:Engine Wash]]><span>Engine-bay cleaning<small>Added to a wash · starting price</small></span><b>[[price:Engine Wash]]</b></li>
-          <li[[hide:Window Tint]]><span>Window tint<small>Standard film · starting price</small></span><b>[[price:Window Tint]]</b></li>
+          <li[[hide:Window Tint]]><span>Window tint<small>Standard film · starting price</small></span><b>[[short:Window Tint]]</b></li>
           <li[[hide:paintCare]]><span>Paint correction &amp; ceramic<small>Inspected and quoted before work</small></span><b>Quote</b></li>
         </ul>
         <div class="btn-row"><a class="btn" href="#specialty">View services</a><a class="link-arrow" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet">Request a quote</a></div>
@@ -156,9 +157,75 @@
   </div>
 </section>
 <div class="marquee" data-marquee><div class="marquee-track" aria-hidden="true"><span>Soft-cloth tunnel</span><span>Triple foam</span><span>Hand-dried windows</span><span>Interior by our team</span><span>Heated detailing bays</span><span>No appointment for Express</span><span>731 S Addison Road</span><span class="repeat">Soft-cloth tunnel</span><span class="repeat">Triple foam</span><span class="repeat">Hand-dried windows</span><span class="repeat">Interior by our team</span><span class="repeat">Heated detailing bays</span><span class="repeat">No appointment for Express</span><span class="repeat">731 S Addison Road</span></div><button type="button" class="marquee-toggle" data-marquee-toggle aria-pressed="false" aria-label="Pause the moving banner"><svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg></button></div>
+<!--visit-->
+<section class="section section-navy" id="reviews" aria-labelledby="reviews-heading">
+  <div class="wrap">
+    <div class="section-head-split section-head" data-reveal><div><p class="eyebrow">Google reviews</p><h2 id="reviews-heading">What <em>customers say.</em></h2></div><a class="link-arrow" href="https://www.google.com/maps/search/?api=1&amp;query=Bubble+Lane+Auto+Spa&amp;query_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener">Read all reviews on Google</a></div>
+    <!-- Three five-star reviews verified on the public Google listing on 2026-11-27. -->
+    <div class="reviews">
+      <figure class="review" data-reveal><div class="stars" role="img" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“They fit me in the same day!”</blockquote><figcaption><strong>Sarah Fatima</strong>Google review · November 2026</figcaption></figure>
+      <figure class="review" data-reveal style="--i:1"><div class="stars" role="img" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“Great wash and the guys were really friendly and helpful.”</blockquote><figcaption><strong>Onkar</strong>Google review · November 2026</figcaption></figure>
+      <figure class="review" data-reveal style="--i:2"><div class="stars" role="img" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“They did amazing with my detail.”</blockquote><figcaption><strong>Meghana Paleti</strong>Google review · November 2026</figcaption></figure>
+    </div>
+    <p class="review-note">Our Addison location formerly operated as DLC Auto Spa. Visited us? <a href="https://search.google.com/local/writereview?placeid=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener">Share an honest Google review.</a></p>
+  </div>
+</section>
 <section class="section section-ice" id="prices" aria-labelledby="prices-heading">
   <div class="wrap">
-    <div class="section-head" id="services" data-reveal><p class="eyebrow">Prices</p><h2 id="prices-heading">The <em>price board.</em></h2><p>Per-visit prices. Express: just drive in. Everything else: send a request and we’ll confirm your time.</p></div>
+    <div class="section-head" id="services" data-reveal><p class="eyebrow">Prices</p><h2 id="prices-heading">The <em>price board.</em></h2><p>Express: just drive in. Everything else: send a request and we’ll confirm your time.</p></div>
+    <div class="menu-board" data-reveal>
+      <section class="menu-group menu-express" id="express"[[hide:express]] aria-labelledby="menu-express">
+        <header><h3 id="menu-express">Express tunnel wash</h3><p class="menu-tag">Drive in · no appointment · same price for every vehicle</p></header>
+        <ul class="menu-rows">
+          <li[[hide:Basic Express]]><span>Basic Express<small>Presoak, soft-cloth wash, power air dry</small></span><b>[[price:Basic Express]]</b></li>
+          <li[[hide:Ultimate Express]]><span>Ultimate Express<small>Adds underbody, triple foam, wheels, hand-dried windows</small></span><b>[[price:Ultimate Express]]</b></li>
+        </ul>
+        <div class="menu-actions"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=731+S+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener" data-measure="directions">Get directions</a><a class="link-arrow" href="/express-wash/">More about Express</a></div>
+      </section>
+      <section class="menu-group" id="inside-out-prices"[[hide:inside]] aria-labelledby="menu-inside">
+        <header><h3 id="menu-inside">Inside &amp; Out</h3><p class="menu-tag">Ultimate wash plus interior by our team · sedan prices</p></header>
+        <ul class="menu-rows">
+          <li[[hide:Silver]]><span>Silver<small>Vacuum, inside glass, dash</small></span><b>[[price:Silver]]</b></li>
+          <li[[hide:Gold]]><span>Gold<small>Adds vents, panels, mats</small></span><b>[[price:Gold]]</b></li>
+          <li[[hide:Diamond]]><span>Diamond<small>Adds seat wipe-down, protectant</small></span><b>[[price:Diamond]]</b></li>
+        </ul>
+        <div class="menu-actions"><a class="btn" href="#inside">Compare packages</a></div>
+      </section>
+      <section class="menu-group" id="detail"[[hide:detail]] aria-labelledby="menu-detail">
+        <header><h3 id="menu-detail">Hand wash &amp; Full Detail</h3><p class="menu-tag">By request · heated bays</p></header>
+        <ul class="menu-rows">
+          <li[[hide:Hand Wash]]><a class="menu-link" href="/?service=Hand%20Wash#request" data-request="Hand Wash"><span>Hand Wash<small>Washed and dried by hand</small></span><b><small class="pre">from</small>[[price:Hand Wash]]</b></a></li>
+          <li[[hide:Premium Hand Wash]]><a class="menu-link" href="/?service=Premium%20Hand%20Wash#request" data-request="Premium Hand Wash"><span>Premium Hand Wash<small>3D Wash N Wax car shampoo, then follow with a ceramic wash</small></span><b>[[price:Premium Hand Wash]] <small>total</small></b></a></li>
+          <li[[hide:Full Detail]]><a class="menu-link" href="/?service=Full%20Detail#request" data-request="Full Detail"><span>Full Detail<small>About 3–4 hours · scope and price agreed first</small></span><b><small class="pre">from</small>[[price:Full Detail]]</b></a></li>
+        </ul>
+        <div class="menu-actions"><a class="btn" href="/?service=Full%20Detail#request" data-request="Full Detail">Request a time</a><a class="btn btn-fallback" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet">Request a time</a><a class="link-arrow" href="/auto-detailing/">More about detailing</a></div>
+      </section>
+      <section class="menu-group" id="monthly"[[hide:monthly]] aria-labelledby="menu-passes">
+        <header><h3 id="menu-passes">Monthly passes</h3><p class="menu-tag">One vehicle · renews monthly until you cancel</p></header>
+        <ul class="menu-rows">
+          <li[[hide:monthlyExterior]]><span>Exterior passes<small>Unlimited tunnel washes, up to one a day</small></span><b><small class="pre">from</small>[[minimum:monthlyExterior]]<small>/mo</small></b></li>
+          <li[[hide:monthlyInside]]><span>Inside &amp; Out passes<small>Four visits a month, no rollover</small></span><b><small class="pre">from</small>[[minimum:monthlyInside]]<small>/mo</small></b></li>
+        </ul>
+        <div class="menu-actions"><a class="btn" href="/memberships/">Compare passes</a></div>
+      </section>
+      <section class="menu-group" id="specialty"[[hide:specialtyMenu]] aria-labelledby="menu-specialty">
+        <header><h3 id="menu-specialty">Specialty work</h3><p class="menu-tag">Inspected and confirmed for your car</p></header>
+        <ul class="menu-rows">
+          <li[[hide:headlights]]><a class="menu-link" href="/headlight-restoration/"><span>Headlights<small>Polish or full restoration · both lenses</small></span><b><small class="pre">from</small>[[minimum:headlights]]</b></a></li>
+          <li[[hide:Engine Wash]]><a class="menu-link" href="/engine-wash/"><span>Engine bay<small>Added to a wash</small></span><b><small class="pre">from</small>[[price:Engine Wash]]</b></a></li>
+          <li[[hide:tint]]><a class="menu-link" href="/window-tint/"><span>Window tint<small><span[[hide:Window Tint]]>Standard film from [[short:Window Tint]]</span><span[[hide:Ceramic Window Tint]]><span[[hide:Window Tint]]> · </span>ceramic from [[short:Ceramic Window Tint]]</span></small></span><b><small class="pre">from</small>[[minimumShort:tint]]</b></a></li>
+          <li[[hide:paintCorrection]]><a class="menu-link" href="/?service=One-Step%20Paint%20Correction#request" data-request="One-Step Paint Correction"><span>Paint correction<small><span[[hide:One-Step Paint Correction]]>One-step from [[short:One-Step Paint Correction]]</span><span[[hide:Two-Step Paint Correction]]><span[[hide:One-Step Paint Correction]]> · </span>two-step from [[short:Two-Step Paint Correction]]</span></small></span><b><small class="pre">from</small>[[minimumShort:paintCorrection]]</b></a></li>
+          <li[[hide:Ceramic Coatings]]><a class="menu-link" href="/?service=Ceramic%20Coatings#request" data-request="Ceramic Coatings"><span>Ceramic coating<small>Quoted after we inspect the paint</small></span><b>Quote</b></a></li>
+        </ul>
+        <div class="menu-actions"><a class="btn" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet">Request a quote</a></div>
+      </section>
+    </div>
+    <div class="menu-offers" id="offer" data-reveal>
+      <p class="menu-offer"[[hide:BUBBLE10]]><span class="code">BUBBLE10</span><span><strong>[[percent:BUBBLE10]]% off your first visit.</strong><span[[hide:Gold]]> Gold for a sedan: <strong id="offer-price">[[first:Gold]]</strong> instead of [[price:Gold]].</span> Works on Basic or Ultimate Express, Silver, Gold, Diamond and Full Detail. Mention it before service; one use per vehicle.</span></p>
+      <p class="menu-offer"[[hide:BUBBLE20]]><span class="code">BUBBLE20</span><span><strong>[[percent:BUBBLE20]]% off your first month</strong> of any monthly pass, for new members.</span></p>
+      <p class="menu-help">Not sure what your car needs? <a href="/?service=Not%20sure%20yet#request" data-request="Not sure yet">Tell us about it</a> and we’ll suggest the right clean. A request becomes an appointment once our team confirms it.</p>
+    </div>
+    <!--gold-gift-banner-->
     <div class="board-grid">
       <article class="board-card wide" id="inside"[[hide:inside]] data-reveal>
         <header><h3>Inside &amp; Out</h3><span class="board-tag">Our team cleans the interior</span><p>An Ultimate exterior wash plus interior care while you wait. Tap a layer to see what each package adds.</p></header>
@@ -204,65 +271,7 @@
         </ul>
         <p><a class="link-arrow" href="/inside-out-car-wash/">Inside &amp; Out details</a></p>
       </article>
-
-      <article class="board-card" id="express"[[hide:express]] data-reveal>
-        <header><h3>Express tunnel wash</h3><span class="board-tag">Drive in · no appointment</span><p>Exterior only. Stay in your car. Same price for every vehicle.</p></header>
-        <figure class="board-photo"><img src="/assets/work/bmw-m5-foam-640.webp" srcset="/assets/work/bmw-m5-foam-640.webp 640w, /assets/work/bmw-m5-foam-1200.webp 1200w" sizes="(min-width: 980px) 38vw, 88vw" width="1200" height="1600" alt="A BMW covered in pre-wash foam outside the blue Bubble Lane building." loading="lazy" decoding="async"><figcaption>Customer car · pre-wash foam</figcaption></figure>
-        <ul class="rows">
-          <li[[hide:Basic Express]]><span class="row-name">Basic Express</span><span class="row-price">[[price:Basic Express]]</span><span class="row-note">Presoak, soft-cloth tunnel wash, exterior windows and a power air dry.</span></li>
-          <li[[hide:Ultimate Express]]><span class="row-name">Ultimate Express</span><span class="row-price">[[price:Ultimate Express]]</span><span class="row-note">Adds underbody wash, triple foam, wheel cleaning and hand-dried windows.</span></li>
-        </ul>
-        <div class="btn-row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=731+S+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener" data-measure="directions">Drive in · directions</a><a class="link-arrow" href="/express-wash/">Express details</a></div>
-      </article>
-
-      <article class="board-card" id="detail"[[hide:Full Detail]] data-reveal style="--i:1">
-        <header><h3>Full Detail</h3><span class="board-tag">By appointment · about 3–4 hours</span><p>Interior, exterior or both in our heated bays.</p></header>
-        <p class="big-price"><strong>[[price:Full Detail]]</strong><span>starting price · final price agreed before work</span></p>
-        <ul class="checks"><li>We inspect your car with you at drop-off</li><li>Written scope and price before we start</li><li>Matched to your car’s condition</li></ul>
-        <div class="btn-row"><a class="btn" href="/?service=Full%20Detail#request" data-request="Full Detail">Request a detail</a><a class="link-arrow" href="/auto-detailing/">Detailing details</a></div>
-      </article>
-
-      <div class="board-card wide"[[hide:handWash]] data-reveal>
-        <!--hand-wash-spread-->
-      </div>
-
-      <article class="board-card two-thirds" id="first-visit-offer"[[hide:BUBBLE10]] data-reveal>
-        <header><h3>First visit?</h3><p>New customers save on their first eligible wash or detail.</p></header>
-        <div class="offer"[[hide:BUBBLE10]]><span class="code">BUBBLE10</span><p class="offer-figure">[[percent:BUBBLE10]]% off</p><p><span[[hide:Gold]]>Gold for a sedan: <strong id="offer-price">[[first:Gold]]</strong> instead of [[price:Gold]]. </span>Works on Basic or Ultimate Express, Silver, Gold, Diamond and Full Detail.</p><p class="fine">One use per vehicle. Mention it before service. Excludes add-ons, hand washes, monthly passes and dealer work.</p></div>
-      </article>
-      <article class="board-card third" data-reveal style="--i:1">
-        <header><h3>Not sure?</h3><p>Tell us about your car and we’ll point you to the right clean.</p></header>
-        <div class="btn-row"><a class="btn" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet">Ask us</a><a class="btn btn-ghost" href="tel:+12243236938">Call</a></div>
-        <p class="fine">A request is not an appointment until our team confirms it.</p>
-      </article>
     </div>
-  </div>
-</section>
-<section class="section section-blue" id="monthly" aria-labelledby="monthly-heading"[[hide:monthly]]>
-  <div class="wrap">
-    <div class="section-head-split section-head" data-reveal><div><p class="eyebrow">Monthly passes</p><h2 id="monthly-heading">Wash more. <em>Pay once a month.</em></h2><p>Request a pass online, then activate and pay at the spa. One vehicle per pass. Renews monthly until you cancel.</p></div><a class="btn btn-light" href="/memberships/">Compare all passes</a></div>
-    <div class="offer-band">
-      <div class="offer"[[hide:monthlyExterior]] data-reveal><p class="eyebrow">Exterior · unlimited</p><h3>Exterior passes</h3><p class="offer-figure">from [[minimum:monthlyExterior]] <small>/ month</small></p><p>Unlimited exterior washes, up to one a day during opening hours.<span[[hide:Basic Monthly]]> Basic [[price:Basic Monthly]].</span><span[[hide:Ultimate Monthly]]> Ultimate [[price:Ultimate Monthly]].</span></p></div>
-      <div class="offer"[[hide:monthlyInside]] data-reveal style="--i:1"><p class="eyebrow">Inside &amp; Out · 4 visits</p><h3>Inside &amp; Out passes</h3><p class="offer-figure">from [[minimum:monthlyInside]] <small>/ month, sedan</small></p><p>Four Inside &amp; Out visits each billing month, up to one a day. No rollover.</p></div>
-      <div class="offer"[[hide:BUBBLE20]] data-reveal style="--i:2"><span class="code">BUBBLE20</span><p class="offer-figure">[[percent:BUBBLE20]]% off month one</p><p>New members save on the first month.<span[[hide:Basic Monthly]]> Basic Monthly starts at [[first:Basic Monthly]], then [[price:Basic Monthly]]/month.</span></p></div>
-    </div>
-    <!--gold-gift-banner-->
-  </div>
-</section>
-<section class="section" id="specialty" aria-labelledby="specialty-heading">
-  <div class="wrap">
-    <div class="section-head" data-reveal><p class="eyebrow">Specialty</p><h2 id="specialty-heading">The <em>extra mile.</em></h2><p>Each job is quoted for your vehicle. Tell us what you need and we’ll confirm the price before any work.</p></div>
-    <div class="related" data-reveal>
-      <a href="/headlight-restoration/"[[hide:headlights]]>Headlight restoration<span>both lenses from [[minimum:headlights]]</span></a>
-      <a href="/window-tint/"[[hide:Window Tint]]>Window tint<span>standard film from [[price:Window Tint]]</span></a>
-      <a href="/engine-wash/"[[hide:Engine Wash]]>Engine-bay cleaning<span>wash add-on from [[price:Engine Wash]]</span></a>
-      <a href="/dealers/">Dealer &amp; fleet care<span>per-vehicle and volume pricing</span></a>
-    </div>
-    <div class="card mt proof-card"[[hide:headlights]] data-reveal><div><p class="board-tag">Real result</p><h3>Headlights: hazy to clear</h3><p class="muted"><span[[hide:Mini Headlight Polish]]>Polish [[price:Mini Headlight Polish]]. </span><span[[hide:Regular Headlight Restoration]]>Full restoration [[price:Regular Headlight Restoration]]. </span>Each price covers both lenses.</p><p><a class="link-arrow" href="/headlight-restoration/">Headlight restoration</a></p></div><div class="before-after">
-        <figure><img src="/assets/headlight-before.webp" width="1152" height="864" alt="A cloudy headlight lens before restoration." loading="lazy" decoding="async"><figcaption>Before</figcaption></figure>
-        <figure><img src="/assets/headlight-after.webp" width="1152" height="864" alt="The same headlight lens after restoration, with the reflector visible." loading="lazy" decoding="async"><figcaption>After</figcaption></figure>
-      </div></div>
-    <div class="mt specialty-compact"><!--specialty-home--></div>
   </div>
 </section>
 <section class="section section-navy" id="work" aria-labelledby="work-heading">
@@ -280,20 +289,7 @@
     </div>
   </div>
 </section>
-<section class="section" id="reviews" aria-labelledby="reviews-heading">
-  <div class="wrap">
-    <div class="section-head-split section-head" data-reveal><div><p class="eyebrow">Google reviews</p><h2 id="reviews-heading">What <em>customers say.</em></h2></div><a class="link-arrow" href="https://www.google.com/maps/search/?api=1&amp;query=Bubble+Lane+Auto+Spa&amp;query_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener">Read all reviews on Google</a></div>
-    <!-- Three five-star reviews verified on the public Google listing on 2026-11-27. -->
-    <div class="reviews">
-      <figure class="review" data-reveal><div class="stars" role="img" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“They fit me in the same day!”</blockquote><figcaption><strong>Sarah Fatima</strong>Google review · November 2026</figcaption></figure>
-      <figure class="review" data-reveal style="--i:1"><div class="stars" role="img" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“Great wash and the guys were really friendly and helpful.”</blockquote><figcaption><strong>Onkar</strong>Google review · November 2026</figcaption></figure>
-      <figure class="review" data-reveal style="--i:2"><div class="stars" role="img" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“They did amazing with my detail.”</blockquote><figcaption><strong>Meghana Paleti</strong>Google review · November 2026</figcaption></figure>
-    </div>
-    <p class="review-note">Our Addison location formerly operated as DLC Auto Spa. Visited us? <a href="https://search.google.com/local/writereview?placeid=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener">Share an honest Google review.</a></p>
-  </div>
-</section>
-<section class="section section-ice" aria-labelledby="faq-heading"><div class="wrap"><div class="section-head"><p class="eyebrow">Questions</p><h2 id="faq-heading">Good to know.</h2></div><div class="faq"><details><summary>Do I need an appointment?</summary><div><p>Not for an express tunnel wash: drive in any time we’re open. For Inside &amp; Out, hand washes, Full Detail and specialty work, send a request or call (224) 323-6938. A request becomes an appointment once our team confirms it.</p></div></details><details[[hide:Full Detail]]><summary>What’s the difference between Inside &amp; Out and a Full Detail?</summary><div><p>Silver, Gold and Diamond are maintenance cleans done while you wait. A Full Detail is planned around your car’s condition in our heated bays, takes about 3–4 hours, and starts at [[price:Full Detail]] with the scope and price agreed first.</p></div></details><details><summary>Do larger vehicles cost more?</summary><div><p>For single-visit Silver, Gold and Diamond only: SUVs and crossovers add [[extra:suv]], and 3-row vehicles, pickups and vans add [[extra:large]]. Express prices are the same for every vehicle.</p></div></details><details><summary>Where are you?</summary><div><p>731 S Addison Road in Addison, at the former DLC Auto Spa location. We’re minutes from Lombard, Villa Park, Elmhurst, Bensenville and Bloomingdale.</p></div></details></div></div></section>
-<!--visit-->
+<section class="section section-ice" aria-labelledby="faq-heading"><div class="wrap"><div class="section-head"><p class="eyebrow">Questions</p><h2 id="faq-heading">Good to know.</h2></div><div class="faq"><details open><summary>Do I need an appointment?</summary><div><p>Not for an express tunnel wash: drive in any time we’re open. For Inside &amp; Out, hand washes, Full Detail and specialty work, send a request or call (224) 323-6938. A request becomes an appointment once our team confirms it.</p></div></details><details[[hide:Full Detail]]><summary>What’s the difference between Inside &amp; Out and a Full Detail?</summary><div><p>Silver, Gold and Diamond are maintenance cleans done while you wait. A Full Detail is planned around your car’s condition in our heated bays, takes about 3–4 hours, and starts at [[price:Full Detail]] with the scope and price agreed first.</p></div></details><details><summary>Do larger vehicles cost more?</summary><div><p>For single-visit Silver, Gold and Diamond only: SUVs and crossovers add [[extra:suv]], and 3-row vehicles, pickups and vans add [[extra:large]]. Express prices are the same for every vehicle.</p></div></details><details><summary>Where are you?</summary><div><p>731 S Addison Road in Addison, at the former DLC Auto Spa location. We’re minutes from Lombard, Villa Park, Elmhurst, Bensenville and Bloomingdale.</p></div></details></div></div></section>
 </main>
 <!--site-footer-->
 <!--action-bar-->
