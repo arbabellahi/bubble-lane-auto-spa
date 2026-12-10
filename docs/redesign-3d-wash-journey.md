@@ -331,6 +331,26 @@ with test data.
 
 ## Release
 
+Published as Sites version 66 (commit `7319771`) on 2026-12-10 with the Sites helper from the
+owner's Mac, after syncing version 65 from the official source (build and build check passed;
+166 tests passed before publishing).
+
+Live checks after publishing (https://bubblelaneautospa.com):
+
+- Every public page returns 200, the missing-page test 404; the security policy header is unchanged.
+- The home page carries the new order (banner, find the blue building, reviews, price board, our
+  work, questions), the Express price tag with "Just drive in", the BUBBLE10 chip, the menu led by
+  Express, "731 S Addison Road" throughout, "Drive in or request" for Inside & Out, tint $349 /
+  ceramic $549 on the board, and no "towel".
+- In a browser at phone and desktop size: the 3D scene loads, the banner moves without scrolling
+  and its button pauses it, a price board row (Premium Hand Wash) opens the request form with that
+  service and $59.99 total (nothing was sent), and the gallery shows the owner's 18 photos. No
+  errors or failed requests.
+
+Rollback: Sites version 65 (commit `b5624ba`, the address change made in the Sites editor).
+
+### Version 64 release
+
 Published as Sites version 64 (commit `298ce7d`) on 2026-12-09 at about 3:35 PM Chicago time, with
 the Sites helper from the owner's Mac (build and build check passed; 164 tests passed before
 publishing). Request cleanup cutoff: 2026-12-09T21:28:00Z (3:28 PM Chicago).
