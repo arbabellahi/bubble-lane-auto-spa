@@ -352,6 +352,22 @@ legend and the storefront photo's description now call the sign neon green.
 
 ## Release
 
+Published as Sites version 67 (commit `d363fbb`) on 2026-12-10 with the Sites helper from the
+owner's Mac (166 tests, build and build check passed; deployment succeeded). The owner kept the
+ocean blue car.
+
+Live checks after publishing: every public page returns 200 and the missing-page test 404; the
+security policy header is unchanged; the pages load the 2026-12-d assets (neon green and ocean blue
+tokens, the re-rendered stills, "Neon green price sign"); in a browser at phone and desktop size
+the 3D car renders ocean blue with neon green calipers, the banner moves and pauses, a price board
+row opens the request form with that service (nothing was sent), and the gallery shows 18 photos,
+with no errors. A request made in the first seconds after the switch got the previous version's
+files once; repeated requests all returned the new ones.
+
+Rollback: Sites version 66 (commit `7319771`).
+
+### Version 66 release
+
 Published as Sites version 66 (commit `7319771`) on 2026-12-10 with the Sites helper from the
 owner's Mac, after syncing version 65 from the official source (build and build check passed;
 166 tests passed before publishing).
