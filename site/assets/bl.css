@@ -314,12 +314,20 @@ html:not([data-stage]) .journey .chapter-hero .chapter-still { display: none; }
 @media (prefers-reduced-motion: reduce) { .pin i::after { animation: none; } }
 
 /* Marquee */
-.marquee { overflow: hidden; border-block: 1px solid var(--line); background: var(--ink-950); padding: .9rem 0; }
-.marquee-track { display: flex; gap: 2.4rem; width: max-content; animation: marquee 38s linear infinite; font: 800 clamp(1.2rem, 2.6vw, 1.9rem)/1 var(--display); font-stretch: 80%; text-transform: uppercase; letter-spacing: .01em; color: #fff; white-space: nowrap; }
+.marquee { position: relative; overflow: hidden; border-block: 1px solid var(--line); background: var(--ink-950); padding: .9rem 0; }
+/* The banner moves on its own. Each word carries its own spacing, so the second copy lines up exactly. */
+.marquee-track { display: flex; width: max-content; animation: marquee 36s linear infinite; font: 800 clamp(1.2rem, 2.6vw, 1.9rem)/1 var(--display); font-stretch: 80%; text-transform: uppercase; letter-spacing: .01em; color: #fff; white-space: nowrap; will-change: transform; }
+.marquee-track span { padding-right: 2.4rem; }
 .marquee-track span::after { content: "✦"; margin-left: 2.4rem; color: var(--cyan); }
-.marquee:hover .marquee-track, .marquee.is-paused .marquee-track { animation-play-state: paused; }
+.marquee:hover .marquee-track, .marquee.is-paused .marquee-track, .motion-paused .marquee-track { animation-play-state: paused; }
 @keyframes marquee { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; flex-wrap: wrap; width: auto; justify-content: center; gap: .6rem 1.6rem; padding: 0 var(--gutter); } .marquee-track span[aria-hidden="true"] { display: none; } }
+.marquee::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 5.5rem; background: linear-gradient(90deg, rgb(2 9 28 / 0%), var(--ink-950) 55%); pointer-events: none; }
+.marquee-toggle { position: absolute; z-index: 1; right: .55rem; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / 18%); background: rgb(3 14 40 / 90%); color: var(--silver); cursor: pointer; }
+.marquee-toggle:hover, .marquee-toggle:focus-visible { color: #fff; border-color: var(--cyan); }
+.marquee-toggle svg { width: .95rem; height: .95rem; }
+.marquee-toggle .icon-play, .marquee.is-paused .marquee-toggle .icon-pause { display: none; }
+.marquee.is-paused .marquee-toggle .icon-play { display: block; }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; flex-wrap: wrap; width: auto; justify-content: center; gap: .6rem 0; padding: 0 var(--gutter); } .marquee-track .repeat, .marquee-toggle, .marquee::after { display: none; } }
 
 /* Page heroes (service pages) */
 .page-hero { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(110% 80% at 78% 0%, #1257d8 0%, #06286f 36%, var(--ink-900) 76%); }

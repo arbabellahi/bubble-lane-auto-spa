@@ -236,3 +236,20 @@ test('default opening hours close on Monday', () => {
   assert.deepEqual(defaults.hours[2], { open: '09:30', close: '17:30' });
   assert.match(home(), /Mon Closed/);
 });
+
+test('the moving banner runs on its own, can be paused by anyone, and stays still for reduced motion', () => {
+  const html = home();
+  const banner = html.match(/<div class="marquee" data-marquee>[\s\S]*?<\/button><\/div>/)[0];
+  assert.match(banner, /<div class="marquee-track" aria-hidden="true">/, 'the words are decoration for screen readers');
+  assert.match(banner, /<button type="button" class="marquee-toggle" data-marquee-toggle aria-pressed="false" aria-label="Pause the moving banner">/);
+  assert.equal((banner.match(/<span>/g) || []).length, (banner.match(/<span class="repeat">/g) || []).length, 'two identical halves for a seamless loop');
+  const css = readFileSync(site + 'assets/bl.css', 'utf8');
+  assert.match(css, /\.marquee-track \{[^}]*animation: marquee \d+s linear infinite;/);
+  assert.match(css, /\.marquee\.is-paused \.marquee-track, \.motion-paused \.marquee-track \{ animation-play-state: paused; \}/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.marquee-track \{ animation: none;[^}]*\} \.marquee-track \.repeat, \.marquee-toggle, \.marquee::after \{ display: none; \} \}/);
+  const script = readFileSync(site + 'assets/bl.js', 'utf8');
+  assert.doesNotMatch(script, /scrollY \* 0\.35/, 'no longer tied to scrolling');
+  assert.match(script, /\[data-marquee-toggle\]/);
+  assert.match(readFileSync(site + 'assets/bl-journey.js', 'utf8'), /classList\.toggle\('motion-paused', paused\)/);
+});
+

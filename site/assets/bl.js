@@ -182,13 +182,13 @@
     choose(slabs.some(function (b) { return b.getAttribute('data-tier') === wanted; }) ? wanted : slabs[0].getAttribute('data-tier'), false);
   });
 
-  /* Marquee moves with the page instead of on a timer */
-  var marquee = q('.marquee-track');
-  if (marquee && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-    marquee.style.animation = 'none';
-    var marqueeFrame = 0;
-    var slide = function () { marqueeFrame = 0; var r = marquee.parentNode.getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight) return; marquee.style.transform = 'translateX(' + (-(window.scrollY * 0.35) % (marquee.scrollWidth / 2)) + 'px)'; };
-    window.addEventListener('scroll', function () { if (!marqueeFrame) marqueeFrame = requestAnimationFrame(slide); }, { passive: true });
-    slide();
-  }
+  /* The moving banner runs on its own; its button pauses and resumes it. */
+  qa('[data-marquee-toggle]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var banner = button.closest('[data-marquee]'), paused = !banner.classList.contains('is-paused');
+      banner.classList.toggle('is-paused', paused);
+      button.setAttribute('aria-pressed', String(paused));
+      button.setAttribute('aria-label', paused ? 'Play the moving banner' : 'Pause the moving banner');
+    });
+  });
 }());

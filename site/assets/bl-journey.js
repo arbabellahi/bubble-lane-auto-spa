@@ -191,6 +191,7 @@
       paused = !paused;
       motionButton.setAttribute('aria-pressed', String(paused));
       motionButton.textContent = paused ? 'Play motion' : 'Pause motion';
+      document.documentElement.classList.toggle('motion-paused', paused);
       if (wash) wash.setAmbient(!paused);
     });
   }
