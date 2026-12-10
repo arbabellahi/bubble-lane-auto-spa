@@ -383,7 +383,7 @@ function buildScene(){
   });
   place(garage,ANG.detail,-.25);world.add(garage);
   const pass=new THREE.Group();mk(box(.075,1.3,.08),M.silver,0,.6,0,pass);mk(box(1.92,1.06,.11),M.navy,0,1.34,0,pass);plane(originalSign,1.84,.78,0,1.45,.06,pass);plane(sign('MONTHLY PASSES','#e8f5ff','#0a1330'),1.85,.24,0,.95,.064,pass);place(pass,ANG.passes,-.11);pass.visible=!smallScreen;world.add(pass);
-  const office=new THREE.Group();mk(box(1.5,.9,.8),brickMat,-.2,.45,0,office);mk(box(1.65,.12,.95),M.silver,-.2,.94,0,office);plane(wordmark,1.4,.244,-.2,.81,.415,office);mk(box(.44,.57,.03),M.glass,-.28,.35,.415,office);plane(sign('731 ADDISON RD'),1.45,.27,0,1.16,.4,office);
+  const office=new THREE.Group();mk(box(1.5,.9,.8),brickMat,-.2,.45,0,office);mk(box(1.65,.12,.95),M.silver,-.2,.94,0,office);plane(wordmark,1.4,.244,-.2,.81,.415,office);mk(box(.44,.57,.03),M.glass,-.28,.35,.415,office);plane(sign('731 S ADDISON RD'),1.45,.27,0,1.16,.4,office);
   const pin=new THREE.Group();mk(new THREE.TorusGeometry(.16,.055,10,22),M.lime,0,.24,0,pin);mk(new THREE.ConeGeometry(.09,.22,16),M.lime,0,.015,0,pin).rotation.z=Math.PI;pin.position.set(.95,.9,.15);office.add(pin);place(office,ANG.arrival,-.1);office.name='BubbleLaneAddisonArrival';world.add(office);
   plane(sign('ADDISON, IL'),1.3,.22,-.2,.17,.425,office);
 
