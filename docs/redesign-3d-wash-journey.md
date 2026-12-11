@@ -350,7 +350,7 @@ is repainted ocean blue (#0077CC, was #1247FF) with neon green brake calipers (w
 version moved to 2026-12-d so browsers fetch the new stills, styles and 3D files. The find-us
 legend and the storefront photo's description now call the sign neon green.
 
-## Express wash inclusions (version 68 candidate, not published)
+## Express wash inclusions (version 68 candidate)
 
 The owner said on 2026-12-11: "9.99 has presoak scrub but no tire scrub, and only windows hand
 dry" and "19.99 is hand towl dry full car and tire shine, and tire and car pre scrub before
@@ -363,6 +363,39 @@ layout are unchanged. The Silver, Gold and Diamond lists still say "hand-dried w
 jambs" and the word banner still says "Hand-dried windows"; both stay true.
 
 ## Release
+
+Published as Sites version 68 (commit `b8e7954`) on 2026-12-11 with the Sites helper from the
+owner's Mac, after the owner said "Yes, publish it" (166 tests, build and build check passed;
+deployment succeeded). Only the express wash wording changed.
+
+Live checks after publishing: the home price board and journey list, the Express page, the passes
+page and `request-flow.js` serve the new wording and none of the old; the page catalog's prices,
+hours, codes and services are unchanged; every public page returns 200, `/privacy.html` redirects
+to `/privacy` and the missing-page test returns 404; at phone size the Express page shows both
+cards with the new lines. As with version 67, the first request after the switch got the previous
+passes page once; repeated requests returned the new one.
+
+Rollback: Sites version 67 (commit `d363fbb`).
+
+### Version 67 release
+
+Published as Sites version 67 (commit `d363fbb`) on 2026-12-10 with the Sites helper from the
+owner's Mac (166 tests, build and build check passed; deployment succeeded). The owner kept the
+ocean blue car.
+
+Live checks after publishing: every public page returns 200 and the missing-page test 404; the
+security policy header is unchanged; the pages load the 2026-12-d assets (neon green and ocean blue
+tokens, the re-rendered stills, "Neon green price sign"); in a browser at phone and desktop size
+the 3D car renders ocean blue with neon green calipers, the banner moves and pauses, a price board
+row opens the request form with that service (nothing was sent), and the gallery shows 18 photos,
+with no errors. A request made in the first seconds after the switch got the previous version's
+files once; repeated requests all returned the new ones.
+
+Rollback: Sites version 66 (commit `7319771`).
+
+(This version 67 record is the text of GitHub commit `c282aad`, which this checkout did not have.)
+
+### Version 66 release
 
 Published as Sites version 66 (commit `7319771`) on 2026-12-10 with the Sites helper from the
 owner's Mac, after syncing version 65 from the official source (build and build check passed;
