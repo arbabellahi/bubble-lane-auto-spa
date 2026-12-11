@@ -350,6 +350,18 @@ is repainted ocean blue (#0077CC, was #1247FF) with neon green brake calipers (w
 version moved to 2026-12-d so browsers fetch the new stills, styles and 3D files. The find-us
 legend and the storefront photo's description now call the sign neon green.
 
+## Express wash inclusions (version 68 candidate, not published)
+
+The owner said on 2026-12-11: "9.99 has presoak scrub but no tire scrub, and only windows hand
+dry" and "19.99 is hand towl dry full car and tire shine, and tire and car pre scrub before
+tunnel run". Basic Express now lists hand-dried windows. Ultimate Express drops "hand-dried
+windows" and lists the tire pre-scrub, a full hand towel dry and tire shine. This reverses the
+version 64 reading of the 2026-12-09 answer for Ultimate. Underbody wash, triple foam and wheel
+cleaning stay. Changed: both home price lists, the Express and passes pages, the request summary
+in `request-flow.js`, the README menu table and the home-page test. Prices, codes, hours and
+layout are unchanged. The Silver, Gold and Diamond lists still say "hand-dried windows and door
+jambs" and the word banner still says "Hand-dried windows"; both stay true.
+
 ## Release
 
 Published as Sites version 66 (commit `7319771`) on 2026-12-10 with the Sites helper from the
