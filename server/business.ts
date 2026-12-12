@@ -134,15 +134,16 @@ const clock=(time:string)=>{
   return (h%12||12)+(m?":"+String(m).padStart(2,"0"):"")+(h<12?"am":"pm");
 };
 // The three appointment windows are clipped to the selected day's actual operating hours.
-export function timeWindow(config:BusinessConfig,day:string,window:string):string|null {
-  if(window==="flexible") return "Flexible";
+export function timeWindow(config:BusinessConfig,day:string,window:string,currentTime?:string):string|null {
+  if(window==="flexible" && !currentTime) return "Flexible";
   const openDays=config.hours.filter((h):h is NonNullable<Hours>=>h!==null);
   const hours=day?hoursForDate(config,day):openDays.length?{
     open:openDays.map(h=>h.open).sort()[0],close:openDays.map(h=>h.close).sort().at(-1)!
   }:null;
-  if(!hours) return null;
+  if(!hours || (currentTime && currentTime >= hours.close)) return null;
+  if(window==="flexible") return "Flexible";
   const start=window==="morning"?hours.open:window==="afternoon"?"12:00":"15:00";
   const end=window==="morning"?"12:00":window==="afternoon"?"15:00":hours.close;
   const from=start<hours.open?hours.open:start, to=end>hours.close?hours.close:end;
-  return from<to?clock(from)+"–"+clock(to):null;
+  return from<to && (!currentTime || currentTime<to) ?clock(from)+"–"+clock(to):null;
 }

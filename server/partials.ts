@@ -45,7 +45,7 @@ export const visitSection = `<section class="section section-ice visit" id="visi
   <div class="wrap">
     <div class="section-head-split section-head">
       <div><p class="eyebrow">Visit</p><h2 id="visit-heading">Find the <em>blue building.</em></h2></div>
-      <div class="outlook"><p class="lane-chip" id="live-lane" aria-live="polite" hidden></p><aside class="wash-chip" id="wash-index" aria-label="Addison wash outlook" hidden><strong data-wash-title></strong> <span data-wash-detail></span> <a data-wash-action></a> <small data-wash-source></small></aside></div>
+      <div class="outlook"><p class="lane-chip" id="live-lane" aria-live="polite" hidden></p><aside class="wash-chip" id="wash-index" data-offers="[[offersEnabled]]" aria-label="Addison wash outlook" hidden><strong data-wash-title></strong> <span data-wash-detail></span> <a data-wash-action></a> <small data-wash-source></small></aside></div>
     </div>
     <div class="visit-grid">
       <figure class="spot-photo" data-reveal>
@@ -60,7 +60,7 @@ export const visitSection = `<section class="section section-ice visit" id="visi
         <ol class="spot-legend">
           <li><span><strong>The Bubble Lane sign</strong>Blue building on Addison Road, formerly DLC Auto Spa.</span></li>
           <li><span><strong>Neon green price sign</strong>Express wash from [[minimum:express]]. No appointment.</span></li>
-          <li><span><strong>Tunnel entrance</strong>Drive straight in. Our team guides you from there.</span></li>
+          <li><span><strong>Tunnel entrance</strong><span data-drive-in>Drive straight in. Our team guides you from there.</span><span class="weather-closure-note">Closed for weather.</span></span></li>
         </ol>
         <div><p class="eyebrow">Hours</p><div class="hours">[[hoursList]]</div></div>
         <div class="contact-lines"><a href="tel:+12243236938">(224) 323-6938</a><a href="mailto:info@bubblelaneautospa.com">info@bubblelaneautospa.com</a></div>
@@ -115,8 +115,11 @@ export const requestDialog = `<dialog id="request-dialog" class="request-dialog 
     <label class="booking-honeypot" aria-hidden="true">Leave this field blank<input name="_honey" type="text" tabindex="-1" autocomplete="off"></label>
     <section class="booking-step" data-booking-step="0" aria-labelledby="booking-step-service">
       <h3 id="booking-step-service" tabindex="-1" data-step-heading>Service &amp; vehicle</h3>
-      <label for="request-service">Service
+      <label for="request-service"><span id="request-service-label">Service</span>
         <select name="service" id="request-service" required>
+          <option value="" data-base-prompt disabled hidden>Choose your base wash</option>
+          <option value="Basic Express" data-engine-base hidden disabled>Basic Express · [[price:Basic Express]]</option>
+          <option value="Ultimate Express" data-engine-base hidden disabled>Ultimate Express · [[price:Ultimate Express]]</option>
           <option value="Silver">Silver · from [[price:Silver]]</option>
           <option value="Gold">Gold · from [[price:Gold]]</option>
           <option value="Diamond">Diamond · from [[price:Diamond]]</option>

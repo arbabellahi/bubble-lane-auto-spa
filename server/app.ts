@@ -222,6 +222,7 @@ export async function handleRequest(request: Request, env: Env, ctx: {waitUntil(
     const status = error instanceof ApiError ? error.status : 503;
     if (!(error instanceof ApiError)) console.error("Site request could not finish.", path.startsWith("/api/") ? "api" : "page");
     return json({error:error instanceof ApiError ? error.message : "This service is temporarily unavailable. Please try again or call (224) 323-6938.",
+      ...(error instanceof ApiError && error.code ? {code:error.code} : {}),
       ...(status === 401 ? {signInUrl:SIGN_IN} : {})},status);
   }
 }

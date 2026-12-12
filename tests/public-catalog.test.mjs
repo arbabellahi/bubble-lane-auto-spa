@@ -153,8 +153,9 @@ test("specialty cards, schema and request form use the owner's current prices an
     // The home price board lists the same starting prices in whole dollars.
     const board = home.slice(home.indexOf('id="specialty"'), home.indexOf('</section>', home.indexOf('id="specialty"')));
     if (service === "Ceramic Window Tint") assert.match(board, /<small>(?:<span hidden>[^<]*<\/span>)?<span><span hidden> · <\/span>ceramic from \$549<\/span><\/small>/, "ceramic tint stays listed when standard film is off");
-    if (service === "One-Step Paint Correction") assert.match(board, /One-step from \$525/);
-    if (service === "Two-Step Paint Correction") assert.match(board, /two-step from \$999/);
+    // Each paint-correction row opens its own request with its own starting price.
+    if (service === "One-Step Paint Correction") assert.match(board, /data-request="One-Step Paint Correction"><span>One-step paint correction<small>[^<]+<\/small><\/span><b><small class="pre">from<\/small>\$525<\/b>/);
+    if (service === "Two-Step Paint Correction") assert.match(board, /data-request="Two-Step Paint Correction"><span>Two-step paint correction<small>[^<]+<\/small><\/span><b><small class="pre">from<\/small>\$999<\/b>/);
     if (service === "Ceramic Coatings") assert.match(board, /href="\/\?service=Ceramic%20Coatings#request" data-request="Ceramic Coatings"><span>Ceramic coating<small>[^<]*<\/small><\/span><b>Quote<\/b>/);
     const offer = schema(home).hasOfferCatalog.itemListElement.find(item => item.itemOffered.name === service);
     assert.equal(offer.price, undefined);
@@ -171,4 +172,26 @@ test("specialty cards, schema and request form use the owner's current prices an
   assert.match(home, /<option value="Ceramic Window Tint">/);
   // With standard film off, the board keeps the tint row for ceramic film only.
   assert.match(home, /<li><a class="menu-link" href="\/window-tint\/"><span>Window tint<small><span hidden>Standard film from [^<]*<\/span>/);
+});
+
+test("each paint-correction action survives independently and engine base choices honor the menu",()=>{
+  for(const disabled of ["One-Step Paint Correction","Two-Step Paint Correction"]){
+    const settings=structuredClone(config);
+    settings.services[disabled].enabled=false;
+    settings.services["Basic Express"].enabled=false;
+    settings.offers.BUBBLE10.enabled=settings.offers.BUBBLE20.enabled=false;
+    const html=render("index.html",settings);
+    const other=disabled.startsWith("One")?"Two-Step Paint Correction":"One-Step Paint Correction";
+    assert.ok(html.includes('data-request="'+other+'"'));
+    assert.ok(!html.includes('data-request="'+disabled+'"'));
+    assert.ok(!html.includes('<option value="Basic Express"'));
+    assert.ok(html.includes('<option value="Ultimate Express" data-engine-base'));
+    assert.ok(html.includes('data-offers="no"'));
+  }
+  // A quote-only price reads "Quote", never "from Quote".
+  const quoted=structuredClone(config);
+  quoted.services["One-Step Paint Correction"].price=null;
+  const row=render("index.html",quoted).match(/<li><a class="menu-link"[^>]*data-request="One-Step Paint Correction">[\s\S]*?<\/li>/)[0];
+  assert.match(row,/<b>Quote<\/b>/);
+  assert.doesNotMatch(row,/from<\/small>Quote/);
 });

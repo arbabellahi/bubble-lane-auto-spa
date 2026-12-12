@@ -6,6 +6,7 @@ import { handWashSpread } from "./hand-wash-markup.ts";
 import { expandPartials } from "./partials.ts";
 
 const groups:Record<string,string[]> = {
+  engineBases:["Basic Express","Ultimate Express","Silver","Gold","Diamond","Full Detail","Hand Wash","Premium Hand Wash"],
   inside:["Silver","Gold","Diamond"], express:["Basic Express","Ultimate Express"],
   detail:["Full Detail","Hand Wash","Premium Hand Wash"], handWash:["Hand Wash","Premium Hand Wash"], headlights:["Mini Headlight Polish","Regular Headlight Restoration"],
   monthly:["Basic Monthly","Ultimate Monthly","Silver Monthly","Gold Monthly","Diamond Monthly"],
@@ -60,6 +61,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
       case "hours": return rows.map(([d,t])=>d+" "+t).join(" · ");
       case "hoursList": return rows.map(([d,t])=>"<div><span>"+d+"</span><strong>"+t+"</strong></div>").join("");
       case "passCancellation": return passCancellation.method.replace("(224) 323-6938", '<a href="tel:+12243236938">(224) 323-6938</a>') + " " + passCancellation.cutoff;
+      case "offersEnabled": return Object.values(c.offers).some(offer => offer.enabled) ? "yes" : "no";
       case "engineRisk": return engineNotice.text;
       case "engineVersion": return engineNotice.version;
       case "window": return timeWindow(c,"",key)||"Unavailable";
@@ -69,6 +71,7 @@ export function renderPublicCatalog(template:string,c:BusinessConfig,pathname:st
       case "specialtyPrice": return !available(key) ? "Currently unavailable" : regular === null ? "Request a Quote" : specialtyEstimate(regular);
       case "price": return regular===null?(c.services[key]?.enabled?"By quote":"Unavailable"):dollars(regular);
       case "short": return regular===null?(c.services[key]?.enabled?"Quote":"Unavailable"):shortDollars(regular);
+      case "fromShort": return regular===null?(c.services[key]?.enabled?"Quote":"Unavailable"):'<small class="pre">from</small>'+shortDollars(regular);
       case "quote": return !available(key)?"Currently unavailable":regular===null?"Quoted per vehicle":"From "+dollars(regular);
       case "optional": return regular===null?"":"From "+dollars(regular)+".";
       case "minimumShort": {

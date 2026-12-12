@@ -10,8 +10,14 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 
 function browser(first) {
   const chip = {hidden:true,textContent:'',dataset:{}}, listeners = {}, timers = new Map();
+  const attributes = new Set();
+  const root = {
+    hasAttribute: key => attributes.has(key),
+    toggleAttribute(key, on) { if (on) attributes.add(key); else attributes.delete(key); },
+  };
   const env = {
-    document:{hidden:false,getElementById:() => chip,addEventListener:(key,fn)=>{listeners[key]=fn;}},
+    Event,
+    document:{documentElement:root,dispatchEvent(event){listeners[event.type]?.();},hidden:false,getElementById:() => chip,addEventListener:(key,fn)=>{listeners[key]=fn;}},
     window:{addEventListener:(key,fn)=>{listeners[key]=fn;}},
     navigator:{onLine:true}, AbortController, Date:class extends Date {static now(){return now;}},
     setTimeout(fn,delay){timers.set(fn,delay);return fn;}, clearTimeout(fn){timers.delete(fn);},
@@ -98,5 +104,33 @@ test('attendant deep links resolve to Booth, manager has Today, and one tap send
     assert.equal(writes[0].options.headers['X-CSRF-Token'],'test');
     assert.equal(buttons[1].attrs['aria-pressed'],'true');
     if(role==='attendant') assert.ok(calls.every(c=>['/api/admin/session','/api/admin/lane-status'].includes(c.path)));
+  }
+});
+
+test('staff weather closure is shared with hours and forecast until reopening or expiry', async () => {
+  const {env,listeners,timers} = browser({status:'weather',validUntil:new Date(now+60000).toISOString()});
+  const changes = [];
+  listeners['bubblelane:operating-status'] = () => changes.push(env.document.documentElement.hasAttribute('data-weather-closed'));
+  await settle();
+  assert.deepEqual(changes,[true]);
+  env.fetch = async () => { throw new Error('temporary outage'); };
+  await listeners.poll();
+  assert.deepEqual(changes,[true], 'a valid closure survives a transient outage');
+  const expire = [...timers].find(([,delay]) => delay === 59000)[0];
+  expire();
+  assert.deepEqual(changes,[true,false]);
+});
+
+test('dry weather links to the published offer or price board according to saved offers', async () => {
+  for (const [enabled, expected] of [['yes','/#offer'],['no','/#prices']]) {
+    const action = {};
+    const strip = {dataset:{offers:enabled},querySelector:() => action};
+    vm.runInNewContext(source('assets/wash-index.js'), {
+      document:{getElementById:()=>strip},
+      fetch:async()=>({status:200,json:async()=>({condition:'dry-window',checkedAt:new Date().toISOString()})}),
+    });
+    await settle();
+    assert.equal(action.href,expected);
+    assert.ok(source('index.html').includes('id="'+expected.slice(2)+'"'));
   }
 });

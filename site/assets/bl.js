@@ -66,8 +66,22 @@
     return { day: days[get('weekday')], date: get('year') + '-' + get('month') + '-' + get('day'), time: get('hour') + ':' + get('minute') };
   }
   function openStatus() { return openStatusAt(catalog, chicagoNow()); }
-  var status = openStatus();
-  qa('[data-open-status]').forEach(function (el) { if (!status) return; el.textContent = status.text; el.setAttribute('data-open', String(status.open)); el.hidden = false; });
+  function refreshOpenStatus() {
+    var status = document.documentElement.hasAttribute('data-weather-closed')
+      ? {open:false, text:'Closed for weather'}
+      : openStatus();
+    if (!status) return;
+    qa('[data-open-status]').forEach(function (el) {
+      el.textContent = status.text;
+      el.setAttribute('data-open', String(status.open));
+      el.hidden = false;
+    });
+  }
+  refreshOpenStatus();
+  document.addEventListener('bubblelane:operating-status', refreshOpenStatus);
+  document.addEventListener('visibilitychange', refreshOpenStatus);
+  window.addEventListener('focus', refreshOpenStatus);
+  window.setInterval(refreshOpenStatus, 30000);
 
   /* Inside & Out vehicle size switch: prices follow the saved size supplements */
   var size = q('#vehicle-size');

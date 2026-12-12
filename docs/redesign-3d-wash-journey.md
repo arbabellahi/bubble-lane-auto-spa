@@ -362,6 +362,53 @@ in `request-flow.js`, the README menu table and the home-page test. Prices, code
 layout are unchanged. The Silver, Gold and Diamond lists still say "hand-dried windows and door
 jambs" and the word banner still says "Hand-dried windows"; both stay true.
 
+## Audit fixes from the December 11 review (version 69 candidate)
+
+The owner sent `Bubble-Lane-Claude-Fixes-v68.zip`, an outside audit with a patch built on
+`96e95d3`. The patch was read in full before use and is kept as received on the
+`review/v68-audit-patch` branch (`56b63fc`); its optional `verify-review-worker.mjs` was not
+run (the repository's own tests, build check and a local preview were used instead).
+
+Applied:
+
+- **Same-day time windows.** On today's date a window disappears once it ends (Chicago time), and
+  after closing the date asks for a future open day. The server rejects a new request for an
+  ended window with the code `window-ended`, and the form returns to the time step with the
+  visitor's details kept. A retry of an already saved request still returns its reference.
+- **Staff weather closure.** When the team sets "Closed for weather", the hero status, the
+  journey labels, the price board, the Express page and the visit legend all say closed, the
+  drive-in invitations and the weather suggestion hide, and "Call for reopening" replaces
+  "Get directions" in the hero and on the Express page. A known closure survives a brief
+  network failure and ends when the team reopens or at closing time. The open/closed line now
+  refreshes every 30 seconds and when the page regains focus.
+- **Weather suggestion link.** "See wash offers" pointed at `/#first-visit-offer`, which the
+  version 66 page no longer had. It now opens `/#offer`, or `/#prices` when both offers are off;
+  an anchor keeps old `#first-visit-offer` links working. Direct jumps to the board or the
+  offers show them at once instead of waiting for the fade-in.
+- **Engine-bay cleaning.** The engine page no longer preselects Silver. The form opens with
+  "Choose your base wash" and lists every wash that can take engine cleaning, now including
+  Basic Express (from $39.98 with engine cleaning) and Ultimate Express (from $49.98). The
+  estimate appears once a base is chosen and the inspection acknowledgment stays required.
+  Without engine cleaning, Express stays a drive-in visit.
+- **Paint correction.** One-step and two-step have their own rows, each opening its own request
+  with its own starting price, so switching one off can no longer remove the other's link.
+- **Hero.** "Get directions" is the main button, matching "No appointment. Just drive in.";
+  "See prices" stays, and "Request detailing" (Full Detail) replaces the directions link under
+  the buttons. "Request a time" stays in the header and the phone bar.
+- **Mat wash.** The Inside & Out add-ons read "Rubber-mat wash with Silver · $4.99", with
+  "Included with Gold and Diamond" underneath.
+
+Changed from the patch: the paint rows use the board's whole-dollar "from" style (a quote-only price
+reads "Quote"); the mat-wash line keeps the price column short so it fits a 320px phone; closure
+notes inside a sentence stay inline; the request form avoids optional chaining (older Safari),
+keeps the estimate guard, and opens a general request instead of doing nothing when no wash can
+take engine cleaning; the changed scripts and styles get new version tags (the patch kept the
+old ones, so returning visitors could have mixed old scripts with new pages).
+
+Not done here: the audit's later ideas (reordering the first gallery tiles, grouping Full Detail
+details at the button, tint-notes hints, measuring cold 3D loading on slow phones, and the old
+DLC booking result, which depends on control of the former domain).
+
 ## Release
 
 Published as Sites version 68 (commit `b8e7954`) on 2026-12-11 with the Sites helper from the
