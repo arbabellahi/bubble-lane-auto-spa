@@ -411,6 +411,36 @@ DLC booking result, which depends on control of the former domain).
 
 ## Release
 
+Published as Sites version 69 (commit `cc5cbe8`) on 2026-12-11 (Chicago time) with the Sites
+helper from the owner's Mac, after the owner asked to deploy the audit fixes (the helper's tests,
+build and build check passed; deployment succeeded). Version 68 (`b8e7954`), published from the
+Mac after version 67, was merged first and is on GitHub as `sites-v68`.
+
+Checks before publishing (local preview, isolated test data): 172 tests, lint (0 errors), build
+check, accessibility scan of every page and the request form (no violations), internal links,
+no sideways scrolling at 320 to 1280px, and browser journeys: the engine page opens with "Choose
+your base wash" and Basic Express + engine from $39.98 / Ultimate from $49.98, acknowledgment
+required; with the visitor's clock at Friday noon the morning window is gone, and the server
+(after closing) rejected an afternoon request for today, which was not saved; after closing
+the form asks for a future date; paint rows and "Request detailing" open their own requests; a
+Gold SUV request carried $54.98; a simulated staff weather closure changed the hero, journey
+labels, board, Express page and visit legend, and reopening restored them; the dry-weather
+suggestion opens `/#offer`. Two local test requests were saved with their source tags.
+
+Live checks after publishing: every public page returns 200 and the missing-page test 404; the
+security policy header is unchanged; the pages load the new asset versions (`2026-12-e`, `49`);
+the hero leads with Get directions; the board lists one-step ($499) and two-step ($999) paint
+correction with matching structured data; in a browser at phone and desktop size the 3D car
+renders, the paint row opens its request, today's date after closing asks for a future date,
+the engine page opens the base-wash choice with Basic Express + engine from $39.98, and a direct
+`/#prices` shows the board at once. No request was sent from the live site. The only console
+message is Cloudflare's injected bot-check script being blocked by the site's security policy,
+as on version 67.
+
+Rollback: Sites version 68 (commit `b8e7954`).
+
+### Version 68 release
+
 Published as Sites version 68 (commit `b8e7954`) on 2026-12-11 with the Sites helper from the
 owner's Mac, after the owner said "Yes, publish it" (166 tests, build and build check passed;
 deployment succeeded). Only the express wash wording changed.
