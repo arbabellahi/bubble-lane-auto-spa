@@ -77,8 +77,8 @@
     } else if (data.kind === 'express') {
       qualifier = 'Exterior wash · per visit'; summary = 'Menu price: ' + money(amount) + ' per visit';
       scope = name === 'Ultimate Express'
-        ? 'Basic Express plus underbody wash, triple foam, wheel cleaning and hand-dried windows.'
-        : 'Exterior scrub, tunnel wash, exterior window cleaning and power air dry.';
+        ? 'Basic Express plus a tire pre-scrub, underbody wash, triple foam, wheel cleaning, a full hand towel dry and tire shine.'
+        : 'Exterior scrub, tunnel wash, exterior window cleaning, power air dry and hand-dried windows.';
     } else if (data.kind === 'bundle') {
       qualifier = '3D Wash N Wax + ceramic wash';
       display += ' total';
@@ -98,8 +98,8 @@
       summary = discount ? name + ': ' + display + ' with BUBBLE20; then ' + (isStartingPrice ? 'from ' : '') + money(regularAmount) + '/month.' : name + ': ' + display + '.';
       planAllowance = data.category === 'inside-out' ? '4 Inside & Out visits per billing month · max 1 per day · no rollover' : 'Unlimited exterior washes · max 1 per day';
       planTerms = planAllowance + '. One vehicle. Renews monthly after activation until canceled.';
-      var exteriorBenefit = name === 'Ultimate Monthly' ? 'Everything in Basic Monthly, plus underbody wash, triple foam, wheel cleaning and hand-dried windows. ' :
-        name === 'Basic Monthly' ? 'Exterior scrub, tunnel wash, exterior window cleaning and power air dry. ' : '';
+      var exteriorBenefit = name === 'Ultimate Monthly' ? 'Everything in Basic Monthly, plus a tire pre-scrub, underbody wash, triple foam, wheel cleaning, a full hand towel dry and tire shine. ' :
+        name === 'Basic Monthly' ? 'Exterior scrub, tunnel wash, exterior window cleaning, power air dry and hand-dried windows. ' : '';
       scope = exteriorBenefit + planTerms + ' ' + (catalog.passCancellation || '') + ' ' + (sizeQualification ? sizeQualification + ' ' : '') + 'Eligibility, activation and payment are confirmed at the spa. This request does not activate a membership.';
     } else if (data.kind === 'gift') {
       display = 'Gift inquiry';

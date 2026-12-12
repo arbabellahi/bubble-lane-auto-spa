@@ -117,7 +117,9 @@ test('each stop shows current prices and one primary action for its kind of cust
   assert.match(stop(html, 5), /<a class="btn" href="\/memberships\/">Compare passes<\/a>/);
   for (let n = 1; n <= 5; n++) assert.equal(stop(html, n).match(/class="btn"/g).length, 1, 'stop ' + n + ' has one primary button');
   assert.match(stop(html, 1), /<p class="price-tag"><small>from<\/small>\$9\.99<\/p>/);
-  assert.match(stop(html, 1), /Ultimate Express<small>Adds underbody, triple foam, wheels, hand-dried windows<\/small><\/span><b>\$19\.99<\/b>/);
+  // What each express wash includes, in the owner's words (2026-12-11).
+  assert.match(stop(html, 1), /Basic Express<small>Presoak, soft-cloth wash, power air dry, hand-dried windows<\/small><\/span><b>\$9\.99<\/b>/);
+  assert.match(stop(html, 1), /Ultimate Express<small>Adds tire pre-scrub, underbody, triple foam, wheels, full towel dry, tire shine<\/small><\/span><b>\$19\.99<\/b>/);
   // Each pass price sits with its own benefit.
   assert.match(stop(html, 5), /Exterior passes<small>Unlimited tunnel washes, up to one a day<\/small><\/span><b><small>from<\/small> \$19\.99<\/b>/);
   assert.match(stop(html, 5), /Inside &amp; Out passes<small>Four visits a month, no rollover<\/small><\/span><b><small>from<\/small> \$89\.99<\/b>/);
