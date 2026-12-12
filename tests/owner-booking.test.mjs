@@ -1490,3 +1490,57 @@ test('each specialty request saves the reviewed starting price, source and full 
     assert.equal(row.quoteConfirmation, notice.appointment_status);
   }
 });
+
+test('Chicago same-day windows expire at their end, including flexible after closing', async () => {
+  const date = '2026-12-11';
+  const {availableWindows, validatePreferredDate} = bookingClient.exports;
+  const beforeNoon = new Date('2026-12-11T17:59:00Z');
+  const noon = new Date('2026-12-11T18:00:00Z');
+  const closing = new Date('2026-12-11T23:30:00Z');
+  assert.ok(availableWindows(date,beforeNoon).morning);
+  assert.equal(availableWindows(date,noon).morning, undefined);
+  assert.ok(availableWindows(date,noon).afternoon);
+  assert.equal(validatePreferredDate(date,date,noon),'');
+  assert.match(validatePreferredDate(date,date,closing), /closed for today/);
+  assert.equal(validatePreferredDate('2026-12-12',date,closing),'');
+  assert.ok(availableWindows('',closing).morning);
+  assert.doesNotThrow(()=>validateBooking(booking({date}),date,undefined,'11:59'));
+  assert.throws(()=>validateBooking(booking({date}),date,undefined,'12:00'), {code:'window-ended'});
+  assert.throws(()=>validateBooking(booking({date,window:'flexible'}),date,undefined,'17:30'), {code:'window-ended'});
+  assert.doesNotThrow(()=>validateBooking(booking({date:'2026-12-12'}),date,undefined,'17:30'));
+});
+
+test('an Express engine-cleaning request keeps its base wash and saves once on retry', async t => {
+  const f = fixture(t);
+  f.env.BOOKING_EMAIL_MODE = 'gmail_reconciliation';
+  for (const [service,price] of [['Basic Express','39.98'],['Ultimate Express','49.98']]) {
+    const ref = 'BL-QA-ENGINE-'+service.split(' ')[0].toUpperCase();
+    const data = booking({request_reference:ref,name:'Preview QA',service,engine_addon:true,engine_notice:engineNotice.version});
+    const send = () => handleRequest(request('/api/bookings',{method:'POST',data}),f.env,f.ctx);
+    assert.equal(getQuote(service,'0','',true).display,'From $'+price);
+    assert.equal((await send()).status,201);
+    assert.equal((await send()).status,200);
+    const rows = f.sqlite.prepare('SELECT service,menu_estimate,engine_acknowledgment FROM bookings WHERE id=?').all(ref);
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].service,service);
+    assert.ok(rows[0].menu_estimate.includes('$'+price));
+    assert.equal(JSON.parse(rows[0].engine_acknowledgment).version,engineNotice.version);
+  }
+});
+
+test('a saved morning request can be retried at noon while a new request gets the time error', async t => {
+  t.mock.timers.enable({apis:['Date'],now:new Date('2026-12-11T17:59:00Z')});
+  const f = fixture(t);
+  f.env.BOOKING_EMAIL_MODE = 'gmail_reconciliation';
+  const data = booking({date:'2026-12-11',window:'morning'});
+  const send = body => handleRequest(request('/api/bookings',{method:'POST',data:body}),f.env,f.ctx);
+  assert.equal((await send(data)).status,201);
+  t.mock.timers.setTime(new Date('2026-12-11T18:00:00Z').getTime());
+  const retry = await send(data);
+  assert.equal(retry.status,200);
+  assert.equal((await retry.json()).reference,data.request_reference);
+  const stale = await send({...data,request_reference:'BL-EXPIRED-DEC11'});
+  assert.equal(stale.status,400);
+  assert.equal((await stale.json()).code,'window-ended');
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM bookings').get().n,1);
+});

@@ -77,12 +77,13 @@
         <div class="hero-offer"[[hide:express]]><p class="price-tag"><small>Express from</small>[[minimum:express]]</p><p class="hero-note">No appointment.<br>Just drive in.</p></div>
         <p class="lead"><span[[hide:inside]]>Inside &amp; Out by our team from [[minimum:inside]]. </span><span[[hide:Full Detail]]><span[[hide:handWash]]>Hand washes and Full Detail by request.</span></span></p>
         <div class="btn-row">
-          <a class="btn" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet" data-request-generic>Request a time</a>
+          <a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=731+S+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener" data-measure="directions" data-drive-in>Get directions</a>
+          <a class="btn weather-call" href="tel:+12243236938">Call for reopening</a>
           <a class="btn btn-ghost" href="#prices">See prices</a>
         </div>
         <ul class="hero-facts">
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="open-status" data-open-status>[[hours]]</span></li>
-          <li><a class="fact-link" href="https://www.google.com/maps/dir/?api=1&amp;destination=731+S+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener" data-measure="directions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Get directions</a></li>
+          <li[[hide:Full Detail]]><a class="fact-link" href="/?service=Full%20Detail#request" data-request="Full Detail">Request detailing</a></li>
           <li class="fact-offer"[[hide:BUBBLE10]]><a href="#offer"><span class="code">BUBBLE10</span>[[percent:BUBBLE10]]% off your first visit</a></li>
         </ul>
       </div>
@@ -90,7 +91,7 @@
     <article class="chapter" id="stop-1" data-chapter="1" data-side="right" aria-labelledby="stop-1-title"[[hide:express]]>
       <img class="chapter-still" src="/assets/wash/still-1.webp?v=2026-12-d" width="1200" height="800" alt="" loading="lazy" decoding="async">
       <div class="chapter-body">
-        <p class="chapter-no"><b>01</b> Drive in · no appointment</p>
+        <p class="chapter-no"><b>01</b> <span data-drive-in>Drive in · no appointment</span><span class="weather-closure-note">Closed for weather</span></p>
         <h2 id="stop-1-title">Express <em>tunnel wash.</em></h2>
         <p class="price-tag"><small>from</small>[[minimum:express]]</p>
         <ul class="chapter-points">
@@ -103,7 +104,7 @@
     <article class="chapter" id="stop-2" data-chapter="2" data-side="left" aria-labelledby="stop-2-title"[[hide:inside]]>
       <img class="chapter-still" src="/assets/wash/still-2.webp?v=2026-12-d" width="1200" height="800" alt="" loading="lazy" decoding="async">
       <div class="chapter-body">
-        <p class="chapter-no"><b>02</b> Drive in or request · while you wait</p>
+        <p class="chapter-no"><b>02</b> <span data-drive-in>Drive in or request · while you wait</span><span class="weather-closure-note">Closed for weather</span></p>
         <h2 id="stop-2-title">Inside <em>&amp; Out.</em></h2>
         <p class="price-tag"><small>from</small>[[minimum:inside]]</p>
         <ul class="chapter-points">
@@ -172,10 +173,10 @@
 </section>
 <section class="section section-ice" id="prices" aria-labelledby="prices-heading">
   <div class="wrap">
-    <div class="section-head" id="services" data-reveal><p class="eyebrow">Prices</p><h2 id="prices-heading">The <em>price board.</em></h2><p>Express and Inside &amp; Out: just drive in. Hand washes, Full Detail and specialty work: send a request and we’ll confirm your time.</p></div>
+    <div class="section-head" id="services" data-reveal><p class="eyebrow">Prices</p><h2 id="prices-heading">The <em>price board.</em></h2><p><span data-drive-in>Express and Inside &amp; Out: just drive in. </span><span class="weather-closure-note">Closed for weather.</span> Hand washes, Full Detail and specialty work: send a request and we’ll confirm your time.</p></div>
     <div class="menu-board" data-reveal>
       <section class="menu-group menu-express" id="express"[[hide:express]] aria-labelledby="menu-express">
-        <header><h3 id="menu-express">Express tunnel wash</h3><p class="menu-tag">Drive in · no appointment · same price for every vehicle</p></header>
+        <header><h3 id="menu-express">Express tunnel wash</h3><p class="menu-tag"><span data-drive-in>Drive in · no appointment · same price for every vehicle</span><span class="weather-closure-note">Closed for weather</span></p></header>
         <ul class="menu-rows">
           <li[[hide:Basic Express]]><span>Basic Express<small>Presoak, soft-cloth wash, power air dry, hand-dried windows</small></span><b>[[price:Basic Express]]</b></li>
           <li[[hide:Ultimate Express]]><span>Ultimate Express<small>Adds tire pre-scrub, underbody, triple foam, wheels, full towel dry, tire shine</small></span><b>[[price:Ultimate Express]]</b></li>
@@ -183,7 +184,7 @@
         <div class="menu-actions"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=731+S+Addison+Rd,+Addison,+IL+60101&amp;destination_place_id=ChIJwU73bcayD4gRsXKPGFNo5nI" target="_blank" rel="noopener" data-measure="directions">Get directions</a><a class="link-arrow" href="/express-wash/">More about Express</a></div>
       </section>
       <section class="menu-group" id="inside-out-prices"[[hide:inside]] aria-labelledby="menu-inside">
-        <header><h3 id="menu-inside">Inside &amp; Out</h3><p class="menu-tag">Drive in or request · interior by our team · sedan prices</p></header>
+        <header><h3 id="menu-inside">Inside &amp; Out</h3><p class="menu-tag"><span data-drive-in>Drive in or request · interior by our team · sedan prices</span><span class="weather-closure-note">Closed for weather</span></p></header>
         <ul class="menu-rows">
           <li[[hide:Silver]]><span>Silver<small>Vacuum, inside glass, dash</small></span><b>[[price:Silver]]</b></li>
           <li[[hide:Gold]]><span>Gold<small>Adds vents, panels, mats</small></span><b>[[price:Gold]]</b></li>
@@ -214,12 +215,14 @@
           <li[[hide:headlights]]><a class="menu-link" href="/headlight-restoration/"><span>Headlights<small>Polish or full restoration · both lenses</small></span><b><small class="pre">from</small>[[minimum:headlights]]</b></a></li>
           <li[[hide:Engine Wash]]><a class="menu-link" href="/engine-wash/"><span>Engine bay<small>Added to a wash</small></span><b><small class="pre">from</small>[[price:Engine Wash]]</b></a></li>
           <li[[hide:tint]]><a class="menu-link" href="/window-tint/"><span>Window tint<small><span[[hide:Window Tint]]>Standard film from [[short:Window Tint]]</span><span[[hide:Ceramic Window Tint]]><span[[hide:Window Tint]]> · </span>ceramic from [[short:Ceramic Window Tint]]</span></small></span><b><small class="pre">from</small>[[minimumShort:tint]]</b></a></li>
-          <li[[hide:paintCorrection]]><a class="menu-link" href="/?service=One-Step%20Paint%20Correction#request" data-request="One-Step Paint Correction"><span>Paint correction<small><span[[hide:One-Step Paint Correction]]>One-step from [[short:One-Step Paint Correction]]</span><span[[hide:Two-Step Paint Correction]]><span[[hide:One-Step Paint Correction]]> · </span>two-step from [[short:Two-Step Paint Correction]]</span></small></span><b><small class="pre">from</small>[[minimumShort:paintCorrection]]</b></a></li>
+          <li[[hide:One-Step Paint Correction]]><a class="menu-link" href="/?service=One-Step%20Paint%20Correction#request" data-request="One-Step Paint Correction"><span>One-Step Paint Correction<small>Gloss and light swirl marks</small></span><b>[[specialtyPrice:One-Step Paint Correction]]</b></a></li>
+          <li[[hide:Two-Step Paint Correction]]><a class="menu-link" href="/?service=Two-Step%20Paint%20Correction#request" data-request="Two-Step Paint Correction"><span>Two-Step Paint Correction<small>Cutting and finishing polish</small></span><b>[[specialtyPrice:Two-Step Paint Correction]]</b></a></li>
           <li[[hide:Ceramic Coatings]]><a class="menu-link" href="/?service=Ceramic%20Coatings#request" data-request="Ceramic Coatings"><span>Ceramic coating<small>Quoted after we inspect the paint</small></span><b>Quote</b></a></li>
         </ul>
         <div class="menu-actions"><a class="btn" href="/?service=Not%20sure%20yet#request" data-request="Not sure yet">Request a quote</a></div>
       </section>
     </div>
+    <span id="first-visit-offer" aria-hidden="true"></span>
     <div class="menu-offers" id="offer" data-reveal>
       <p class="menu-offer"[[hide:BUBBLE10]]><span class="code">BUBBLE10</span><span><strong>[[percent:BUBBLE10]]% off your first visit.</strong><span[[hide:Gold]]> Gold for a sedan: <strong id="offer-price">[[first:Gold]]</strong> instead of [[price:Gold]].</span> Works on Basic or Ultimate Express, Silver, Gold, Diamond and Full Detail. Mention it before service; one use per vehicle.</span></p>
       <p class="menu-offer"[[hide:BUBBLE20]]><span class="code">BUBBLE20</span><span><strong>[[percent:BUBBLE20]]% off your first month</strong> of any monthly pass, for new members.</span></p>

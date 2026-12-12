@@ -803,3 +803,17 @@ legend { font-weight: 600; padding: 0 .3rem; }
 /* Phone action bar: call, directions and a request. */
 .action-bar .action-call { flex: 0 0 46px; padding: 0; }
 .action-bar .action-call svg { margin: 0; }
+
+/* A staff closure takes precedence over the forecast and drive-in invitations. */
+[data-weather-closed] #wash-index,
+[data-weather-closed] [data-drive-in],
+[data-weather-closed] .hero-note { display: none; }
+.weather-closure-note, .btn.weather-call { display: none; }
+[data-weather-closed] .btn.weather-call { display: inline-flex; }
+[data-weather-closed] .weather-closure-note { display: block; }
+
+/* Direct jumps to the menu should show the price board immediately. */
+html:has(#prices:target), html:has(#offer:target), html:has(#first-visit-offer:target) { scroll-behavior: auto; }
+#prices:target [data-reveal], #offer:target, #first-visit-offer:target + #offer {
+  opacity: 1; transform: none; transition: none;
+}

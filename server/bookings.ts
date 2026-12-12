@@ -1,6 +1,7 @@
 import { isSpecialty, specialtyEstimate, quoteConfirmation } from "./specialties.ts";
 import { ApiError, json, privateHash, readJSON, sameOrigin, sha256, textField, type Env } from "./security.ts";
 import { isPushConfigured, sendOwnerPush, type OwnerPushSubscription } from "./push.ts";
+import {laneTime} from "./lane-status.ts";
 import {engineNotice} from "./engine-notice.ts";
 import {giftCatalog,GOLD_GIFT} from "./gold-gift.ts";
 import { initialBusiness, readBusiness, hoursForDate, timeWindow, type BusinessConfig } from "./business.ts";
@@ -24,7 +25,7 @@ export function chicagoDay(now = new Date()) {
   const get = (type: string) => parts.find(p => p.type === type)?.value;
   return get("year") + "-" + get("month") + "-" + get("day");
 }
-export function validateBooking(data: Record<string, unknown>, today = chicagoDay(), config:BusinessConfig=initialBusiness) {
+export function validateBooking(data: Record<string, unknown>, today = chicagoDay(), config:BusinessConfig=initialBusiness, currentTime?:string) {
   if (textField(data, "honey", 1000)) throw new ApiError(400, "Please use the booking form to send your request.");
   const id = textField(data, "request_reference", 64, 11);
   if (!/^BL-[A-Z0-9-]{8,61}$/.test(id)) throw new ApiError(400, "Reload the page to start a new request.");
@@ -52,7 +53,11 @@ export function validateBooking(data: Record<string, unknown>, today = chicagoDa
     const latest = new Date(today + "T12:00:00Z"); latest.setUTCFullYear(latest.getUTCFullYear() + 1);
     if (parsed > latest) throw new ApiError(400, "Choose a date within the next year.");
   }
-  const selectedWindow=timeWindow(config,date,window);
+  const timeToday = date === today ? currentTime : undefined;
+  const selectedWindow=timeWindow(config,date,window,timeToday);
+  if (!selectedWindow && timeToday && timeWindow(config,date,window)) {
+    throw new ApiError(400, "That time window has ended. Choose a remaining window or a future open date.", "window-ended");
+  }
   if(!selectedWindow) throw new ApiError(400,"Choose a time during opening hours.");
   const definition = {...config.services[service],kind:kindFor(service),plan: /^(Basic|Ultimate) Monthly$/.test(service) ? "exterior" : service.endsWith(" Monthly") ? "inside-out" : null};
   if (data.ceramic_addon !== undefined && data.ceramic_addon !== false) {
@@ -224,7 +229,8 @@ export async function createBooking(request: Request, env: Env, ctx: {waitUntil(
   if(existing?.submission_hash===submissionHash) return json({success:true,reference:data.request_reference,message:"Request saved. Our team will confirm your visit."});
   const current=await readBusiness(env);
   if(!existing && data.catalog_revision!==undefined && data.catalog_revision!==current.revision) throw new ApiError(409,"The menu or hours changed while the form was open. Reload to review the current options before requesting a time.");
-  const booking = validateBooking(data,chicagoDay(),current.config);
+  const now = laneTime(new Date());
+  const booking = validateBooking(data,now.day,current.config,existing ? undefined : now.time);
   const source = validateSource(data);
   const fingerprint = await sha256(JSON.stringify(booking));
   // Pre-change requests were fingerprinted with the previous display hours.

@@ -4,7 +4,7 @@
   const suggestions = {
     'recent-snow': ['Recent snow near Addison', 'Snow was reported at O’Hare in the past 72 hours. If you see road salt on your car, an exterior wash can rinse it away.', 'See exterior washes', '/express-wash/'],
     'rain-ahead': ['Rain in the Addison forecast', 'Rain is possible in the next 24 hours. Our team can still clean the inside.', 'See Inside & Out', '/inside-out-car-wash/'],
-    'dry-window': ['A good window for a wash', 'The Addison hourly forecast shows a low chance of precipitation over the next 24 hours.', 'See wash offers', '/#first-visit-offer'],
+    'dry-window': ['A good window for a wash', 'The Addison hourly forecast shows a low chance of precipitation over the next 24 hours.', ...(strip.dataset.offers === 'yes' ? ['See wash offers', '/#offer'] : ['See prices', '/#prices'])],
   };
   fetch('/api/wash-index', {credentials: 'omit'}).then(async response => {
     if (response.status !== 200) return;

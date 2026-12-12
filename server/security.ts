@@ -1,7 +1,8 @@
 export type Env = Cloudflare.Env;
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) { super(message); this.status = status; }
+  code?: string;
+  constructor(status: number, message: string, code?: string) { super(message); this.status = status; this.code = code; }
 }
 export const SIGN_IN = "/signin-with-chatgpt?return_to=%2Fadmin%2F";
 const SITE_ORIGINS = new Set([

@@ -261,7 +261,7 @@ test('a first-time visitor sees the Express price, how to come in, the offer and
   const html = home();
   const hero = html.match(/<article class="chapter chapter-hero"[\s\S]*?<\/article>/)[0];
   assert.match(hero, /<p class="price-tag"><small>Express from<\/small>\$9\.99<\/p><p class="hero-note">No appointment\.<br>Just drive in\.<\/p>/);
-  assert.match(hero, /<a class="fact-link" href="https:\/\/www\.google\.com\/maps\/dir\/[^"]*"[^>]*>[\s\S]*?Get directions<\/a>/);
+  assert.match(hero, /<a class="btn" href="https:\/\/www\.google\.com\/maps\/dir\/[^"]*"[^>]*>[\s\S]*?Get directions<\/a>/);
   assert.match(hero, /<li class="fact-offer"><a href="#offer"><span class="code">BUBBLE10<\/span>10% off your first visit<\/a><\/li>/);
   // The menu leads with Express; the phone bar offers call, directions and a request.
   assert.match(html, /<nav class="main-nav" id="main-nav" aria-label="Main navigation">\s*<a href="\/express-wash\/">Express<\/a>/);
